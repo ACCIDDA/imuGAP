@@ -133,16 +133,16 @@ remove:
 
 
 [group('data')]
-[doc('Regenerate all package data (inputs + fitted artifacts; inputs need nc_measles)')]
+[doc('Regenerate all package data (simulated inputs + fitted artifacts)')]
 data: data-inputs data-fit
 
 [group('data')]
-[doc('Regenerate the *_sim inputs from the simulation (requires the private nc_measles dataset)')]
+[doc('Regenerate the tracked *_sim inputs and latent_params_sim from the simulation')]
 data-inputs:
 	Rscript data-raw/DATASET.R
 
 [group('data')]
-[doc('Regenerate the fitted-data artifacts (fit_sim/target_sim/predict_sim/latent_params_sim) from tracked inputs; needs a Stan toolchain')]
+[doc('Regenerate the fitted-data artifacts (fit_sim/target_sim/predict_sim) from tracked inputs; needs a Stan toolchain')]
 data-fit:
 	Rscript data-raw/fit_data.R
 
