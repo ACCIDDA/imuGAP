@@ -71,7 +71,7 @@
 #'    target): full-set coverage is the minimum coverage for the target.
 #'    Contributes `P(Y >= positive)`.
 #'
-#' Here `Y ~ Binomial(sample_n, p)`, with `p` the modelled coverage. Two edge
+#' Here `Y ~ Binomial(sample_n, p)`, with `p` the modeled coverage. Two edge
 #' cases carry no information and could be dropped: a left-censored observation
 #' with `positive == sample_n` (an upper bound of 100%), and a right-censored
 #' observation with `positive == 0` (a lower bound of 0%).

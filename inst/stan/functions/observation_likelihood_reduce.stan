@@ -8,38 +8,101 @@
  */
 
 /**
- * Numerically stable log binomial CDF, log P(Y <= y | n, p).
+ * Largest sample size for which the exact `binomial_lcdf` is used.
  *
- * Stan's built-in `binomial_lcdf` returns non-finite gradients for large `n`
- * (observed from n ~ 2000 upward, even with p == y / n), which makes the
- * sampler fail to initialize. Below `n_exact_max` we use the exact
- * `binomial_lcdf`; at or above it we use a continuity-corrected normal
- * approximation through `std_normal_lcdf`, which is accurate near the bulk of
- * the distribution (where the posterior lives for large n) and only diverges
- * in the far tails.
+ * Stan's `binomial_lcdf` returns correct values at any `n`, but its gradient
+ * with respect to `p` becomes non-finite for large `n` (finite in all tested
+ * cases up to n = 2000; NaN in about half of cases from n = 2500). Censored
+ * observations with `n` above this cutoff use `binomial_lcdf_normal_approx()`.
+ * See the "Numerical approximations" vignette.
+ *
+ * @return The cutoff (observations with n <= cutoff are evaluated exactly).
  */
-real binomial_lcdf_stable(int y, int n, real p) {
-  int n_exact_max = 1500;
-  if (y >= n) {
-    return 0.0;
-  }
-  if (n < n_exact_max) {
-    return binomial_lcdf(y | n, p);
-  }
-  real mu = n * p;
-  real sd = sqrt(fmax(n * p * (1.0 - p), 1e-12));
-  return std_normal_lcdf((y + 0.5 - mu) / sd);
+int binomial_lcdf_exact_max() {
+  return 1500;
 }
 
 /**
- * Sum of `binomial_lcdf_stable` over paired arrays.
+ * Censored-observation group for one observation.
+ *
+ * @param y Observed count (for right-censored streams: failures, n - positive).
+ * @param n Sample size.
+ * @return 0 if `y >= n` (P(Y <= y) = 1, no information), 1 if evaluated exactly,
+ *   2 if evaluated with the normal approximation.
  */
-real binomial_lcdf_stable_sum(array[] int y, array[] int n, vector p) {
-  real lp = 0.0;
-  for (i in 1:size(y)) {
-    lp += binomial_lcdf_stable(y[i], n[i], p[i]);
+int binomial_lcdf_group(int y, int n) {
+  if (y >= n) {
+    return 0;
   }
-  return lp;
+  return n <= binomial_lcdf_exact_max() ? 1 : 2;
+}
+
+/**
+ * Number of observations in a censored-observation group.
+ */
+int binomial_lcdf_group_size(array[] int y, array[] int n, int group) {
+  int count = 0;
+  for (i in 1:size(y)) {
+    count += binomial_lcdf_group(y[i], n[i]) == group;
+  }
+  return count;
+}
+
+/**
+ * Indices (into the stream) of the observations in a censored-observation group.
+ */
+array[] int binomial_lcdf_group_idx(array[] int y, array[] int n, int group) {
+  array[binomial_lcdf_group_size(y, n, group)] int idx;
+  int k = 1;
+  for (i in 1:size(y)) {
+    if (binomial_lcdf_group(y[i], n[i]) == group) {
+      idx[k] = i;
+      k += 1;
+    }
+  }
+  return idx;
+}
+
+/**
+ * Continuity-corrected normal approximation to log P(Y <= y), Y ~ Binomial(n, p),
+ * summed over observations (vectorized).
+ *
+ * Used for large `n`, where the exact `binomial_lcdf` gradient is unstable.
+ */
+real binomial_lcdf_normal_approx(array[] int y, array[] int n, vector p) {
+  int len = size(y);
+  vector[len] nv = to_vector(n);
+  vector[len] sd = sqrt(fmax(nv .* p .* (1.0 - p), 1e-12));
+  return std_normal_lcdf((to_vector(y) + 0.5 - nv .* p) ./ sd);
+}
+
+/**
+ * Log P(Y <= y | n, p) for a single observation, applying the same exact /
+ * approximate split as the model block. Used for pointwise log-likelihoods.
+ */
+real binomial_lcdf_stable(int y, int n, real p) {
+  int group = binomial_lcdf_group(y, n);
+  if (group == 0) {
+    return 0.0;
+  }
+  if (group == 1) {
+    return binomial_lcdf(y | n, p);
+  }
+  return binomial_lcdf_normal_approx({y}, {n}, [p]');
+}
+
+/**
+ * Mixture probability for each observation in `idx`, from flattened weighted
+ * stratum probabilities and per-observation [start, end] bounds.
+ */
+vector mixture_probs(array[] int idx, array[,] int obs_map, vector weighted) {
+  vector[size(idx)] p;
+  for (k in 1:size(idx)) {
+    int st = obs_map[1, idx[k]];
+    int en = obs_map[2, idx[k]];
+    p[k] = sum(segment(weighted, st, en - st + 1));
+  }
+  return p;
 }
 
 /**
@@ -80,6 +143,8 @@ real mixed_uncensored_partial_lpmf(
 
 /**
  * Partial log-likelihood for unmixed right-censored observations.
+ *
+ * Callers pass only the exactly-evaluated group (see `binomial_lcdf_group()`).
  */
 real unmixed_right_partial_lcdf(
   array[] int y_fail_slice,
@@ -94,34 +159,14 @@ real unmixed_right_partial_lcdf(
   int len = end - start + 1;
   vector[len] p =
     (1.0 - phi[phi_lookup[start:end]]) .* unrolled_dose_probs[cdf_lookup[start:end]];
-  return binomial_lcdf_stable_sum(y_fail_slice, y_smp[start:end], 1.0 - p);
+  return binomial_lcdf(y_fail_slice | y_smp[start:end], 1.0 - p);
 }
 
-/**
- * Partial log-likelihood for mixed right-censored observations.
- */
-real mixed_right_partial_lcdf(
-  array[] int y_fail_slice,
-  int start,
-  int end,
-  array[] int y_smp,
-  array[,] int obs_map,
-  vector weighted
-) {
-  real lp = 0.0;
-  int len = end - start + 1;
-  for (i in 1:len) {
-    int global_idx = start + i - 1;
-    int st = obs_map[1, global_idx];
-    int en = obs_map[2, global_idx];
-    real p_i = sum(segment(weighted, st, en - st + 1));
-    lp += binomial_lcdf_stable(y_fail_slice[i], y_smp[global_idx], 1.0 - p_i);
-  }
-  return lp;
-}
 
 /**
  * Partial log-likelihood for unmixed left-censored observations.
+ *
+ * Callers pass only the exactly-evaluated group (see `binomial_lcdf_group()`).
  */
 real unmixed_left_partial_lcdf(
   array[] int y_obs_slice,
@@ -136,28 +181,35 @@ real unmixed_left_partial_lcdf(
   int len = end - start + 1;
   vector[len] p =
     (1.0 - phi[phi_lookup[start:end]]) .* unrolled_dose_probs[cdf_lookup[start:end]];
-  return binomial_lcdf_stable_sum(y_obs_slice, y_smp[start:end], p);
+  return binomial_lcdf(y_obs_slice | y_smp[start:end], p);
 }
 
 /**
- * Partial log-likelihood for mixed left-censored observations.
+ * Partial log-likelihood for mixed censored observations (left or right).
+ *
+ * Slices over observation indices so callers can pass only the exactly-evaluated
+ * group (see `binomial_lcdf_group()`) while keeping the stream's original arrays.
+ *
+ * @param idx_slice Slice of observation indices (into `y`, `n`, `obs_map`).
+ * @param y Counts: positives (left-censored) or failures n - positive (right).
+ * @param n Sample sizes.
+ * @param obs_map [2, n_obs] bounds into `weighted`.
+ * @param weighted Flattened weighted stratum probabilities.
+ * @param complement 1 for right-censored streams (evaluate at 1 - p), else 0.
  */
-real mixed_left_partial_lcdf(
-  array[] int y_obs_slice,
+real mixed_censored_partial_sum(
+  array[] int idx_slice,
   int start,
   int end,
-  array[] int y_smp,
+  array[] int y,
+  array[] int n,
   array[,] int obs_map,
-  vector weighted
+  vector weighted,
+  int complement
 ) {
-  real lp = 0.0;
-  int len = end - start + 1;
-  for (i in 1:len) {
-    int global_idx = start + i - 1;
-    int st = obs_map[1, global_idx];
-    int en = obs_map[2, global_idx];
-    real p_i = sum(segment(weighted, st, en - st + 1));
-    lp += binomial_lcdf_stable(y_obs_slice[i], y_smp[global_idx], p_i);
+  vector[size(idx_slice)] p = mixture_probs(idx_slice, obs_map, weighted);
+  if (complement) {
+    p = 1.0 - p;
   }
-  return lp;
+  return binomial_lcdf(y[idx_slice] | n[idx_slice], p);
 }

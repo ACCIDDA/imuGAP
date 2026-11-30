@@ -7,16 +7,21 @@ Canonicalizer
 Canonicalizing
 ChildVaxView
 DOI
+Edgeworth
+HMC
 HPC
 MMR
 NIS
 ORCID
+Paulson
 Perrin
 RStan
 S3
 SchoolVaxView
 Slurm
+StanHeaders
 TeenVaxView
+WAIC
 arg
 bs
 canonicalization
@@ -37,6 +42,7 @@ orthonormalized
 overline
 pathologies
 pkgdown
+pmf
 pre
 rightarrow
 rootfinder
@@ -47,4 +53,6 @@ stan
 textrm
 toolchain
 unpartitioned
+vectorizes
 walkthrough
+warmup

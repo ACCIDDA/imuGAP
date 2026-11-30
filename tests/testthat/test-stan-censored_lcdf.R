@@ -1,0 +1,246 @@
+skip_if_not_installed("rstan")
+#' "functions/observation_likelihood_reduce.stan" defines the censored-likelihood
+#' helpers used by the exact / approximate split:
+#'   - `binomial_lcdf_exact_max()`: sample-size cutoff for the exact `binomial_lcdf`
+#'   - `binomial_lcdf_group()`, `binomial_lcdf_group_size()`, `binomial_lcdf_group_idx()`
+#'   - `binomial_lcdf_normal_approx()`: vectorized normal approximation (large n)
+#'   - `binomial_lcdf_stable()`: scalar version applying the same split
+#'   - `mixture_probs()`, `mixed_censored_partial_sum()`
+
+target <- "functions/observation_likelihood_reduce.stan"
+
+skip_if_stan_unchanged(target)
+
+model_censored <- sprintf(
+  "
+functions {
+  #include %s
+}
+data {
+  int N;
+  array[N] int y;
+  array[N] int n;
+  vector[N] p;
+}
+transformed data {
+  array[binomial_lcdf_group_size(y, n, 1)] int idx_exact =
+    binomial_lcdf_group_idx(y, n, 1);
+  array[binomial_lcdf_group_size(y, n, 2)] int idx_approx =
+    binomial_lcdf_group_idx(y, n, 2);
+}
+parameters {
+  real dummy;
+}
+model {
+  dummy ~ normal(0, 1);
+}
+generated quantities {
+  int cutoff = binomial_lcdf_exact_max();
+  array[N] int group;
+  vector[N] lcdf_scalar;
+  for (i in 1:N) {
+    group[i] = binomial_lcdf_group(y[i], n[i]);
+    lcdf_scalar[i] = binomial_lcdf_stable(y[i], n[i], p[i]);
+  }
+  real split_total = 0;
+  if (size(idx_exact) > 0) {
+    split_total += binomial_lcdf(y[idx_exact] | n[idx_exact], p[idx_exact]);
+  }
+  if (size(idx_approx) > 0) {
+    split_total += binomial_lcdf_normal_approx(
+      y[idx_approx], n[idx_approx], p[idx_approx]
+    );
+  }
+}
+",
+  target
+) |>
+  compile_stan_harness()
+
+# Gradient harness: one probability parameter shared by all observations
+model_censored_grad <- sprintf(
+  "
+functions {
+  #include %s
+}
+data {
+  int N;
+  array[N] int y;
+  array[N] int n;
+}
+transformed data {
+  array[binomial_lcdf_group_size(y, n, 1)] int idx_exact =
+    binomial_lcdf_group_idx(y, n, 1);
+  array[binomial_lcdf_group_size(y, n, 2)] int idx_approx =
+    binomial_lcdf_group_idx(y, n, 2);
+}
+parameters {
+  real<lower=0, upper=1> p;
+}
+model {
+  if (size(idx_exact) > 0) {
+    target += binomial_lcdf(
+      y[idx_exact] | n[idx_exact], rep_vector(p, size(idx_exact))
+    );
+  }
+  if (size(idx_approx) > 0) {
+    target += binomial_lcdf_normal_approx(
+      y[idx_approx], n[idx_approx], rep_vector(p, size(idx_approx))
+    );
+  }
+}
+",
+  target
+) |>
+  compile_stan_harness()
+
+model_mixed_partial <- sprintf(
+  "
+functions {
+  #include %s
+}
+data {
+  int N;
+  int N_weights;
+  array[N] int y;
+  array[N] int n;
+  array[2, N] int obs_map;
+  vector[N_weights] weighted;
+  array[N] int idx;
+  int complement;
+}
+parameters {
+  real dummy;
+}
+model {
+  dummy ~ normal(0, 1);
+}
+generated quantities {
+  vector[N] p_mix = mixture_probs(idx, obs_map, weighted);
+  real partial = mixed_censored_partial_sum(
+    idx, 1, N, y, n, obs_map, weighted, complement
+  );
+}
+",
+  target
+) |>
+  compile_stan_harness()
+
+r_normal_approx <- function(y, n, p) {
+  stats::pnorm((y + 0.5 - n * p) / sqrt(n * p * (1 - p)), log.p = TRUE)
+}
+
+censored_case <- function() {
+  n <- c(10L, 200L, 1500L, 1501L, 5000L, 60000L, 40L, 3000L)
+  p <- c(0.6, 0.9, 0.95, 0.95, 0.97, 0.92, 0.8, 0.9)
+  # mostly near/above the mean (typical for censored bounds), plus y >= n cases
+  y <- as.integer(c(7, 185, 1430, 1430, 4870, 55300, 40, 3000))
+  list(N = length(n), y = y, n = n, p = p)
+}
+
+test_that("observations are grouped by the sample-size cutoff", {
+  dat <- censored_case()
+  res <- run_stan_harness(model_censored, data = dat, c("cutoff", "group"))
+  expect_equal(res$cutoff, 1500L)
+  # n <= 1500 exact (1); n > 1500 approx (2); y >= n carries no information (0)
+  expect_equal(res$group, c(1L, 1L, 1L, 2L, 2L, 2L, 0L, 0L))
+})
+
+test_that("exact group matches R's binomial CDF", {
+  dat <- censored_case()
+  res <- run_stan_harness(model_censored, data = dat, c("group", "lcdf_scalar"))
+  exact <- res$group == 1L
+  expect_equal(
+    res$lcdf_scalar[exact],
+    stats::pbinom(dat$y[exact], dat$n[exact], dat$p[exact], log.p = TRUE),
+    tolerance = 1e-8
+  )
+  # y >= n contributes exactly 0 (log 1)
+  expect_identical(res$lcdf_scalar[res$group == 0L], c(0, 0))
+})
+
+test_that("approximate group matches the normal approximation and is close to exact", {
+  dat <- censored_case()
+  res <- run_stan_harness(model_censored, data = dat, c("group", "lcdf_scalar"))
+  approx <- res$group == 2L
+  expect_equal(
+    res$lcdf_scalar[approx],
+    r_normal_approx(dat$y[approx], dat$n[approx], dat$p[approx]),
+    tolerance = 1e-10
+  )
+  # near the bulk of the distribution the approximation is accurate
+  exact_ref <- stats::pbinom(
+    dat$y[approx],
+    dat$n[approx],
+    dat$p[approx],
+    log.p = TRUE
+  )
+  expect_lt(max(abs(res$lcdf_scalar[approx] - exact_ref)), 0.02)
+})
+
+test_that("vectorized split total equals the sum of scalar evaluations", {
+  dat <- censored_case()
+  res <- run_stan_harness(
+    model_censored,
+    data = dat,
+    c("lcdf_scalar", "split_total")
+  )
+  expect_equal(res$split_total, sum(res$lcdf_scalar), tolerance = 1e-10)
+})
+
+test_that("gradients are finite at large sample sizes", {
+  n <- c(50L, 1500L, 1501L, 2500L, 5000L, 20000L, 100000L)
+  dat <- list(
+    N = length(n),
+    n = n,
+    y = as.integer(floor(n * 0.93))
+  )
+  fit <- run_stan_harness(
+    model_censored_grad,
+    data = dat,
+    pars = NULL,
+    return_fit = TRUE
+  )
+  for (p in c(0.85, 0.9, 0.95, 0.99)) {
+    up <- rstan::unconstrain_pars(fit, list(p = p))
+    grad <- rstan::grad_log_prob(fit, up, adjust_transform = FALSE)
+    expect_true(all(is.finite(grad)), info = paste("p =", p))
+  }
+})
+
+test_that("mixed partial sums mixture probabilities and handles right-censoring", {
+  dat <- list(
+    N = 2L,
+    N_weights = 4L,
+    y = c(30L, 8L),
+    n = c(40L, 40L),
+    obs_map = matrix(c(1L, 2L, 3L, 4L), nrow = 2L),
+    weighted = c(0.3, 0.45, 0.6, 0.25),
+    idx = 1:2
+  )
+  p_mix <- c(0.75, 0.85)
+
+  left <- run_stan_harness(
+    model_mixed_partial,
+    data = c(dat, complement = 0L),
+    c("p_mix", "partial")
+  )
+  expect_equal(left$p_mix, p_mix, tolerance = 1e-12)
+  expect_equal(
+    left$partial,
+    sum(stats::pbinom(dat$y, dat$n, p_mix, log.p = TRUE)),
+    tolerance = 1e-8
+  )
+
+  # right-censored streams pass failures and evaluate at 1 - p
+  right <- run_stan_harness(
+    model_mixed_partial,
+    data = c(dat, complement = 1L),
+    "partial"
+  )
+  expect_equal(
+    right,
+    sum(stats::pbinom(dat$y, dat$n, 1 - p_mix, log.p = TRUE)),
+    tolerance = 1e-8
+  )
+})
