@@ -24,6 +24,7 @@ data {
   array[N_mixed] int y_smp_mixed;
   array[2, N_mixed] int obs_map_mixed;
   vector[N_weights] weighted_mixed;
+  array[N_mixed] int idx_mixed;
 
   int N_phi;
   int N_unrolled;
@@ -77,20 +78,24 @@ model {
       weighted_mixed
     );
     target += reduce_sum(
-      mixed_right_partial_lcdf,
-      y_obs_mixed,
+      mixed_censored_partial_sum,
+      idx_mixed,
       grainsize,
+      y_obs_mixed,
       y_smp_mixed,
       obs_map_mixed,
-      weighted_mixed
+      weighted_mixed,
+      1
     );
     target += reduce_sum(
-      mixed_left_partial_lcdf,
-      y_obs_mixed,
+      mixed_censored_partial_sum,
+      idx_mixed,
       grainsize,
+      y_obs_mixed,
       y_smp_mixed,
       obs_map_mixed,
-      weighted_mixed
+      weighted_mixed,
+      0
     );
   }
 }
@@ -126,6 +131,7 @@ test_that("reduce_sum partial functions evaluate equivalent log-probabilities ac
     y_smp_mixed = y_smp_m,
     obs_map_mixed = obs_map_m,
     weighted_mixed = weighted_m,
+    idx_mixed = seq_len(n_mixed),
     N_phi = 2L,
     N_unrolled = 2L,
     phi = phi_vec,

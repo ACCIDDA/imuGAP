@@ -21,6 +21,7 @@ transformed data {
   #include transformed_data/right/observations.stan
   #include transformed_data/layer_indices.stan
   #include transformed_data/layer_phi_lookup.stan
+  #include transformed_data/censored_split.stan
 }
 parameters {
   #include parameters/bspline.stan
