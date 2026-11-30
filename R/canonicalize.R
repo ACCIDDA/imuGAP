@@ -54,22 +54,31 @@
 #' about the resolutions to automatically figure out how to compare the latent
 #' process model to those different observations.
 #'
-#' For the optional `censored` column: the model supports vaccination status
-#' indicators which are vaccine specific as well as those which represent an
-#' individual having all of a set of vaccines (including the target vaccine).
-#' The specific coverage for the target vaccine is right-censored in the latter
-#' case: full-set-coverage is the minimum coverage for the target.
+#' ## Censoring (the optional `censored` column)
+#' An observation can be exact, or it can bound the true coverage from one
+#' side. The value of `censored` is the end of the unit interval that the true
+#' coverage lies toward, relative to the observed coverage `positive / sample_n`:
 #'
-#' Observations can also be left-censored, meaning the observed coverage is an
-#' upper bound on true coverage (e.g. administrative records suspected of
-#' over-reporting). These contribute `P(Y <= positive)` to the likelihood rather
-#' than `P(Y = positive)`. Note that a left-censored observation with
-#' `positive == sample_n` carries no information.
+#'  - `NA`: uncensored. The observed count is taken at face value and
+#'    contributes `P(Y = positive)` to the likelihood.
+#'  - `0`: left-censored. The true coverage lies between **0** and the observed
+#'    coverage, i.e. the observation is an *upper bound*. Use this for sources
+#'    suspected of over-reporting, e.g. administrative records that miss
+#'    unvaccinated children. Contributes `P(Y <= positive)`.
+#'  - `1`: right-censored. The true coverage lies between the observed coverage
+#'    and **1**, i.e. the observation is a *lower bound*. Use this when the
+#'    indicator counts children with *all* of a set of vaccines (including the
+#'    target): full-set coverage is the minimum coverage for the target.
+#'    Contributes `P(Y >= positive)`.
+#'
+#' Here `Y ~ Binomial(sample_n, p)`, with `p` the modelled coverage. Two edge
+#' cases carry no information and could be dropped: a left-censored observation
+#' with `positive == sample_n` (an upper bound of 100%), and a right-censored
+#' observation with `positive == 0` (a lower bound of 0%).
 #'
 #' When at least some of the data are censored, you must supply the `censored`
-#' column to correctly estimate coverage. Mark any uncensored observations with
-#' `NA`, any left-censored observations with `0`, and any right-censored
-#' observations with `1`.
+#' column to correctly estimate coverage; otherwise all observations are
+#' treated as uncensored.
 #'
 #' ## Populations (`canonicalize_populations`)
 #' This method validates the meta-data associated with the observations, as well
@@ -95,8 +104,9 @@
 #'   - a `sample_n` column; positive integers, the number of individuals
 #'     sampled, must be greater than or equal to `positive`
 #'   - optionally, a `censored` column; numeric, `NA` (uncensored), 0
-#'     (left-censored), or 1 (right-censored); if not present, will be assumed
-#'     `NA`
+#'     (left-censored: true coverage between 0 and observed), or 1
+#'     (right-censored: true coverage between observed and 1); if not present,
+#'     will be assumed `NA`. See Details.
 #' @param populations a `[data.frame()]` containing observation metadata, with columns:
 #'  - `obs_id`, any type; the observation the row concerns (i.e. id shared with
 #'    an observations data object)
