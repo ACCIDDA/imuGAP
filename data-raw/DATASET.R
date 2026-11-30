@@ -1,15 +1,15 @@
 # Part A of the package-data pipeline: simulate the *_sim inputs and the static
-# latent-parameter fixture.
-#
-# This step depends on the private nc_measles dataset (read below) and so cannot
-# run in CI; the resulting *_sim inputs and latent_params_sim are tracked in git.
-# It also writes data-raw/sim_internals.rds, consumed by Part B
-# (data-raw/fit_data.R) to build the genuinely fit-derived artifacts
-# (fit_sim/target_sim/predict_sim) without re-running this simulation.
-# latent_params_sim used to live in Part B, but its parameters and its
+# latent-parameter fixture (observations_sim, populations_sim, locations_sim,
+# latent_params_sim), which are tracked in git. Part B (data-raw/fit_data.R)
+# fits the model to these tracked inputs to build the fit-derived artifacts
+# (fit_sim/target_sim/predict_sim and the 1-/2-layer variants), which are
+# gitignored and regenerated in CI. latent_params_sim's parameters and its
 # (analytic, fit-free) coverage are simulation properties, not fit outputs, so
-# it moved here as tracked static data (#105). Run with `just data` (or
-# `just data-inputs` for this step alone).
+# it is tracked here (#105). Run with `just data` (or `just data-inputs` for
+# this step alone).
+#
+# Re-run this script whenever data-raw/dataset_helpers.R changes the simulated
+# process, so the tracked data stay reproducible from the current helpers.
 
 # Load only the packages this script actually uses. If you attach e.g. the
 # full tidyverse, you'll pull in lubridate; lubridate then gets captured in the
@@ -17,14 +17,23 @@
 # R CMD check's "namespace references in data files".
 library(data.table)
 
-if (requireNamespace("pkgload", quietly = TRUE)) {
-  pkgload::load_code()
-} else {
-  stop("pkgload not found")
+# Load the package's R code without compiling the Stan models: the simulation
+# only needs plain-R helpers (create_observation_populations(), create_target()).
+# pkgload::load_code() fails on a fresh session with pkgload >= 1.3, and
+# load_all() needs the compiled Stan models. R/stanmodels.R is skipped because
+# it loads those compiled modules.
+r_files <- setdiff(
+  list.files("R", pattern = "[.]R$", full.names = TRUE),
+  file.path("R", "stanmodels.R")
+)
+for (f in r_files) {
+  source(f, local = environment())
 }
 
-# Source simulation helper functions
-source("data-raw/dataset_helpers.R")
+# Source simulation helper functions; their imuGAP:::fn() calls refer to the
+# functions sourced above.
+helpers <- readLines(file.path("data-raw", "dataset_helpers.R"))
+eval(parse(text = gsub("imuGAP:::", "", helpers, fixed = TRUE)))
 
 # Run simulation pipeline under current latent model
 setup <- get_simulation_setup(
@@ -44,8 +53,6 @@ observations_sim <- sim_data$observations_sim
 populations_sim <- sim_data$populations_sim
 locations_sim <- sim_data$locations_sim
 latent_params_sim <- sim_data$latent_params_sim
-sim_internals <- sim_data$sim_internals
-target_sim <- sim_data$target_sim
 
 # Create imugap input package data objects
 usethis::use_data(observations_sim, overwrite = TRUE, compress = "xz")
@@ -53,6 +60,4 @@ usethis::use_data(populations_sim, overwrite = TRUE, compress = "xz")
 usethis::use_data(locations_sim, overwrite = TRUE, compress = "xz")
 usethis::use_data(latent_params_sim, overwrite = TRUE, compress = "xz")
 
-saveRDS(sim_internals, "data-raw/sim_internals.rds")
-saveRDS(target_sim, file = "data-raw/target_sim.rds")
 cat("Package data objects updated successfully.\n")
