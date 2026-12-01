@@ -50,22 +50,15 @@ if (n_obs_mixed_left > 0) {
       0
     );
   }
-  if (n_approx_mixed_left > 0) {
-    target += binomial_lcdf_camp_paulson_precomp(
-      cp_approx_mixed_left,
-      mixture_probs(idx_approx_mixed_left, obs_map_mixed_left, weighted_left)
-    );
-  }
-  if (n_y0_mixed_left > 0) {
-    target += binomial_lcdf_y0(
-      nv_y0_mixed_left,
-      mixture_probs(idx_y0_mixed_left, obs_map_mixed_left, weighted_left)
-    );
-  }
-  if (n_ynm1_mixed_left > 0) {
-    target += binomial_lcdf_ynm1(
-      nv_ynm1_mixed_left,
-      mixture_probs(idx_ynm1_mixed_left, obs_map_mixed_left, weighted_left)
-    );
-  }
+  target += mixed_nonexact_lp(
+    cp_approx_mixed_left,
+    idx_approx_mixed_left,
+    nv_y0_mixed_left,
+    idx_y0_mixed_left,
+    nv_ynm1_mixed_left,
+    idx_ynm1_mixed_left,
+    obs_map_mixed_left,
+    weighted_left,
+    0
+  );
 }

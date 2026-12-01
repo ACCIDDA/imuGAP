@@ -29,35 +29,27 @@
     ll_offset += n_obs_mixed_uncensored;
   }
   if (n_obs_unmixed_right > 0) {
-    for (i in 1:n_obs_unmixed_right) {
-      log_lik[ll_offset + i] = binomial_lcdf_stable(
-        y_fail_unmixed_right[i], y_smp_unmixed_right[i], 1.0 - p_obs_unmixed_right[i]
-      );
-    }
+    log_lik[ll_offset + 1 : ll_offset + n_obs_unmixed_right] = binomial_lcdf_stable_vec(
+      y_fail_unmixed_right, y_smp_unmixed_right, 1.0 - p_obs_unmixed_right
+    );
     ll_offset += n_obs_unmixed_right;
   }
   if (n_obs_mixed_right > 0) {
-    for (i in 1:n_obs_mixed_right) {
-      log_lik[ll_offset + i] = binomial_lcdf_stable(
-        y_fail_mixed_right[i], y_smp_mixed_right[i], 1.0 - p_obs_mixed_right[i]
-      );
-    }
+    log_lik[ll_offset + 1 : ll_offset + n_obs_mixed_right] = binomial_lcdf_stable_vec(
+      y_fail_mixed_right, y_smp_mixed_right, 1.0 - p_obs_mixed_right
+    );
     ll_offset += n_obs_mixed_right;
   }
   if (n_obs_unmixed_left > 0) {
-    for (i in 1:n_obs_unmixed_left) {
-      log_lik[ll_offset + i] = binomial_lcdf_stable(
-        y_obs_unmixed_left[i], y_smp_unmixed_left[i], p_obs_unmixed_left[i]
-      );
-    }
+    log_lik[ll_offset + 1 : ll_offset + n_obs_unmixed_left] = binomial_lcdf_stable_vec(
+      y_obs_unmixed_left, y_smp_unmixed_left, p_obs_unmixed_left
+    );
     ll_offset += n_obs_unmixed_left;
   }
   if (n_obs_mixed_left > 0) {
-    for (i in 1:n_obs_mixed_left) {
-      log_lik[ll_offset + i] = binomial_lcdf_stable(
-        y_obs_mixed_left[i], y_smp_mixed_left[i], p_obs_mixed_left[i]
-      );
-    }
+    log_lik[ll_offset + 1 : ll_offset + n_obs_mixed_left] = binomial_lcdf_stable_vec(
+      y_obs_mixed_left, y_smp_mixed_left, p_obs_mixed_left
+    );
     ll_offset += n_obs_mixed_left;
   }
 }

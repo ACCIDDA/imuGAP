@@ -2,7 +2,8 @@ skip_if_not_installed("rstan")
 #' "functions/observation_likelihood_reduce.stan" defines the censored-likelihood
 #' helpers used by the exact / approximate split:
 #'   - `binomial_lcdf_exact_max()`: sample-size cutoff for the exact `binomial_lcdf`
-#'   - `binomial_lcdf_group()`, `binomial_lcdf_group_size()`, `binomial_lcdf_group_idx()`
+#'   - `binomial_lcdf_group()`, `binomial_lcdf_groups()`,
+#'     `binomial_lcdf_group_sizes()`, `binomial_lcdf_group_idx()`
 #'   - `camp_paulson_precomp()`, `binomial_lcdf_camp_paulson_precomp()`:
 #'     precomputed Camp-Paulson (large n)
 #'   - `binomial_lcdf_stable()`: scalar version applying the same split
@@ -24,16 +25,18 @@ data {
   vector[N] p;
 }
 transformed data {
-  array[binomial_lcdf_group_size(y, n, 1)] int idx_exact =
-    binomial_lcdf_group_idx(y, n, 1);
-  array[binomial_lcdf_group_size(y, n, 2)] int idx_approx =
-    binomial_lcdf_group_idx(y, n, 2);
+  array[N] int groups = binomial_lcdf_groups(y, n);
+  array[4] int group_sizes = binomial_lcdf_group_sizes(groups);
+  array[group_sizes[1]] int idx_exact =
+    binomial_lcdf_group_idx(groups, 1, group_sizes[1]);
+  array[group_sizes[2]] int idx_approx =
+    binomial_lcdf_group_idx(groups, 2, group_sizes[2]);
   matrix[size(idx_approx), 4] cp_approx =
     camp_paulson_precomp(y, n, idx_approx);
-  array[binomial_lcdf_group_size(y, n, 3)] int idx_y0 =
-    binomial_lcdf_group_idx(y, n, 3);
-  array[binomial_lcdf_group_size(y, n, 4)] int idx_ynm1 =
-    binomial_lcdf_group_idx(y, n, 4);
+  array[group_sizes[3]] int idx_y0 =
+    binomial_lcdf_group_idx(groups, 3, group_sizes[3]);
+  array[group_sizes[4]] int idx_ynm1 =
+    binomial_lcdf_group_idx(groups, 4, group_sizes[4]);
   vector[size(idx_y0)] nv_y0 = to_vector(n[idx_y0]);
   vector[size(idx_ynm1)] nv_ynm1 = to_vector(n[idx_ynm1]);
 }
@@ -84,16 +87,18 @@ data {
   array[N] int n;
 }
 transformed data {
-  array[binomial_lcdf_group_size(y, n, 1)] int idx_exact =
-    binomial_lcdf_group_idx(y, n, 1);
-  array[binomial_lcdf_group_size(y, n, 2)] int idx_approx =
-    binomial_lcdf_group_idx(y, n, 2);
+  array[N] int groups = binomial_lcdf_groups(y, n);
+  array[4] int group_sizes = binomial_lcdf_group_sizes(groups);
+  array[group_sizes[1]] int idx_exact =
+    binomial_lcdf_group_idx(groups, 1, group_sizes[1]);
+  array[group_sizes[2]] int idx_approx =
+    binomial_lcdf_group_idx(groups, 2, group_sizes[2]);
   matrix[size(idx_approx), 4] cp_approx =
     camp_paulson_precomp(y, n, idx_approx);
-  array[binomial_lcdf_group_size(y, n, 3)] int idx_y0 =
-    binomial_lcdf_group_idx(y, n, 3);
-  array[binomial_lcdf_group_size(y, n, 4)] int idx_ynm1 =
-    binomial_lcdf_group_idx(y, n, 4);
+  array[group_sizes[3]] int idx_y0 =
+    binomial_lcdf_group_idx(groups, 3, group_sizes[3]);
+  array[group_sizes[4]] int idx_ynm1 =
+    binomial_lcdf_group_idx(groups, 4, group_sizes[4]);
   vector[size(idx_y0)] nv_y0 = to_vector(n[idx_y0]);
   vector[size(idx_ynm1)] nv_ynm1 = to_vector(n[idx_ynm1]);
 }

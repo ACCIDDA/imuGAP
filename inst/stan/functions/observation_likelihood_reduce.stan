@@ -47,24 +47,41 @@ int binomial_lcdf_group(int y, int n) {
 }
 
 /**
- * Number of observations in a censored-observation group.
+ * Censored-observation group for each observation in a stream.
  */
-int binomial_lcdf_group_size(array[] int y, array[] int n, int group) {
-  int count = 0;
-  for (i in 1:size(y)) {
-    count += binomial_lcdf_group(y[i], n[i]) == group;
+array[] int binomial_lcdf_groups(array[] int y, array[] int n) {
+  int len = size(y);
+  array[len] int groups;
+  for (i in 1:len) {
+    groups[i] = binomial_lcdf_group(y[i], n[i]);
   }
-  return count;
+  return groups;
 }
 
 /**
- * Indices (into the stream) of the observations in a censored-observation group.
+ * Counts for censored-observation groups 1..4 in a single pass.
  */
-array[] int binomial_lcdf_group_idx(array[] int y, array[] int n, int group) {
-  array[binomial_lcdf_group_size(y, n, group)] int idx;
+array[] int binomial_lcdf_group_sizes(array[] int groups) {
+  array[4] int counts = {0, 0, 0, 0};
+  for (i in 1:size(groups)) {
+    int g = groups[i];
+    if (g >= 1 && g <= 4) {
+      counts[g] += 1;
+    }
+  }
+  return counts;
+}
+
+/**
+ * Indices (into the stream) of observations in `group`, given `groups` from
+ * `binomial_lcdf_groups()` and its count `group_size` from
+ * `binomial_lcdf_group_sizes()`.
+ */
+array[] int binomial_lcdf_group_idx(array[] int groups, int group, int group_size) {
+  array[group_size] int idx;
   int k = 1;
-  for (i in 1:size(y)) {
-    if (binomial_lcdf_group(y[i], n[i]) == group) {
+  for (i in 1:size(groups)) {
+    if (groups[i] == group) {
       idx[k] = i;
       k += 1;
     }
@@ -167,6 +184,18 @@ real binomial_lcdf_stable(int y, int n, real p) {
     return binomial_lcdf_ynm1([n]', [p]');
   }
   return binomial_lcdf_camp_paulson({y}, {n}, [p]');
+}
+
+/**
+ * Vectorized `binomial_lcdf_stable()` for pointwise log-likelihoods.
+ */
+vector binomial_lcdf_stable_vec(array[] int y, array[] int n, vector p) {
+  int len = size(y);
+  vector[len] out;
+  for (i in 1:len) {
+    out[i] = binomial_lcdf_stable(y[i], n[i], p[i]);
+  }
+  return out;
 }
 
 /**
@@ -290,4 +319,35 @@ real mixed_censored_partial_sum(
     p = 1.0 - p;
   }
   return binomial_lcdf(y[idx_slice] | n[idx_slice], p);
+}
+
+/**
+ * Non-exact censored log-likelihoods for a mixed stream (Camp-Paulson, y == 0,
+ * and y == n - 1), with `complement` = 1 for right-censored streams.
+ */
+real mixed_nonexact_lp(
+  matrix cp_approx,
+  array[] int idx_approx,
+  vector nv_y0,
+  array[] int idx_y0,
+  vector nv_ynm1,
+  array[] int idx_ynm1,
+  array[,] int obs_map,
+  vector weighted,
+  int complement
+) {
+  real lp = 0.0;
+  if (size(idx_approx) > 0) {
+    vector[size(idx_approx)] p = mixture_probs(idx_approx, obs_map, weighted);
+    lp += binomial_lcdf_camp_paulson_precomp(cp_approx, complement ? 1.0 - p : p);
+  }
+  if (size(idx_y0) > 0) {
+    vector[size(idx_y0)] p = mixture_probs(idx_y0, obs_map, weighted);
+    lp += binomial_lcdf_y0(nv_y0, complement ? 1.0 - p : p);
+  }
+  if (size(idx_ynm1) > 0) {
+    vector[size(idx_ynm1)] p = mixture_probs(idx_ynm1, obs_map, weighted);
+    lp += binomial_lcdf_ynm1(nv_ynm1, complement ? 1.0 - p : p);
+  }
+  return lp;
 }
