@@ -38,8 +38,9 @@ parameters {
 model {
   dummy ~ normal(0, 1);
   if (N_unmixed > 0) {
+    vector[N_phi] one_minus_phi = 1.0 - phi;
     vector[N_unmixed] p_unmixed =
-      (1.0 - phi[phi_lookup_unmixed]) .* unrolled_dose_probs[cdf_lookup_unmixed];
+      one_minus_phi[phi_lookup_unmixed] .* unrolled_dose_probs[cdf_lookup_unmixed];
     target += reduce_sum(
       unmixed_uncensored_partial_lupmf,
       y_obs_unmixed,
@@ -48,24 +49,26 @@ model {
       p_unmixed
     );
     target += reduce_sum(
-      unmixed_right_partial_lcdf,
+      unmixed_censored_partial_sum,
       y_obs_unmixed,
       grainsize,
       y_smp_unmixed,
       phi_lookup_unmixed,
       cdf_lookup_unmixed,
-      phi,
-      unrolled_dose_probs
+      one_minus_phi,
+      unrolled_dose_probs,
+      1
     );
     target += reduce_sum(
-      unmixed_left_partial_lcdf,
+      unmixed_censored_partial_sum,
       y_obs_unmixed,
       grainsize,
       y_smp_unmixed,
       phi_lookup_unmixed,
       cdf_lookup_unmixed,
-      phi,
-      unrolled_dose_probs
+      one_minus_phi,
+      unrolled_dose_probs,
+      0
     );
   }
   if (N_mixed > 0) {

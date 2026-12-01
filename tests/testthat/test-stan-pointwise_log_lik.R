@@ -5,7 +5,9 @@ skip_if_not_installed("rstan")
 target <- "generated_quantities/pointwise_log_lik.stan"
 
 skip_if_stan_unchanged(c(
+  "functions/censored_split_precomp.stan",
   "functions/observation_likelihood_reduce.stan",
+  "functions/pointwise_log_lik.stan",
   "transformed_data/right/observations.stan",
   target
 ))
@@ -13,7 +15,9 @@ skip_if_stan_unchanged(c(
 model_pointwise_ll <- sprintf(
   "
 functions {
+  #include functions/censored_split_precomp.stan
   #include functions/observation_likelihood_reduce.stan
+  #include functions/pointwise_log_lik.stan
 }
 data {
   int<lower=0> n_obs_unmixed_uncensored;

@@ -2,7 +2,9 @@ functions {
   #include functions/convenience.stan
   #include functions/link/probit.stan
   #include functions/unrolled_dose_static_lambda.stan
+  #include functions/censored_split_precomp.stan
   #include functions/observation_likelihood_reduce.stan
+  #include functions/pointwise_log_lik.stan
 }
 data {
   #include data/shared.stan
@@ -34,6 +36,7 @@ generated quantities {
   vector[compute_log_lik ? n_obs_total : 0] log_lik;
   if (predict_mode || compute_log_lik) {
     #include model/single_phi.stan
+    #include generated_quantities/p_obs.stan
     if (predict_mode) {
       p_obs = p_obs_unmixed_uncensored;
     }

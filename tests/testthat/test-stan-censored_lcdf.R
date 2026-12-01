@@ -9,14 +9,20 @@ skip_if_not_installed("rstan")
 #'   - `binomial_lcdf_stable()`: scalar version applying the same split
 #'   - `mixture_probs()`, `mixed_censored_partial_sum()`
 
-target <- "functions/observation_likelihood_reduce.stan"
+target <- "functions/censored_split_precomp.stan"
 
-skip_if_stan_unchanged(target)
+skip_if_stan_unchanged(c(
+  target,
+  "functions/observation_likelihood_reduce.stan",
+  "functions/pointwise_log_lik.stan"
+))
 
 model_censored <- sprintf(
   "
 functions {
   #include %s
+  #include functions/observation_likelihood_reduce.stan
+  #include functions/pointwise_log_lik.stan
 }
 data {
   int N;
@@ -80,6 +86,7 @@ model_censored_grad <- sprintf(
   "
 functions {
   #include %s
+  #include functions/observation_likelihood_reduce.stan
 }
 data {
   int N;
@@ -131,7 +138,7 @@ model {
 model_mixed_partial <- sprintf(
   "
 functions {
-  #include %s
+  #include functions/observation_likelihood_reduce.stan
 }
 data {
   int N;
@@ -150,7 +157,7 @@ model {
   dummy ~ normal(0, 1);
 }
 generated quantities {
-  vector[N] p_mix = mixture_probs(idx, obs_map, weighted);
+  vector[N] p_mix = mixture_probs(idx, obs_map, weighted, 0);
   real partial = mixed_censored_partial_sum(
     idx, 1, N, y, n, obs_map, weighted, complement
   );

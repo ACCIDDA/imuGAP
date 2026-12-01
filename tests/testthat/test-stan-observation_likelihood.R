@@ -7,6 +7,7 @@ skip_if_not_installed("rstan")
 target <- "model/observation_likelihood.stan"
 
 skip_if_stan_unchanged(c(
+  "functions/censored_split_precomp.stan",
   "functions/observation_likelihood_reduce.stan",
   "transformed_data/right/observations.stan",
   "transformed_data/censored_split.stan",
@@ -19,6 +20,7 @@ skip_if_stan_unchanged(c(
 model_likelihood <- sprintf(
   "
 functions {
+  #include functions/censored_split_precomp.stan
   #include functions/observation_likelihood_reduce.stan
 }
 data {
@@ -74,6 +76,7 @@ data {
   int<lower=1> num_threads;
 }
 transformed data {
+  vector[n_phi] one_minus_phi = 1.0 - phi;
   #include transformed_data/right/observations.stan
   #include transformed_data/censored_split.stan
 }
