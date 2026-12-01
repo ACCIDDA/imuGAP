@@ -56,6 +56,13 @@
 - **Parallel sampling.** `sampling()` now defaults to `stan_options(threading = TRUE)`, which spreads
   the available cores across chains and threads within each chain.
 - `compute_phi()` returns the non-uptake propensity for every location and cohort.
+- **Fit checks.** `sampling()` computes the standard convergence checks after every fit (largest
+  R-hat, smallest bulk and tail ESS, divergent transitions, E-BFMI, and tree depth) and stores
+  them as `fit$diagnostics`. A fit that fails a required check (R-hat below 1.01, bulk and tail
+  ESS of at least 100 per chain, no divergent transitions) signals a warning of class
+  `imugap_convergence_warning` that carries the failing checks, so a front-end can read a verdict
+  with `withCallingHandlers()`. `check_fit()` prints the checks with a verdict. This needs
+  `flexstanr` 0.3.0 and adds `posterior` to Imports.
 - `print()` methods for fits and predictions. Printing a fit explains each element of its
   model name: time structure, offsets and uptake, aggregation proposal and solver, and link.
 - `predict()` now supports `cmdstanr` fits.

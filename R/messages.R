@@ -957,6 +957,26 @@ ERR_FIT_MODEL_UNAVAILABLE <- paste0(
   "refit it with `sampling()`"
 )
 
+#' @title Unreliable Fit Warning
+#' @description Signaled by `sampling()` when a fit fails a required
+#'   convergence check (class `imugap_convergence_warning`).
+#' @param {problems} the failing checks, with their values and targets.
+#' @param {advice} what to try next.
+#' @keywords internal
+#' @noRd
+MSG_FIT_UNRELIABLE <- paste0(
+  "the fit may be unreliable: {problems}. {advice} ",
+  "See check_fit() for all checks."
+)
+
+#' @title Fit Diagnostics Failure Warning
+#' @description Signaled by `sampling()` when the convergence checks cannot be
+#'   computed (class `imugap_diagnostics_failed`); the fit is still returned.
+#' @param {reason} the underlying error message.
+#' @keywords internal
+#' @noRd
+MSG_FIT_DIAGNOSTICS_FAILED <- "could not compute fit diagnostics: {reason}"
+
 #' @title Invalid imugap_predict Class Error
 #' @description Raised when an object is not of class `imugap_predict`.
 #' @param {name} variable or argument name.

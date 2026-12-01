@@ -1,7 +1,10 @@
 2L
 3D
 5L
+al
 Autodiff
+BFMI
+Bürkner
 Canonicalization
 Canonicalize
 Canonicalizer
@@ -10,6 +13,8 @@ cdot
 ChildVaxView
 DOI
 Edgeworth
+et
+Gelman
 HMC
 HPC
 mathcal
@@ -32,6 +37,7 @@ TeenVaxView
 th
 unaggregated
 unvaccinated
+Vehtari
 WAIC
 approximant
 arg
