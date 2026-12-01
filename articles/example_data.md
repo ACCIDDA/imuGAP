@@ -109,12 +109,12 @@ data("observations_sim", package = "imuGAP")
 head(observations_sim[, .(obs_id, loc_id, positive, sample_n, censored)])
 #>    obs_id               loc_id positive sample_n censored
 #>     <int>               <char>    <num>    <int>    <num>
-#> 1:      1 Chickadee Elementary      135      155       NA
-#> 2:      2 Chickadee Elementary      124      152       NA
-#> 3:      3 Chickadee Elementary      133      156       NA
-#> 4:      4 Chickadee Elementary      127      155       NA
-#> 5:      5 Chickadee Elementary      141      155       NA
-#> 6:      6 Chickadee Elementary      139      158       NA
+#> 1:      1 Chickadee Elementary      136      155       NA
+#> 2:      2 Chickadee Elementary      126      152       NA
+#> 3:      3 Chickadee Elementary      134      156       NA
+#> 4:      4 Chickadee Elementary      129      155       NA
+#> 5:      5 Chickadee Elementary      143      155       NA
+#> 6:      6 Chickadee Elementary      140      158       NA
 ```
 
 Canonicalizing observations with
@@ -129,12 +129,12 @@ head(canonical_observations)
 #> Key: <censored, obs_id>
 #>    obs_c_id positive sample_n censored obs_id
 #>       <int>    <int>    <int>    <num>  <int>
-#> 1:        1      135      155       NA      1
-#> 2:        2      124      152       NA      2
-#> 3:        3      133      156       NA      3
-#> 4:        4      127      155       NA      4
-#> 5:        5      141      155       NA      5
-#> 6:        6      139      158       NA      6
+#> 1:        1      136      155       NA      1
+#> 2:        2      126      152       NA      2
+#> 3:        3      134      156       NA      3
+#> 4:        4      129      155       NA      4
+#> 5:        5      143      155       NA      5
+#> 6:        6      140      158       NA      6
 ```
 
 ------------------------------------------------------------------------

@@ -402,17 +402,17 @@ data("observations_sim")
 observations_sim
 #>      cohort parent_id               loc_id positive sample_n age_min  dose
 #>       <int>    <char>               <char>    <num>    <int>   <int> <int>
-#>   1:      1   Scruggs Chickadee Elementary      135      155       5     2
-#>   2:      2   Scruggs Chickadee Elementary      124      152       5     2
-#>   3:      3   Scruggs Chickadee Elementary      133      156       5     2
-#>   4:      4   Scruggs Chickadee Elementary      127      155       5     2
-#>   5:      5   Scruggs Chickadee Elementary      141      155       5     2
+#>   1:      1   Scruggs Chickadee Elementary      136      155       5     2
+#>   2:      2   Scruggs Chickadee Elementary      126      152       5     2
+#>   3:      3   Scruggs Chickadee Elementary      134      156       5     2
+#>   4:      4   Scruggs Chickadee Elementary      129      155       5     2
+#>   5:      5   Scruggs Chickadee Elementary      143      155       5     2
 #>  ---                                                                      
 #> 837:     18     State               Watson      167      184      11     2
 #> 838:     19     State               Watson      202      220      11     2
-#> 839:     20     State               Watson      149      174      11     2
+#> 839:     20     State               Watson      150      174      11     2
 #> 840:     21     State               Watson      213      228      11     2
-#> 841:     22     State               Watson      177      201      11     2
+#> 841:     22     State               Watson      178      201      11     2
 #>      censored age_max obs_id cohort_min
 #>         <num>   <int>  <int>      <int>
 #>   1:       NA      NA      1          1
@@ -430,17 +430,17 @@ canonicalize_observations(observations_sim)
 #> Key: <censored, obs_id>
 #>      obs_c_id positive sample_n censored obs_id
 #>         <int>    <int>    <int>    <num>  <int>
-#>   1:        1      135      155       NA      1
-#>   2:        2      124      152       NA      2
-#>   3:        3      133      156       NA      3
-#>   4:        4      127      155       NA      4
-#>   5:        5      141      155       NA      5
+#>   1:        1      136      155       NA      1
+#>   2:        2      126      152       NA      2
+#>   3:        3      134      156       NA      3
+#>   4:        4      129      155       NA      4
+#>   5:        5      143      155       NA      5
 #>  ---                                           
 #> 837:      837      167      184        1    837
 #> 838:      838      202      220        1    838
-#> 839:      839      149      174        1    839
+#> 839:      839      150      174        1    839
 #> 840:      840      213      228        1    840
-#> 841:      841      177      201        1    841
+#> 841:      841      178      201        1    841
 # --- canonicalize_populations ---
 data("populations_sim"); data("locations_sim"); data("observations_sim")
 populations_sim
