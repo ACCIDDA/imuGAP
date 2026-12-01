@@ -77,9 +77,14 @@ Each censored observation is assigned to one of three groups, once, in
 `transformed data` (`inst/stan/transformed_data/censored_split.stan`):
 
 1. **Exact**, $n \le 1500$: the exact, vectorized `binomial_lcdf()`.
-2. **Approximate**, $n > 1500$: a continuity-corrected normal approximation,
-   $$\log F(y; n, p) \approx \log \Phi\!\left(\frac{y + 0.5 - np}{\sqrt{np(1-p)}}\right),$$
-   evaluated with `std_normal_lcdf()` (`binomial_lcdf_normal_approx()`).
+2. **Approximate**, $n > 1500$: the Camp–Paulson cube-root approximation,
+   evaluated by `binomial_lcdf_camp_paulson_precomp()` from data-only
+   coefficients precomputed once in `transformed data` (`camp_paulson_precomp()`):
+   $$a_0 = \frac{1}{9(n - y)}, \quad a_1 = 1 - a_0, \quad
+   b = \frac{1}{9(y + 1)}, \quad c = \left(\frac{y + 1}{n - y}\right)^{1/3},$$
+   $$c_1 = (1 - b)c, \quad c_2 = bc^2, \quad u = \left(\frac{1 - p}{p}\right)^{1/3},$$
+   $$\log F(y; n, p) \approx \log \Phi\!\left(\frac{c_1 u - a_1}{\sqrt{c_2 u^2 + a_0}}\right),$$
+   evaluated with `std_normal_lcdf()`.
 3. **Uninformative**, $y \ge n$: $F = 1$ for every $p$, so the observation
    contributes nothing and is dropped. For example, an upper bound of 100%
    coverage.
@@ -104,14 +109,17 @@ where the observed count sits relative to the model's mean, in standard
 deviations: $z = (y - np) / \sqrt{np(1-p)}$.
 
 ```{r accuracy}
-normal_cc <- function(y, n, p) {
-  stats::pnorm((y + 0.5 - n * p) / sqrt(n * p * (1 - p)), log.p = TRUE)
+camp_paulson <- function(y, n, p) {
+  a <- 1 / (9 * (n - y))
+  b <- 1 / (9 * (y + 1))
+  r <- ((y + 1) * (1 - p) / ((n - y) * p))^(1 / 3)
+  stats::pnorm(((1 - b) * r - (1 - a)) / sqrt(b * r^2 + a), log.p = TRUE)
 }
 zs <- c(-3, -2, -1, 0, 1, 2)
 grid <- expand.grid(z = zs, p = c(0.90, 0.97), n = c(1501, 5000, 20000))
 grid$y <- floor(grid$n * grid$p + grid$z * sqrt(grid$n * grid$p * (1 - grid$p)))
 grid$err <- abs(
-  normal_cc(grid$y, grid$n, grid$p) -
+  camp_paulson(grid$y, grid$n, grid$p) -
     stats::pbinom(grid$y, grid$n, grid$p, log.p = TRUE)
 )
 tab <- stats::reshape(
@@ -128,27 +136,20 @@ knitr::kable(tab, row.names = FALSE)
 How to read this:
 
 - **Near and above the mean** ($z \ge -1$) the error is small, around
-  $10^{-2}$ or less. A left-censored observation is an upper bound, so the
-  model's coverage usually sits at or below it ($z \ge 0$). That's the
-  accurate region.
-- **In the lower tail at high coverage** the error grows: about 0.5 in
-  log-likelihood at $z = -3$ with $p = 0.97$, $n = 1501$. The binomial is
-  skewed when $p$ is near 1, and a symmetric normal can't follow that. This
-  happens when the model puts coverage well *above* an upper-bound
-  observation, for example during warmup or when the model fits the data
-  poorly.
-- **Accuracy improves with $n$**, but only slowly.
+  $10^{-4}$ or less. A left-censored observation is an upper bound, so the
+  model's coverage usually sits at or below it ($z \ge 0$).
+- **In the lower tail at high coverage** ($z = -3$, $p = 0.97$, $n = 1501$),
+  the error stays below $7 \times 10^{-3}$ (compared to about 0.5 for a
+  continuity-corrected normal).
+- **Accuracy improves with $n$**, and across 200 large-$n$ observations in a
+  Stan benchmark, the total log-likelihood error was about $2.8 \times 10^{-3}$
+  and the gradient error about $0.01\%$ (relative norm).
 
 ### Limitations
 
-- **Tail bias at high coverage.** For MMR, $p \approx 0.9$–$0.97$, the
-  approximation is least accurate in the lower tail. Over many large-$n$
-  observations the errors add up: in one test with 200 such observations, the
-  total log-likelihood was off by about 1.8 and the gradient by about 2%
-  (relative norm).
 - **Model comparison.** Pointwise log-likelihoods for large-$n$ censored
   observations are approximate, so PSIS-LOO or WAIC differences that hinge on
-  those observations inherit the error.
+  those observations inherit the small approximation error.
 - **A fixed cutoff.** The safe cutoff depends on $p$ and on where $y$ falls,
   not only on $n$. The fixed value of 1500 is conservative, so some
   observations that could be evaluated exactly are approximated.
@@ -161,11 +162,8 @@ CDF. Cost: time per gradient on the large-$n$ group relative to the current
 method, from a Stan benchmark with 200 large-$n$ observations.
 
 ```{r alternatives}
-camp_paulson <- function(y, n, p) {
-  a <- 1 / (9 * (n - y))
-  b <- 1 / (9 * (y + 1))
-  r <- ((y + 1) * (1 - p) / ((n - y) * p))^(1 / 3)
-  stats::pnorm(((1 - b) * r - (1 - a)) / sqrt(b * r^2 + a), log.p = TRUE)
+normal_cc <- function(y, n, p) {
+  stats::pnorm((y + 0.5 - n * p) / sqrt(n * p * (1 - p)), log.p = TRUE)
 }
 edgeworth <- function(y, n, p) {
   s <- sqrt(n * p * (1 - p))
@@ -192,8 +190,8 @@ max_err <- function(f, z_set) {
   sprintf("%.1e", max(abs(e[alt_grid$z %in% z_set])))
 }
 methods <- list(
-  "Normal (current)" = normal_cc,
-  "Camp-Paulson" = camp_paulson,
+  "Camp-Paulson (current)" = camp_paulson,
+  "Normal (continuity-corrected)" = normal_cc,
   "Edgeworth (skew-corrected)" = edgeworth,
   "Windowed log-sum-exp" = window_lse
 )
@@ -202,28 +200,26 @@ alt_tab <- data.frame(
   `error, z in -1..3` = sapply(methods, max_err, z_set = -1:3),
   `error, z = -3` = sapply(methods, max_err, z_set = -3),
   `error, z = -4` = sapply(methods, max_err, z_set = -4),
-  `relative cost` = c("1x", "1.6x", "~1x", "~200x"),
+  `relative cost` = c("1.5x", "1x", "~1.5x", "~105x"),
   check.names = FALSE
 )
 knitr::kable(alt_tab, row.names = FALSE)
 ```
 
-- **Camp–Paulson.** A cube-root transform of the beta form of the CDF, followed
-  by one `std_normal_lcdf()`. It has the same structure as the current method
-  (closed form, vectorizes, gradients come from ordinary arithmetic), costs
-  about 1.6× on the large-$n$ group, and is roughly 20–500× more accurate,
-  including in the lower tail. In the 200-observation test, the total
-  log-likelihood error fell from about 1.8 to about 0.003, and the gradient
-  error from about 2% to about 0.01%. **This is the most promising
-  refinement**: it would replace `binomial_lcdf_normal_approx()` and change
-  nothing else.
+- **Camp–Paulson (current).** A cube-root transform of the beta form of the
+  CDF, followed by one `std_normal_lcdf()`. With data-only terms precomputed
+  in `transformed data` for both methods, it costs about 1.5× per gradient
+  relative to the normal approximation on the large-$n$ group and is roughly
+  20–600× more accurate, including in the lower tail.
+- **Normal (continuity-corrected).** Slightly faster (1× vs. 1.5× on the
+  large-$n$ group), but suffers from tail bias when $p$ is near 1.
 - **Edgeworth (skewness-corrected normal).** Better near the mean, but still
   poor in the far tail, and the corrected CDF can become non-positive, so its
   log is undefined. Not recommended.
 - **Windowed log-sum-exp.** Sum the exact pmf over a window below $y$:
   $\log F \approx \log \sum_{k = y - w}^{y} \Pr(Y = k)$. Accurate to machine
   precision, with stable gradients, but it needs hundreds of pmf evaluations
-  per observation, about 200× slower. Stan also can't size the window from
+  per observation, about 100× slower even after precomputing $\log \binom{n}{k}$. Stan also can't size the window from
   parameters, so it has to be wide enough from the data alone.
 - **Raising the cutoff.** Little room: gradient failures start between
   $n = 2000$ and $2500$.

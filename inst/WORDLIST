@@ -23,6 +23,8 @@ StanHeaders
 TeenVaxView
 WAIC
 arg
+bc
+binom
 bs
 canonicalization
 canonicalize
@@ -31,6 +33,7 @@ canonicalizes
 codecov
 cov
 elpd
+frac
 ge
 https
 le
@@ -38,12 +41,14 @@ loc
 mathrm
 mc
 natively
+np
 orthonormalized
 overline
 pathologies
 pkgdown
 pmf
 pre
+precomputing
 rightarrow
 rootfinder
 rootfinding

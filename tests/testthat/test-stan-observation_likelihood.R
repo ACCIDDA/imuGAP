@@ -334,13 +334,19 @@ test_that("censored likelihoods split exact, approximate, and uninformative obse
   lp_val <- rstan::log_prob(lp, 0.0, adjust_transform = FALSE)
 
   ref_lcdf <- function(y, n, p) {
+    camp_paulson <- function(yy, nn, pp) {
+      a <- 1 / (9 * (nn - yy))
+      b <- 1 / (9 * (yy + 1))
+      r <- ((yy + 1) * (1 - pp) / ((nn - yy) * pp))^(1 / 3)
+      stats::pnorm(((1 - b) * r - (1 - a)) / sqrt(b * r^2 + a), log.p = TRUE)
+    }
     ifelse(
       y >= n,
       0,
       ifelse(
         n <= 1500L,
         stats::pbinom(y, n, p, log.p = TRUE),
-        stats::pnorm((y + 0.5 - n * p) / sqrt(n * p * (1 - p)), log.p = TRUE)
+        camp_paulson(y, n, p)
       )
     )
   }

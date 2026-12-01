@@ -13,7 +13,8 @@
  * Stan's `binomial_lcdf` returns correct values at any `n`, but its gradient
  * with respect to `p` becomes non-finite for large `n` (finite in all tested
  * cases up to n = 2000; NaN in about half of cases from n = 2500). Censored
- * observations with `n` above this cutoff use `binomial_lcdf_normal_approx()`.
+ * observations with `n` above this cutoff use `binomial_lcdf_camp_paulson_precomp()`
+ * with coefficients precomputed in `transformed data` via `camp_paulson_precomp()`.
  * See the "Numerical approximations" vignette.
  *
  * @return The cutoff (observations with n <= cutoff are evaluated exactly).
@@ -28,7 +29,7 @@ int binomial_lcdf_exact_max() {
  * @param y Observed count (for right-censored streams: failures, n - positive).
  * @param n Sample size.
  * @return 0 if `y >= n` (P(Y <= y) = 1, no information), 1 if evaluated exactly,
- *   2 if evaluated with the normal approximation.
+ *   2 if evaluated with the Camp-Paulson approximation.
  */
 int binomial_lcdf_group(int y, int n) {
   if (y >= n) {
@@ -64,16 +65,62 @@ array[] int binomial_lcdf_group_idx(array[] int y, array[] int n, int group) {
 }
 
 /**
- * Continuity-corrected normal approximation to log P(Y <= y), Y ~ Binomial(n, p),
- * summed over observations (vectorized).
+ * Precompute data-only Camp-Paulson coefficients for observations `idx`.
+ *
+ * Returns an `[size(idx), 4]` matrix with contiguous columns:
+ *   1: a0 = 1 / (9 * (n - y))
+ *   2: a1 = 1 - a0
+ *   3: c1 = (1 - b) * c, where b = 1 / (9 * (y + 1)), c = cbrt((y + 1) / (n - y))
+ *   4: c2 = b * c^2
+ */
+matrix camp_paulson_precomp(array[] int y, array[] int n, array[] int idx) {
+  int len = size(idx);
+  matrix[len, 4] coeffs;
+  if (len == 0) {
+    return coeffs;
+  }
+  vector[len] yv = to_vector(y[idx]);
+  vector[len] k_pos = yv + 1.0;
+  vector[len] k_rem = to_vector(n[idx]) - yv;
+  vector[len] a0 = inv(9.0 * k_rem);
+  vector[len] b = inv(9.0 * k_pos);
+  vector[len] c = cbrt(k_pos ./ k_rem);
+  coeffs[, 1] = a0;
+  coeffs[, 2] = 1.0 - a0;
+  coeffs[, 3] = (1.0 - b) .* c;
+  coeffs[, 4] = b .* square(c);
+  return coeffs;
+}
+
+/**
+ * Camp-Paulson cube-root approximation to log P(Y <= y), Y ~ Binomial(n, p),
+ * summed over observations using coefficients from `camp_paulson_precomp()`.
  *
  * Used for large `n`, where the exact `binomial_lcdf` gradient is unstable.
  */
-real binomial_lcdf_normal_approx(array[] int y, array[] int n, vector p) {
+real binomial_lcdf_camp_paulson_precomp(matrix coeffs, vector p) {
+  int len = size(p);
+  vector[len] pc = fmin(1.0 - 1e-12, fmax(1e-12, p));
+  vector[len] u = cbrt((1.0 - pc) ./ pc);
+  return std_normal_lcdf(
+    (coeffs[, 3] .* u - coeffs[, 2]) ./ sqrt(coeffs[, 4] .* square(u) + coeffs[, 1])
+  );
+}
+
+/**
+ * Scalar/vectorized Camp-Paulson cube-root approximation to log P(Y <= y),
+ * Y ~ Binomial(n, p), without precomputation. Requires y < n.
+ */
+real binomial_lcdf_camp_paulson(array[] int y, array[] int n, vector p) {
   int len = size(y);
-  vector[len] nv = to_vector(n);
-  vector[len] sd = sqrt(fmax(nv .* p .* (1.0 - p), 1e-12));
-  return std_normal_lcdf((to_vector(y) + 0.5 - nv .* p) ./ sd);
+  vector[len] yv = to_vector(y);
+  vector[len] k_pos = yv + 1.0;
+  vector[len] k_rem = to_vector(n) - yv;
+  vector[len] a = inv(9.0 * k_rem);
+  vector[len] b = inv(9.0 * k_pos);
+  vector[len] pc = fmin(1.0 - 1e-12, fmax(1e-12, p));
+  vector[len] r = cbrt((k_pos ./ k_rem) .* ((1.0 - pc) ./ pc));
+  return std_normal_lcdf(((1.0 - b) .* r - (1.0 - a)) ./ sqrt(b .* square(r) + a));
 }
 
 /**
@@ -88,7 +135,7 @@ real binomial_lcdf_stable(int y, int n, real p) {
   if (group == 1) {
     return binomial_lcdf(y | n, p);
   }
-  return binomial_lcdf_normal_approx({y}, {n}, [p]');
+  return binomial_lcdf_camp_paulson({y}, {n}, [p]');
 }
 
 /**

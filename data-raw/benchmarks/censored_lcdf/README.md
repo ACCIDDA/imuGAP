@@ -11,7 +11,7 @@ its own small Stan model(s) with rstan.
 | `grad_edge.R` | Where Stan's `binomial_lcdf()` gradient becomes non-finite, by n, p and z. |
 | `grad_incbeta.R` | Same, for the exact incomplete-beta form `log(inc_beta(n - y, y + 1, 1 - p))`. |
 | `accuracy.R` | Error of the continuity-corrected normal approximation vs. the exact CDF (pure R). |
-| `alts.R` | Error of alternative approximations (Camp-Paulson, Edgeworth, windowed log-sum-exp) (pure R). |
+| `alts.R` | Error of alternative approximations (Camp-Paulson, Edgeworth, windowed log-sum-exp, logistic CC, Poisson, beta_lccdf) (pure R). |
 | `alt_bench.R` | Stan cost and accuracy (value and gradient) of those alternatives on 200 large-n observations. |
 
 Note: `grad_log_prob()` returns gradients on the unconstrained scale, so

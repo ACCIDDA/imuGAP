@@ -1,5 +1,5 @@
 // Unmixed: exact group via reduce_sum (vectorized binomial_lcdf), large-n group
-// via the vectorized normal approximation. See transformed_data/censored_split.stan.
+// via the vectorized Camp-Paulson approximation. See transformed_data/censored_split.stan.
 if (n_exact_unmixed_left > 0) {
   target += reduce_sum(
     unmixed_left_partial_lcdf,
@@ -13,9 +13,8 @@ if (n_exact_unmixed_left > 0) {
   );
 }
 if (n_approx_unmixed_left > 0) {
-  target += binomial_lcdf_normal_approx(
-    y_obs_approx_unmixed_left,
-    y_smp_approx_unmixed_left,
+  target += binomial_lcdf_camp_paulson_precomp(
+    cp_approx_unmixed_left,
     (1.0 - phi[phi_lookup_approx_unmixed_left]) .*
       unrolled_dose_probs[cdf_lookup_approx_unmixed_left]
   );
@@ -38,9 +37,8 @@ if (n_obs_mixed_left > 0) {
     );
   }
   if (n_approx_mixed_left > 0) {
-    target += binomial_lcdf_normal_approx(
-      y_obs_mixed_left[idx_approx_mixed_left],
-      y_smp_mixed_left[idx_approx_mixed_left],
+    target += binomial_lcdf_camp_paulson_precomp(
+      cp_approx_mixed_left,
       mixture_probs(idx_approx_mixed_left, obs_map_mixed_left, weighted_left)
     );
   }

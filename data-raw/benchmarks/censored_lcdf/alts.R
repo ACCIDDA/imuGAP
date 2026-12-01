@@ -26,6 +26,19 @@ window_lse <- function(y, n, p, k_sd = 10) {
   m <- max(lp)
   m + log(sum(exp(lp - m)))
 }
+logistic_cc <- function(y, n, p) {
+  # moment-matched logistic surrogate with continuity correction
+  s <- (sqrt(3) / pi) * sqrt(n * p * (1 - p))
+  plogis(y + 0.5, location = n * p, scale = s, log.p = TRUE)
+}
+poisson_approx <- function(y, n, p) {
+  # Poisson approximation (intended for small p / rare events)
+  ppois(y, n * p, log.p = TRUE)
+}
+beta_lccdf_exact <- function(y, n, p) {
+  # Exact beta identity: P(Bin(n, p) <= y) = P(Beta(y + 1, n - y) >= p)
+  pbeta(p, y + 1, n - y, lower.tail = FALSE, log.p = TRUE)
+}
 grid <- expand.grid(
   n = c(1501, 5000, 20000),
   p = c(0.90, 0.97),
@@ -46,6 +59,9 @@ grid$normal_cc <- err(normal_cc)
 grid$camp_paulson <- err(camp_paulson)
 grid$edgeworth <- err(edgeworth)
 grid$window_lse <- err(window_lse)
+grid$logistic_cc <- err(logistic_cc)
+grid$poisson <- err(poisson_approx)
+grid$beta_lccdf <- err(beta_lccdf_exact)
 grid$window_terms <- with(
   grid,
   mapply(
@@ -60,7 +76,15 @@ grid$window_terms <- with(
 )
 saveRDS(grid, "alts.rds")
 summ <- aggregate(
-  cbind(normal_cc, camp_paulson, edgeworth, window_lse) ~ z,
+  cbind(
+    normal_cc,
+    camp_paulson,
+    edgeworth,
+    window_lse,
+    logistic_cc,
+    poisson,
+    beta_lccdf
+  ) ~ z,
   grid,
   function(x) signif(max(x), 2),
   na.action = na.pass

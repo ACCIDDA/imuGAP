@@ -9,7 +9,7 @@ pt <- plogis(rnorm(G, qlogis(0.93), 0.4))
 y <- as.integer(pmin(n - 1L, rbinom(N, n, pt[g])))
 # evaluate near the data-generating point (where the posterior mass is), +/- small perturbation
 theta <- qlogis(pt) + rnorm(G, 0, 0.05)
-res <- lapply(1:3, function(w) {
+res <- lapply(1:7, function(w) {
   fit <- suppressMessages(suppressWarnings(sampling(
     sm,
     data = list(N = N, G = G, y = y, n = n, g = g, which = w),
@@ -39,7 +39,15 @@ gex <- sapply(1:G, function(j) {
   (fx(theta + e) - fx(theta - e)) / (2 * h)
 })
 tab <- data.frame(
-  method = c("normal (current)", "Camp-Paulson", "windowed log-sum-exp"),
+  method = c(
+    "normal (CC)",
+    "Camp-Paulson (current)",
+    "windowed log-sum-exp",
+    "logistic (CC)",
+    "Poisson",
+    "beta_lccdf (exact)",
+    "binomial_lcdf (exact)"
+  ),
   us_per_grad = sapply(res, `[[`, "us"),
   abs_err_total_lp = signif(sapply(res, function(r) abs(r$lp - exact)), 2),
   rel_err_grad_norm = signif(

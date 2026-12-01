@@ -3,7 +3,8 @@ skip_if_not_installed("rstan")
 #' helpers used by the exact / approximate split:
 #'   - `binomial_lcdf_exact_max()`: sample-size cutoff for the exact `binomial_lcdf`
 #'   - `binomial_lcdf_group()`, `binomial_lcdf_group_size()`, `binomial_lcdf_group_idx()`
-#'   - `binomial_lcdf_normal_approx()`: vectorized normal approximation (large n)
+#'   - `camp_paulson_precomp()`, `binomial_lcdf_camp_paulson_precomp()`:
+#'     precomputed Camp-Paulson (large n)
 #'   - `binomial_lcdf_stable()`: scalar version applying the same split
 #'   - `mixture_probs()`, `mixed_censored_partial_sum()`
 
@@ -27,6 +28,8 @@ transformed data {
     binomial_lcdf_group_idx(y, n, 1);
   array[binomial_lcdf_group_size(y, n, 2)] int idx_approx =
     binomial_lcdf_group_idx(y, n, 2);
+  matrix[size(idx_approx), 4] cp_approx =
+    camp_paulson_precomp(y, n, idx_approx);
 }
 parameters {
   real dummy;
@@ -47,8 +50,8 @@ generated quantities {
     split_total += binomial_lcdf(y[idx_exact] | n[idx_exact], p[idx_exact]);
   }
   if (size(idx_approx) > 0) {
-    split_total += binomial_lcdf_normal_approx(
-      y[idx_approx], n[idx_approx], p[idx_approx]
+    split_total += binomial_lcdf_camp_paulson_precomp(
+      cp_approx, p[idx_approx]
     );
   }
 }
@@ -73,6 +76,8 @@ transformed data {
     binomial_lcdf_group_idx(y, n, 1);
   array[binomial_lcdf_group_size(y, n, 2)] int idx_approx =
     binomial_lcdf_group_idx(y, n, 2);
+  matrix[size(idx_approx), 4] cp_approx =
+    camp_paulson_precomp(y, n, idx_approx);
 }
 parameters {
   real<lower=0, upper=1> p;
@@ -84,8 +89,8 @@ model {
     );
   }
   if (size(idx_approx) > 0) {
-    target += binomial_lcdf_normal_approx(
-      y[idx_approx], n[idx_approx], rep_vector(p, size(idx_approx))
+    target += binomial_lcdf_camp_paulson_precomp(
+      cp_approx, rep_vector(p, size(idx_approx))
     );
   }
 }
@@ -126,8 +131,11 @@ generated quantities {
 ) |>
   compile_stan_harness()
 
-r_normal_approx <- function(y, n, p) {
-  stats::pnorm((y + 0.5 - n * p) / sqrt(n * p * (1 - p)), log.p = TRUE)
+r_camp_paulson <- function(y, n, p) {
+  a <- 1 / (9 * (n - y))
+  b <- 1 / (9 * (y + 1))
+  r <- ((y + 1) * (1 - p) / ((n - y) * p))^(1 / 3)
+  stats::pnorm(((1 - b) * r - (1 - a)) / sqrt(b * r^2 + a), log.p = TRUE)
 }
 
 censored_case <- function() {
@@ -159,13 +167,13 @@ test_that("exact group matches R's binomial CDF", {
   expect_identical(res$lcdf_scalar[res$group == 0L], c(0, 0))
 })
 
-test_that("approximate group matches the normal approximation and is close to exact", {
+test_that("approximate group matches Camp-Paulson and is close to exact", {
   dat <- censored_case()
   res <- run_stan_harness(model_censored, data = dat, c("group", "lcdf_scalar"))
   approx <- res$group == 2L
   expect_equal(
     res$lcdf_scalar[approx],
-    r_normal_approx(dat$y[approx], dat$n[approx], dat$p[approx]),
+    r_camp_paulson(dat$y[approx], dat$n[approx], dat$p[approx]),
     tolerance = 1e-10
   )
   # near the bulk of the distribution the approximation is accurate
@@ -175,7 +183,7 @@ test_that("approximate group matches the normal approximation and is close to ex
     dat$p[approx],
     log.p = TRUE
   )
-  expect_lt(max(abs(res$lcdf_scalar[approx] - exact_ref)), 0.02)
+  expect_lt(max(abs(res$lcdf_scalar[approx] - exact_ref)), 1e-3)
 })
 
 test_that("vectorized split total equals the sum of scalar evaluations", {
