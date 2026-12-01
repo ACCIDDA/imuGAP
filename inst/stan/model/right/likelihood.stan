@@ -20,6 +20,22 @@ if (n_approx_unmixed_right > 0) {
         unrolled_dose_probs[cdf_lookup_approx_unmixed_right]
   );
 }
+if (n_y0_unmixed_right > 0) {
+  target += binomial_lcdf_y0(
+    nv_y0_unmixed_right,
+    1.0 -
+      (1.0 - phi[phi_lookup_y0_unmixed_right]) .*
+        unrolled_dose_probs[cdf_lookup_y0_unmixed_right]
+  );
+}
+if (n_ynm1_unmixed_right > 0) {
+  target += binomial_lcdf_ynm1(
+    nv_ynm1_unmixed_right,
+    1.0 -
+      (1.0 - phi[phi_lookup_ynm1_unmixed_right]) .*
+        unrolled_dose_probs[cdf_lookup_ynm1_unmixed_right]
+  );
+}
 if (n_obs_mixed_right > 0) {
   vector[n_weights_mixed_right] weighted_right =
     weights_mixed_right .*
@@ -41,6 +57,18 @@ if (n_obs_mixed_right > 0) {
     target += binomial_lcdf_camp_paulson_precomp(
       cp_approx_mixed_right,
       1.0 - mixture_probs(idx_approx_mixed_right, obs_map_mixed_right, weighted_right)
+    );
+  }
+  if (n_y0_mixed_right > 0) {
+    target += binomial_lcdf_y0(
+      nv_y0_mixed_right,
+      1.0 - mixture_probs(idx_y0_mixed_right, obs_map_mixed_right, weighted_right)
+    );
+  }
+  if (n_ynm1_mixed_right > 0) {
+    target += binomial_lcdf_ynm1(
+      nv_ynm1_mixed_right,
+      1.0 - mixture_probs(idx_ynm1_mixed_right, obs_map_mixed_right, weighted_right)
     );
   }
 }

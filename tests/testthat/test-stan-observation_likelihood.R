@@ -270,15 +270,27 @@ test_that("right-censored likelihood accumulates failure binomial LCDF values vi
   expect_equal(lp_val, expected_lp, tolerance = 1e-6)
 })
 
-test_that("censored likelihoods split exact, approximate, and uninformative observations", {
+test_that("censored likelihoods split exact, approx, endpoint, and uninformative obs", {
   # p = 0.4 for unmixed (phi[1], cdf[1]); p = 0.5 for mixed (phi[2], cdf[2])
-  # Per stream: one small n (exact), one large n (normal approximation),
-  # and one y >= n (P = 1, contributes 0).
-  lt_unmixed <- list(y = c(5L, 790L, 30L), n = c(25L, 2000L, 30L))
-  lt_mixed <- list(y = c(8L, 2530L, 12L), n = c(35L, 5000L, 12L))
+  # Per stream: small n (exact), large n (Camp-Paulson), endpoints y == 0 and
+  # y == n - 1 (exact closed-form), and y >= n (P = 1, contributes 0).
+  lt_unmixed <- list(
+    y = c(5L, 790L, 0L, 1999L, 30L),
+    n = c(25L, 2000L, 2000L, 2000L, 30L)
+  )
+  lt_mixed <- list(
+    y = c(8L, 2530L, 0L, 4999L, 12L),
+    n = c(35L, 5000L, 5000L, 5000L, 12L)
+  )
   # right-censored y are positives; the model evaluates failures n - y at 1 - p
-  rt_unmixed <- list(y = c(15L, 1210L, 0L), n = c(20L, 2000L, 20L))
-  rt_mixed <- list(y = c(18L, 2470L, 0L), n = c(30L, 5000L, 10L))
+  rt_unmixed <- list(
+    y = c(15L, 1210L, 2000L, 1L, 0L),
+    n = c(20L, 2000L, 2000L, 2000L, 20L)
+  )
+  rt_mixed <- list(
+    y = c(18L, 2470L, 5000L, 1L, 0L),
+    n = c(30L, 5000L, 5000L, 5000L, 10L)
+  )
 
   stream <- function(tag, unmixed, mixed) {
     n_m <- length(mixed$y)
@@ -344,7 +356,7 @@ test_that("censored likelihoods split exact, approximate, and uninformative obse
       y >= n,
       0,
       ifelse(
-        n <= 1500L,
+        y == 0L | y == n - 1L | n <= 1500L,
         stats::pbinom(y, n, p, log.p = TRUE),
         camp_paulson(y, n, p)
       )

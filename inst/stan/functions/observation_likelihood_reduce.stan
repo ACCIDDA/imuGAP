@@ -28,12 +28,20 @@ int binomial_lcdf_exact_max() {
  *
  * @param y Observed count (for right-censored streams: failures, n - positive).
  * @param n Sample size.
- * @return 0 if `y >= n` (P(Y <= y) = 1, no information), 1 if evaluated exactly,
- *   2 if evaluated with the Camp-Paulson approximation.
+ * @return 0 if `y >= n` (P(Y <= y) = 1, no information), 1 if evaluated
+ *   exactly via `binomial_lcdf`, 2 if evaluated with Camp-Paulson, 3 if
+ *   `y == 0` (exact `n * log1m(p)`), 4 if `y == n - 1` (exact
+ *   `log1m_exp(n * log(p))`).
  */
 int binomial_lcdf_group(int y, int n) {
   if (y >= n) {
     return 0;
+  }
+  if (y == 0) {
+    return 3;
+  }
+  if (y == n - 1) {
+    return 4;
   }
   return n <= binomial_lcdf_exact_max() ? 1 : 2;
 }
@@ -124,6 +132,23 @@ real binomial_lcdf_camp_paulson(array[] int y, array[] int n, vector p) {
 }
 
 /**
+ * Exact log P(Y <= 0 | n, p) = n * log1m(p), summed over observations.
+ */
+real binomial_lcdf_y0(vector nv, vector p) {
+  vector[size(p)] pc = fmin(1.0 - 1e-12, fmax(1e-12, p));
+  return dot_product(nv, log1m(pc));
+}
+
+/**
+ * Exact log P(Y <= n - 1 | n, p) = log1m_exp(n * log(p)), summed over
+ * observations.
+ */
+real binomial_lcdf_ynm1(vector nv, vector p) {
+  vector[size(p)] pc = fmin(1.0 - 1e-12, fmax(1e-12, p));
+  return sum(log1m_exp(nv .* log(pc)));
+}
+
+/**
  * Log P(Y <= y | n, p) for a single observation, applying the same exact /
  * approximate split as the model block. Used for pointwise log-likelihoods.
  */
@@ -134,6 +159,12 @@ real binomial_lcdf_stable(int y, int n, real p) {
   }
   if (group == 1) {
     return binomial_lcdf(y | n, p);
+  }
+  if (group == 3) {
+    return binomial_lcdf_y0([n]', [p]');
+  }
+  if (group == 4) {
+    return binomial_lcdf_ynm1([n]', [p]');
   }
   return binomial_lcdf_camp_paulson({y}, {n}, [p]');
 }

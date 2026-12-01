@@ -28,7 +28,9 @@ for (nn in c(200, 1500, 2500, 5000, 20000, 100000, 1e6)) {
       h <- 1e-7
       gex <- (pbinom(y, nn, pp + h, log.p = TRUE) -
         pbinom(y, nn, pp - h, log.p = TRUE)) /
-        (2 * h)
+        (2 * h) *
+        pp *
+        (1 - pp)
       res[[length(res) + 1]] <- data.frame(
         n = nn,
         p = pp,
