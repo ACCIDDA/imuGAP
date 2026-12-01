@@ -253,7 +253,8 @@ make_init_fn <- function(dat_stan, model) {
 #'   `CmdStanMCMC`) object along with model settings and dataset metadata. For multi-layer
 #'   models, retained draws include orthonormalized offsets `off_layer` and hierarchical
 #'   shifts `mu_offset` (with unconstrained `z_layer` and intermediate `raw_phi_mat` omitted
-#'   by default unless overridden via custom `stan_opts`).
+#'   by default unless overridden via custom `stan_opts`). `diagnostics` holds the
+#'   convergence checks (see [check_fit()]).
 #'
 #' @details
 #' `sampling()` automatically inspects the depth of the location hierarchy
@@ -278,6 +279,11 @@ make_init_fn <- function(dat_stan, model) {
 #' error of class `imugap_no_draws` rather than returning an empty fit, so the
 #' failure can be handled with `tryCatch()`. The check is backend-agnostic (see
 #' `backend_has_draws()`).
+#'
+#' After sampling, `sampling()` runs the checks in [check_fit()] and signals
+#' an `imugap_convergence_warning` when the fit fails one. If the checks cannot
+#' be computed, `diagnostics` is `NULL` and an `imugap_diagnostics_failed`
+#' warning is signaled instead.
 #'
 #' @examplesIf interactive()
 #' \donttest{
@@ -416,7 +422,18 @@ sampling <- function(
     ))
   }
 
-  structure(
+  # A fit that ran can still be untrustworthy. Compute the standard checks so
+  # callers can read a verdict instead of parsing Stan's console text (#158).
+  # A failure here must not discard a completed fit, so it becomes a warning.
+  diagnostics <- tryCatch(diagnose_fit(raw_fit), error = function(e) {
+    reason <- conditionMessage(e)
+    message <- format_message(MSG_FIT_DIAGNOSTICS_FAILED, reason = reason)
+    id <- "MSG_FIT_DIAGNOSTICS_FAILED"
+    warn_fit("imugap_diagnostics_failed", id, message, list(parent = e))
+    NULL
+  })
+
+  fit <- structure(
     list(
       raw_fit = raw_fit,
       settings = list(
@@ -425,10 +442,15 @@ sampling <- function(
         stan_opts = stan_opts
       ),
       data = dat_stan,
-      locations = loc_info
+      locations = loc_info,
+      diagnostics = diagnostics
     ),
     class = "imugap_fit"
   )
+  if (!is.null(diagnostics)) {
+    warn_if_unreliable(diagnostics)
+  }
+  fit
 }
 
 #' @title Custom imuGAP fit extraction

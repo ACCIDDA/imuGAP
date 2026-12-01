@@ -15,6 +15,18 @@
 
 ## User Interface Changes
 
+- **Fit Diagnostics** (#158):
+  - `sampling()` now computes the standard convergence checks after every fit
+    (largest R-hat, smallest bulk and tail ESS, divergent transitions, E-BFMI,
+    and tree depth, via `flexstanr::backend_diagnostics()`) and stores them as
+    `fit$diagnostics`.
+  - A fit that fails a required check (R-hat below 1.01, bulk and tail ESS of at
+    least 100 per chain, no divergences) signals a warning of class
+    `imugap_convergence_warning` carrying the failing checks, so front-ends can
+    detect it with `withCallingHandlers()` instead of parsing Stan's messages.
+  - New `check_fit()` reports the checks and an overall verdict in plain language.
+  - Requires flexstanr >= 0.3.0 and adds 'posterior' to Imports.
+
 - **S3 Print Methods**:
   - Added dedicated `print.imugap_fit()` providing a structured summary of the location
     hierarchy, observation data distribution, and key Stan parameters (`beta_bs`,
