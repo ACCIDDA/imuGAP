@@ -9,7 +9,7 @@ set -euo pipefail
 
 CONFIG_NAME="${1:-strenuous}"
 CHAINS="${2:-4}"
-THREADS_PER_CHAIN="${3:-1}"
+THREADS_PER_CHAIN="${3:-2}"
 CORES_PER_TASK=$(( CHAINS * THREADS_PER_CHAIN ))
 ITER="${4:-300}"
 WARMUP="${5:-150}"
@@ -22,9 +22,16 @@ DEFAULT_TIME_LIMIT="01:00:00"
 if [[ "${CONFIG_BASE}" == "full" || "${CONFIG_BASE}" == "full_grid" ]]; then
   DEFAULT_TIME_LIMIT="24:00:00"
 elif [[ "${CONFIG_BASE}" == "strenuous" ]]; then
-  DEFAULT_TIME_LIMIT="02:00:00"
+  DEFAULT_TIME_LIMIT="03:00:00"
 fi
 TIME_LIMIT="${6:-${DEFAULT_TIME_LIMIT}}"
+EXTRA_FLAGS="${7:-}"
+if [[ -z "${EXTRA_FLAGS}" && \
+      ("${CONFIG_BASE}" == "strenuous" || \
+       "${CONFIG_BASE}" == "stress_test" || \
+       "${SAVE_PROFILES:-0}" == "1") ]]; then
+  EXTRA_FLAGS="--save-profiles"
+fi
 
 echo "================================================================="
 echo " imuGAP Distributed Benchmark Pipeline Orchestrator"
@@ -35,6 +42,9 @@ echo "Threads per Chain : ${THREADS_PER_CHAIN} threads (STAN_NUM_THREADS)"
 echo "CPUs per Task     : ${CORES_PER_TASK} cores (${CHAINS} x ${THREADS_PER_CHAIN})"
 echo "Iterations        : ${ITER} (warmup: ${WARMUP})"
 echo "Walltime Limit    : ${TIME_LIMIT}"
+if [[ -n "${EXTRA_FLAGS}" ]]; then
+  echo "Extra Flags       : ${EXTRA_FLAGS}"
+fi
 echo "================================================================="
 
 # Stage 0: Guarantee dependencies are available
@@ -82,12 +92,14 @@ N_MODELS=$(Rscript -e '
 ')
 
 # Stage 2: Submit SLURM Array Job with exact CPU allocation
-echo ">>> [Stage 2] Submitting ${N_MODELS}-task SLURM job array..."
+ARRAY_RANGE="${SLURM_ARRAY_RANGE:-1-${N_MODELS}}"
+echo ">>> [Stage 2] Submitting SLURM job array (tasks: ${ARRAY_RANGE})..."
 echo "    Allocation: ${CORES_PER_TASK} CPUs/task, walltime ${TIME_LIMIT}"
+echo "    Memory    : ${MEM_PER_CPU:-2G} per CPU"
 ARRAY_JOB_ID=$(sbatch \
   ${SLURM_EXTRA_ARGS:-} \
   --parsable \
-  --array=1-"${N_MODELS}" \
+  --array="${ARRAY_RANGE}" \
   --cpus-per-task="${CORES_PER_TASK}" \
   --mem-per-cpu="${MEM_PER_CPU:-2G}" \
   --time="${TIME_LIMIT}" \
@@ -97,7 +109,8 @@ ARRAY_JOB_ID=$(sbatch \
     "${THREADS_PER_CHAIN}" \
     "${CORES_PER_TASK}" \
     "${ITER}" \
-    "${WARMUP}")
+    "${WARMUP}" \
+    "${EXTRA_FLAGS}")
 
 echo ">>> Successfully submitted Array Job ID: ${ARRAY_JOB_ID}"
 

@@ -732,6 +732,14 @@ ERR_STAN_OPTS_CLASS <- "`stan_opts` must be created by stan_options()"
 #' @noRd
 ERR_IMUGAP_OPTS_CLASS <- "`imugap_opts` must be created by imugap_options()"
 
+#' @title Auto-selected Link Function Message
+#' @description Emitted when `link = "auto"` is dynamically resolved based on input data.
+#' @param {link} selected link formulation.
+#' @param {reason} rationale for selection.
+#' @keywords internal
+#' @noRd
+MSG_LINK_AUTO_RESOLVED <- "auto-selected link '{link}': {reason}"
+
 # ------------------------------------------------------------------------------
 # 9. Fitting, Prediction, S3 Methods, & Interval Schedule Templates
 # ------------------------------------------------------------------------------

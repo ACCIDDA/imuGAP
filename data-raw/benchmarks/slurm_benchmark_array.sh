@@ -25,10 +25,11 @@ cd "${SLURM_SUBMIT_DIR:-$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)}"
 
 CONFIG_ARG="${1:-config_strenuous.rds}"
 CHAINS="${2:-4}"
-THREADS_PER_CHAIN="${3:-1}"
-CORES="${4:-4}"
+THREADS_PER_CHAIN="${3:-2}"
+CORES="${4:-8}"
 ITER="${5:-300}"
 WARMUP="${6:-150}"
+EXTRA_FLAGS="${7:-}"
 
 mkdir -p results_parts logs
 
@@ -38,6 +39,9 @@ echo "Config: ${CONFIG_ARG}"
 echo "Model Index: ${SLURM_ARRAY_TASK_ID:-1}"
 echo "MCMC: ${CHAINS} chains, ${THREADS_PER_CHAIN} threads/chain across ${CORES} cores"
 echo "Sampling: iter=${ITER}, warmup=${WARMUP}"
+if [[ -n "${EXTRA_FLAGS}" ]]; then
+  echo "Extra Flags: ${EXTRA_FLAGS}"
+fi
 
 Rscript benchmark_inference_runner.R \
   "${CONFIG_ARG}" \
@@ -46,6 +50,7 @@ Rscript benchmark_inference_runner.R \
   --threads-per-chain="${THREADS_PER_CHAIN}" \
   --cores="${CORES}" \
   --iter="${ITER}" \
-  --warmup="${WARMUP}"
+  --warmup="${WARMUP}" \
+  ${EXTRA_FLAGS}
 
 echo "=== [SLURM Task ${SLURM_ARRAY_TASK_ID:-1}] Completed Successfully ==="

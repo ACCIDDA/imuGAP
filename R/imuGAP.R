@@ -308,6 +308,27 @@ sampling <- function(
   n_layers <- max(loc_info$layer)
   is_multilayer <- n_layers > 1L
 
+  # check observations argument
+  obs <- canonicalize_observations(observations)
+
+  # check populations - confirm wts locations
+  wts <- canonicalize_populations(
+    populations,
+    obs,
+    loc_info,
+    imugap_opts = imugap_opts
+  )
+
+  # dynamically resolve link function if requested as "auto"
+  if (identical(imugap_opts$link, "auto")) {
+    auto_res <- resolve_link_auto(obs, wts, loc_info)
+    imugap_opts <- update_imugap_options(
+      imugap_opts,
+      link = auto_res$link,
+      diagnostics = auto_res
+    )
+  }
+
   # resolve concrete Stan model name based on hierarchy depth
   model_name <- resolve_layer_model(
     imugap_opts = imugap_opts,
@@ -323,17 +344,6 @@ sampling <- function(
   } else {
     NULL
   }
-
-  # check observations argument
-  obs <- canonicalize_observations(observations)
-
-  # check populations - confirm wts locations
-  wts <- canonicalize_populations(
-    populations,
-    obs,
-    loc_info,
-    imugap_opts = imugap_opts
-  )
 
   bsp <- splines::bs(
     seq_len(wts[, diff(range(cohort)) + 1L]),
