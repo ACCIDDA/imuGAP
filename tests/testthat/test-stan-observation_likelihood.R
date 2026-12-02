@@ -7,8 +7,10 @@ skip_if_not_installed("rstan")
 target <- "model/observation_likelihood.stan"
 
 skip_if_stan_unchanged(c(
+  "functions/censored_split_precomp.stan",
   "functions/observation_likelihood_reduce.stan",
   "transformed_data/right/observations.stan",
+  "transformed_data/censored_split.stan",
   "model/uncensored/likelihood.stan",
   "model/right/likelihood.stan",
   "model/left/likelihood.stan",
@@ -18,6 +20,7 @@ skip_if_stan_unchanged(c(
 model_likelihood <- sprintf(
   "
 functions {
+  #include functions/censored_split_precomp.stan
   #include functions/observation_likelihood_reduce.stan
 }
 data {
@@ -73,7 +76,9 @@ data {
   int<lower=1> num_threads;
 }
 transformed data {
+  vector[n_phi] one_minus_phi = 1.0 - phi;
   #include transformed_data/right/observations.stan
+  #include transformed_data/censored_split.stan
 }
 parameters {
   real dummy;
@@ -266,4 +271,105 @@ test_that("right-censored likelihood accumulates failure binomial LCDF values vi
     log.p = TRUE
   ))
   expect_equal(lp_val, expected_lp, tolerance = 1e-6)
+})
+
+test_that("censored likelihoods split exact, approx, endpoint, and uninformative obs", {
+  # p = 0.4 for unmixed (phi[1], cdf[1]); p = 0.5 for mixed (phi[2], cdf[2])
+  # Per stream: small n (exact), large n (Camp-Paulson), endpoints y == 0 and
+  # y == n - 1 (exact closed-form), and y >= n (P = 1, contributes 0).
+  lt_unmixed <- list(
+    y = c(5L, 790L, 0L, 1999L, 30L),
+    n = c(25L, 2000L, 2000L, 2000L, 30L)
+  )
+  lt_mixed <- list(
+    y = c(8L, 2530L, 0L, 4999L, 12L),
+    n = c(35L, 5000L, 5000L, 5000L, 12L)
+  )
+  # right-censored y are positives; the model evaluates failures n - y at 1 - p
+  rt_unmixed <- list(
+    y = c(15L, 1210L, 2000L, 1L, 0L),
+    n = c(20L, 2000L, 2000L, 2000L, 20L)
+  )
+  rt_mixed <- list(
+    y = c(18L, 2470L, 5000L, 1L, 0L),
+    n = c(30L, 5000L, 5000L, 5000L, 10L)
+  )
+
+  stream <- function(tag, unmixed, mixed) {
+    n_m <- length(mixed$y)
+    setNames(
+      list(
+        length(unmixed$y),
+        unmixed$y,
+        unmixed$n,
+        rep(1L, length(unmixed$y)),
+        rep(1L, length(unmixed$y)),
+        n_m,
+        n_m,
+        mixed$y,
+        mixed$n,
+        rbind(seq_len(n_m), rep(1L, n_m)),
+        rep(2L, n_m),
+        rep(2L, n_m),
+        rep(1.0, n_m)
+      ),
+      paste0(
+        c(
+          "n_obs_unmixed_",
+          "y_obs_unmixed_",
+          "y_smp_unmixed_",
+          "phi_lookup_unmixed_",
+          "cdf_lookup_unmixed_",
+          "n_obs_mixed_",
+          "n_weights_mixed_",
+          "y_obs_mixed_",
+          "y_smp_mixed_",
+          "obs_map_mixed_",
+          "phi_lookup_mixed_",
+          "cdf_lookup_mixed_",
+          "weights_mixed_"
+        ),
+        tag
+      )
+    )
+  }
+  d_list <- c(
+    base_data,
+    empty_stream_in("uncensored"),
+    stream("left", lt_unmixed, lt_mixed),
+    stream("right", rt_unmixed, rt_mixed)
+  )
+
+  lp <- run_stan_harness(
+    model_likelihood,
+    data = d_list,
+    pars = NULL,
+    return_fit = TRUE
+  )
+  lp_val <- rstan::log_prob(lp, 0.0, adjust_transform = FALSE)
+
+  ref_lcdf <- function(y, n, p) {
+    camp_paulson <- function(yy, nn, pp) {
+      a <- 1 / (9 * (nn - yy))
+      b <- 1 / (9 * (yy + 1))
+      r <- ((yy + 1) * (1 - pp) / ((nn - yy) * pp))^(1 / 3)
+      stats::pnorm(((1 - b) * r - (1 - a)) / sqrt(b * r^2 + a), log.p = TRUE)
+    }
+    ifelse(
+      y >= n,
+      0,
+      ifelse(
+        y == 0L | y == n - 1L | n <= 1500L,
+        stats::pbinom(y, n, p, log.p = TRUE),
+        camp_paulson(y, n, p)
+      )
+    )
+  }
+  expected_lp <- sum(
+    ref_lcdf(lt_unmixed$y, lt_unmixed$n, 0.4),
+    ref_lcdf(lt_mixed$y, lt_mixed$n, 0.5),
+    ref_lcdf(rt_unmixed$n - rt_unmixed$y, rt_unmixed$n, 1 - 0.4),
+    ref_lcdf(rt_mixed$n - rt_mixed$y, rt_mixed$n, 1 - 0.5)
+  )
+  expect_equal(lp_val, expected_lp, tolerance = 1e-8)
 })

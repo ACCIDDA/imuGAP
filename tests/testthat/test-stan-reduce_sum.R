@@ -24,6 +24,7 @@ data {
   array[N_mixed] int y_smp_mixed;
   array[2, N_mixed] int obs_map_mixed;
   vector[N_weights] weighted_mixed;
+  array[N_mixed] int idx_mixed;
 
   int N_phi;
   int N_unrolled;
@@ -37,8 +38,9 @@ parameters {
 model {
   dummy ~ normal(0, 1);
   if (N_unmixed > 0) {
+    vector[N_phi] one_minus_phi = 1.0 - phi;
     vector[N_unmixed] p_unmixed =
-      (1.0 - phi[phi_lookup_unmixed]) .* unrolled_dose_probs[cdf_lookup_unmixed];
+      one_minus_phi[phi_lookup_unmixed] .* unrolled_dose_probs[cdf_lookup_unmixed];
     target += reduce_sum(
       unmixed_uncensored_partial_lupmf,
       y_obs_unmixed,
@@ -47,24 +49,26 @@ model {
       p_unmixed
     );
     target += reduce_sum(
-      unmixed_right_partial_lcdf,
+      unmixed_censored_partial_sum,
       y_obs_unmixed,
       grainsize,
       y_smp_unmixed,
       phi_lookup_unmixed,
       cdf_lookup_unmixed,
-      phi,
-      unrolled_dose_probs
+      one_minus_phi,
+      unrolled_dose_probs,
+      1
     );
     target += reduce_sum(
-      unmixed_left_partial_lcdf,
+      unmixed_censored_partial_sum,
       y_obs_unmixed,
       grainsize,
       y_smp_unmixed,
       phi_lookup_unmixed,
       cdf_lookup_unmixed,
-      phi,
-      unrolled_dose_probs
+      one_minus_phi,
+      unrolled_dose_probs,
+      0
     );
   }
   if (N_mixed > 0) {
@@ -77,20 +81,24 @@ model {
       weighted_mixed
     );
     target += reduce_sum(
-      mixed_right_partial_lcdf,
-      y_obs_mixed,
+      mixed_censored_partial_sum,
+      idx_mixed,
       grainsize,
+      y_obs_mixed,
       y_smp_mixed,
       obs_map_mixed,
-      weighted_mixed
+      weighted_mixed,
+      1
     );
     target += reduce_sum(
-      mixed_left_partial_lcdf,
-      y_obs_mixed,
+      mixed_censored_partial_sum,
+      idx_mixed,
       grainsize,
+      y_obs_mixed,
       y_smp_mixed,
       obs_map_mixed,
-      weighted_mixed
+      weighted_mixed,
+      0
     );
   }
 }
@@ -111,7 +119,7 @@ test_that("reduce_sum partial functions evaluate equivalent log-probabilities ac
   n_mixed <- 2L
   y_obs_m <- c(8L, 12L)
   y_smp_m <- c(16L, 24L)
-  obs_map_m <- matrix(c(1L, 2L, 3L, 4L), nrow = 2, ncol = 2)
+  obs_map_m <- matrix(c(1L, 2L, 3L, 2L), nrow = 2, ncol = 2)
   weighted_m <- c(0.2, 0.3, 0.25, 0.35)
 
   d_g1 <- list(
@@ -126,6 +134,7 @@ test_that("reduce_sum partial functions evaluate equivalent log-probabilities ac
     y_smp_mixed = y_smp_m,
     obs_map_mixed = obs_map_m,
     weighted_mixed = weighted_m,
+    idx_mixed = seq_len(n_mixed),
     N_phi = 2L,
     N_unrolled = 2L,
     phi = phi_vec,

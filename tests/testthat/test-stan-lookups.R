@@ -476,17 +476,17 @@ test_that("compute_phi_lookup errors if n_cohort or n_locs is less than 1", {
 })
 
 test_that("compute_p_obs computes segmented weighted observation probabilities", {
-  # Mix of single-element (1..1, 4..4) and multi-element (2..3, 5..7) spans
+  # Mix of single-element (1..1, 4..4) and multi-element (2..3, 5..7) spans as (start, length)
   obs_map <- matrix(
     c(
       1L,
       1L,
       2L,
-      3L,
+      2L,
       4L,
-      4L,
+      1L,
       5L,
-      7L
+      3L
     ),
     nrow = 2
   )
@@ -528,7 +528,9 @@ test_that("compute_p_obs computes segmented weighted observation probabilities",
   weighted <- (1 - phi[phi_lookup]) * unrolled_probs[cdf_lookup] * weights
   expected_p <- vapply(
     seq_len(ncol(obs_map)),
-    function(i) sum(weighted[obs_map[1, i]:obs_map[2, i]]),
+    function(i) {
+      sum(weighted[obs_map[1, i]:(obs_map[1, i] + obs_map[2, i] - 1L)])
+    },
     numeric(1)
   )
 
