@@ -29,6 +29,7 @@ by the [sampling()] sampler and the underlying Stan models."><meta property="og:
     <li><a class="dropdown-item" href="../articles/user_specified_layers.html">Flexible Location Layers</a></li>
     <li><a class="dropdown-item" href="../articles/examining_fits.html">Fit Inspection &amp; Stan Diagnostics</a></li>
     <li><a class="dropdown-item" href="../articles/leave_some_out.html">Model Evaluation &amp; PSIS-LOO Cross-Validation</a></li>
+    <li><a class="dropdown-item" href="../articles/numerical_approximations.html">Numerical Approximations</a></li>
   </ul></li>
 <li class="active nav-item"><a class="nav-link" href="../reference/index.html">Reference</a></li>
 <li class="nav-item"><a class="nav-link" href="../news/index.html">Changelog</a></li>
@@ -93,8 +94,10 @@ three columns:</p><ul><li><p>an <code>obs_id</code> column; any type, as long as
 vaccinated individuals</p></li>
 <li><p>a <code>sample_n</code> column; positive integers, the number of individuals
 sampled, must be greater than or equal to <code>positive</code></p></li>
-<li><p>optionally, a <code>censored</code> column; numeric, <code>NA</code> (uncensored) or 1
-(right-censored); if not present, will be assumed <code>NA</code></p></li>
+<li><p>optionally, a <code>censored</code> column; numeric, <code>NA</code> (uncensored), 0
+(left-censored: true coverage between 0 and observed), or 1
+(right-censored: true coverage between observed and 1); if not present,
+will be assumed <code>NA</code>. See Details.</p></li>
 </ul></dd>
 
 
@@ -207,16 +210,32 @@ each observation should generally be the best available resolution data. That
 resolution can vary across rows. The sampler uses information
 about the resolutions to automatically figure out how to compare the latent
 process model to those different observations.</p>
-<p>For the optional <code>censored</code> column: the model supports vaccination status
-indicators which are vaccine specific as well as those which represent an
-individual having all of a set of vaccines (including the target vaccine).
-The specific coverage for the target vaccine is right-censored in the latter
-case: full-set-coverage is the minimum coverage for the target.</p>
+</div>
+
+<div class="section">
+<h3 id="censoring-the-optional-censored-column-">Censoring (the optional <code>censored</code> column)<a class="anchor" aria-label="anchor" href="#censoring-the-optional-censored-column-"></a></h3>
+
+
+<p>An observation can be exact, or it can bound the true coverage from one
+side. The value of <code>censored</code> is the end of the unit interval that the true
+coverage lies toward, relative to the observed coverage <code>positive / sample_n</code>:</p><ul><li><p><code>NA</code>: uncensored. The observed count is taken at face value and
+contributes <code>P(Y = positive)</code> to the likelihood.</p></li>
+<li><p><code>0</code>: left-censored. The true coverage lies between <strong>0</strong> and the observed
+coverage, i.e. the observation is an <em>upper bound</em>. Use this for sources
+suspected of over-reporting, e.g. administrative records that miss
+unvaccinated children. Contributes <code>P(Y &lt;= positive)</code>.</p></li>
+<li><p><code>1</code>: right-censored. The true coverage lies between the observed coverage
+and <strong>1</strong>, i.e. the observation is a <em>lower bound</em>. Use this when the
+indicator counts children with <em>all</em> of a set of vaccines (including the
+target): full-set coverage is the minimum coverage for the target.
+Contributes <code>P(Y &gt;= positive)</code>.</p></li>
+</ul><p>Here <code>Y ~ Binomial(sample_n, p)</code>, with <code>p</code> the modeled coverage. Two edge
+cases carry no information and could be dropped: a left-censored observation
+with <code>positive == sample_n</code> (an upper bound of 100%), and a right-censored
+observation with <code>positive == 0</code> (a lower bound of 0%).</p>
 <p>When at least some of the data are censored, you must supply the <code>censored</code>
-column to correctly estimate coverage. Mark any uncensored observations with
-<code>NA</code>, and any right-censored observations with <code>1</code>. Note that <code>0</code> is <em>not</em> a
-valid value at this time; we are preserving that for potential future support
-of left-censoring.</p>
+column to correctly estimate coverage; otherwise all observations are
+treated as uncensored.</p>
 </div>
 
 <div class="section">

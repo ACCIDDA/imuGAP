@@ -12,8 +12,10 @@ A `[data.table()]` with 698 rows and 4+ columns:
 
 - `sample_n`, a number, the number of individuals in the observations
 
-- `censored`, a number, 1 if `positive` is right censored and `NA` if
-  uncensored
+- `censored`, a number: `NA` if uncensored; 0 if left censored (true
+  coverage between 0 and observed, an upper bound); 1 if right censored
+  (true coverage between observed and 1, a lower bound). See
+  [`canonicalize_observations()`](https://accidda.github.io/imuGAP/reference/canonicalize.md).
 
 - ... assorted other columns that are irrelevant to use as observations
   arg

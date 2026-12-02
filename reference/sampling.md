@@ -31,8 +31,10 @@ sampling(
   - a `sample_n` column; positive integers, the number of individuals
     sampled, must be greater than or equal to `positive`
 
-  - optionally, a `censored` column; numeric, `NA` (uncensored) or 1
-    (right-censored); if not present, will be assumed `NA`
+  - optionally, a `censored` column; numeric, `NA` (uncensored), 0
+    (left-censored: true coverage between 0 and observed), or 1
+    (right-censored: true coverage between observed and 1); if not
+    present, will be assumed `NA`. See Details.
 
 - populations:
 

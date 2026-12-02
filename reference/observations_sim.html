@@ -25,6 +25,7 @@
     <li><a class="dropdown-item" href="../articles/user_specified_layers.html">Flexible Location Layers</a></li>
     <li><a class="dropdown-item" href="../articles/examining_fits.html">Fit Inspection &amp; Stan Diagnostics</a></li>
     <li><a class="dropdown-item" href="../articles/leave_some_out.html">Model Evaluation &amp; PSIS-LOO Cross-Validation</a></li>
+    <li><a class="dropdown-item" href="../articles/numerical_approximations.html">Numerical Approximations</a></li>
   </ul></li>
 <li class="active nav-item"><a class="nav-link" href="../reference/index.html">Reference</a></li>
 <li class="nav-item"><a class="nav-link" href="../news/index.html">Changelog</a></li>
@@ -59,8 +60,10 @@
     <p>A <code>[data.table()]</code> with 698 rows and 4+ columns:</p><ul><li><p><code>obs_id</code>, a number, the observation id (primary key)</p></li>
 <li><p><code>positive</code>, a number, how many individuals had the vaccine</p></li>
 <li><p><code>sample_n</code>, a number, the number of individuals in the observations</p></li>
-<li><p><code>censored</code>, a number, 1 if <code>positive</code> is right censored and
-<code>NA</code> if uncensored</p></li>
+<li><p><code>censored</code>, a number: <code>NA</code> if uncensored; 0 if left censored (true
+coverage between 0 and observed, an upper bound); 1 if right
+censored (true coverage between observed and 1, a lower
+bound). See <code><a href="canonicalize.html">canonicalize_observations()</a></code>.</p></li>
 <li><p>... assorted other columns that are irrelevant to use as observations arg</p></li>
 </ul></div>
 

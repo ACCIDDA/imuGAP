@@ -10,5 +10,7 @@
   imuGAP](https://accidda.github.io/imuGAP/articles/imuGAP.md):
 - [Model Evaluation & PSIS-LOO
   Cross-Validation](https://accidda.github.io/imuGAP/articles/leave_some_out.md):
+- [Numerical Approximations in
+  imuGAP](https://accidda.github.io/imuGAP/articles/numerical_approximations.md):
 - [Flexible Location Layers in
   imuGAP](https://accidda.github.io/imuGAP/articles/user_specified_layers.md):
