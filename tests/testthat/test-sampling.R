@@ -498,6 +498,8 @@ test_that("sampling returns a structured imugap_fit object", {
       "time",
       "offsets",
       "link",
+      "link_requested",
+      "auto_link_diagnostics",
       "solver",
       "solver_module",
       "solver_type",
