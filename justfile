@@ -326,10 +326,17 @@ hpc-prep config="full":
 
 [group('hpc')]
 [doc('Sync code and submit SLURM benchmark array + merge job on remote HPC')]
-hpc-submit config="full" chains="4" threads="1" iter="300" warmup="150":
+hpc-submit config="full" chains="4" threads="2" iter="300" warmup="150":
 	#!/usr/bin/env bash
 	bash data-raw/benchmarks/hpc_remote.sh submit \
 		"{{ config }}" "{{ chains }}" "{{ threads }}" "{{ iter }}" "{{ warmup }}"
+
+[group('hpc')]
+[doc('Resume incomplete benchmark tasks with expanded resources (3G/CPU, 4 hours)')]
+hpc-resume config="strenuous" tasks="10,11,26,34,35,36,38,39,40,43,44,50" mem="3G" time="04:00:00":
+	#!/usr/bin/env bash
+	bash data-raw/benchmarks/hpc_remote.sh resume \
+		"{{ config }}" "{{ tasks }}" "{{ mem }}" "{{ time }}"
 
 [group('hpc')]
 [doc('Check SLURM job queue status on remote HPC')]
@@ -344,6 +351,12 @@ hpc-logs filter="":
 	bash data-raw/benchmarks/hpc_remote.sh logs "{{ filter }}"
 
 [group('hpc')]
+[doc('Triage and aggregate errors from remote SLURM logs and partition files')]
+hpc-errors filter="strenuous":
+	#!/usr/bin/env bash
+	bash data-raw/benchmarks/hpc_remote.sh errors "{{ filter }}"
+
+[group('hpc')]
 [doc('Download completed benchmark results from remote HPC to local')]
 hpc-fetch config="full":
 	#!/usr/bin/env bash
@@ -354,5 +367,11 @@ hpc-fetch config="full":
 hpc-cancel:
 	#!/usr/bin/env bash
 	bash data-raw/benchmarks/hpc_remote.sh cancel
+
+[group('benchmark')]
+[doc('Generate publication figures from benchmark results (e.g. strenuous, stress_test, full)')]
+benchmark-plot config="strenuous":
+	#!/usr/bin/env bash
+	Rscript data-raw/benchmarks/benchmark_visualize.R "{{ config }}"
 
 

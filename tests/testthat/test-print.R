@@ -11,8 +11,14 @@ test_that("print.imugap_fit returns object invisibly and outputs summary", {
   expect_true(any(grepl("sigma_layer\\[2\\]", out)))
   expect_false(any(grepl("sigma_layer\\[3\\]", out)))
   expect_true(any(grepl("lambda_raw\\[1\\]", out)))
-  # z_layer offset parameters should be excluded by default
+  # z_layer and high-dimensional latent/offset parameters excluded by default
   expect_false(any(grepl("z_layer\\[1\\]", out)))
+  expect_false(any(grepl("raw_phi_root\\[1\\]", out)))
+  expect_false(any(grepl("mu_offset\\[1,1\\]", out)))
+  expect_true(any(grepl("Omitting ", out)))
+  # Default 3-quantile table keeps Rhat on the same line as beta_bs[1]
+  beta_line <- grep("beta_bs\\[1\\]", out, value = TRUE)[1]
+  expect_true(grepl("1\\.0[0-9]$", trimws(beta_line)))
 })
 
 test_that("print.imugap_fit works on 1-layer and 2-layer fits", {
@@ -40,6 +46,10 @@ test_that("print.imugap_fit respects custom pars argument", {
   out <- capture.output(print(fit_sim, pars = "lambda_raw"))
   expect_true(any(grepl("lambda_raw\\[1\\]", out)))
   expect_false(any(grepl("beta_bs\\[1\\]", out)))
+
+  out_all <- capture.output(print(fit_sim, pars = "all"))
+  expect_true(any(grepl("raw_phi_root\\[1\\]", out_all)))
+  expect_false(any(grepl("Omitting ", out_all)))
 })
 
 test_that("print.imugap_fit errors on invalid object", {

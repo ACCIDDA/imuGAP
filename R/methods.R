@@ -436,12 +436,14 @@ as.data.frame.imugap_predict <- function(
 #'
 #' @description
 #' Prints a concise summary of an `imugap_fit` object, including the location
-#' hierarchy dimensions, observation counts, and MCMC parameter summaries for all
-#' non-offset parameters.
+#' hierarchy dimensions, observation counts, and MCMC parameter summaries for core
+#' structural parameters.
 #'
 #' @param x an object of class `imugap_fit` returned by `[sampling()]`.
-#' @param pars character vector; parameter names to display (default: all
-#'   non-offset parameters, excluding `'z_layer'`).
+#' @param pars character vector; parameter names to display (default: `NULL`,
+#'   which excludes high-dimensional latent, offset, and pointwise vectors such as
+#'   `'z_layer'`, `'raw_phi_root'`, `'raw_phi_mat'`, `'off_layer'`, `'mu_offset'`,
+#'   `'p_obs'`, and `'log_lik'`). Pass `"all"` to display all parameters.
 #' @param ... additional arguments passed to the underlying backend print method.
 #'
 #' @return invisibly returns `x`.
@@ -537,7 +539,19 @@ print.imugap_fit <- function(x, pars = NULL, ...) {
 
   raw_fit <- x$raw_fit
   if (!is.null(raw_fit)) {
-    if (is.null(pars)) {
+    excluded_default <- c(
+      "z_layer",
+      "raw_phi_root",
+      "raw_phi_mat",
+      "off_layer",
+      "mu_offset",
+      "p_obs",
+      "log_lik"
+    )
+    omitted <- character(0)
+    if (identical(pars, "all")) {
+      pars <- NULL
+    } else if (is.null(pars)) {
       all_pars <- if (inherits(raw_fit, "stanfit")) {
         if (!is.null(raw_fit@sim$pars_oi)) {
           raw_fit@sim$pars_oi
@@ -550,24 +564,26 @@ print.imugap_fit <- function(x, pars = NULL, ...) {
         NULL
       }
       if (!is.null(all_pars)) {
-        pars <- setdiff(
-          all_pars,
-          c("z_layer", "raw_phi_mat", "off_layer", "p_obs")
-        )
+        omitted <- intersect(all_pars, excluded_default)
+        pars <- setdiff(all_pars, excluded_default)
       }
     }
     if (inherits(raw_fit, "stanfit")) {
+      dots <- list(...)
+      if (is.null(dots$probs)) {
+        dots$probs <- c(0.025, 0.5, 0.975)
+      }
       if (!is.null(pars) && length(pars) > 0L) {
         if (!is.null(raw_fit@sim$pars_oi)) {
           pars <- intersect(pars, raw_fit@sim$pars_oi)
         }
         if (length(pars) > 0L) {
-          print(raw_fit, pars = pars, ...)
+          do.call(print, c(list(raw_fit, pars = pars), dots))
         } else {
-          print(raw_fit, ...)
+          do.call(print, c(list(raw_fit), dots))
         }
       } else {
-        print(raw_fit, ...)
+        do.call(print, c(list(raw_fit), dots))
       }
     } else if (inherits(raw_fit, "CmdStanMCMC")) {
       if (!is.null(pars) && length(pars) > 0L) {
@@ -577,6 +593,12 @@ print.imugap_fit <- function(x, pars = NULL, ...) {
       }
     } else {
       print(raw_fit, ...)
+    }
+    if (length(omitted) > 0L) {
+      cat(sprintf(
+        "\nOmitting %s; pass `pars = \"all\"` or `pars = c(...)` to display.\n",
+        paste(omitted, collapse = ", ")
+      ))
     }
   }
 
