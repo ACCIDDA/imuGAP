@@ -186,8 +186,7 @@ test_that("observations are grouped by the sample-size cutoff and endpoints", {
   dat <- censored_case()
   res <- run_stan_harness(model_censored, data = dat, c("cutoff", "group"))
   expect_equal(res$cutoff, 1500L)
-  # 1: exact (n <= 1500); 2: Camp-Paulson (n > 1500);
-  # 0: y >= n; 3: y == 0; 4: y == n - 1
+  # Group codes are 0 (y >= n), 1 (exact), 2 (Camp-Paulson), 3 (zero), 4 (n - 1)
   expect_equal(res$group, c(1L, 1L, 1L, 2L, 2L, 2L, 0L, 0L, 3L, 4L))
 })
 
