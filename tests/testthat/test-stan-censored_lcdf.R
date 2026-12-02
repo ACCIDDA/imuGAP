@@ -271,7 +271,7 @@ test_that("mixed partial sums mixture probabilities and handles right-censoring"
     N_weights = 4L,
     y = c(30L, 8L),
     n = c(40L, 40L),
-    obs_map = matrix(c(1L, 2L, 3L, 4L), nrow = 2L),
+    obs_map = matrix(c(1L, 2L, 3L, 2L), nrow = 2L),
     weighted = c(0.3, 0.45, 0.6, 0.25),
     idx = 1:2
   )

@@ -47,16 +47,14 @@ real binomial_lcdf_ynm1(vector nv, vector p) {
 
 /**
  * Mixture probability for each observation in `idx`, from flattened weighted
- * stratum probabilities and per-observation [start, end] bounds.
+ * stratum probabilities and per-observation [start, length] spans.
  *
  * When `complement` is non-zero, returns `1.0 - p` (for right-censored streams).
  */
 vector mixture_probs(array[] int idx, array[,] int obs_map, vector weighted, int complement) {
   vector[size(idx)] p;
   for (k in 1:size(idx)) {
-    int st = obs_map[1, idx[k]];
-    int en = obs_map[2, idx[k]];
-    p[k] = sum(segment(weighted, st, en - st + 1));
+    p[k] = sum(segment(weighted, obs_map[1, idx[k]], obs_map[2, idx[k]]));
   }
   return complement ? 1.0 - p : p;
 }
@@ -85,13 +83,9 @@ real mixed_uncensored_partial_lpmf(
   array[,] int obs_map,
   vector weighted
 ) {
-  int len = end - start + 1;
-  vector[len] p;
-  for (i in 1:len) {
-    int global_idx = start + i - 1;
-    int st = obs_map[1, global_idx];
-    int en = obs_map[2, global_idx];
-    p[i] = sum(segment(weighted, st, en - st + 1));
+  vector[end - start + 1] p;
+  for (idx in start:end) {
+    p[idx - start + 1] = sum(segment(weighted, obs_map[1, idx], obs_map[2, idx]));
   }
   return binomial_lupmf(y_obs_slice | y_smp[start:end], p);
 }

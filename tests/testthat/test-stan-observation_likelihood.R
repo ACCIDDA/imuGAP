@@ -308,7 +308,7 @@ test_that("censored likelihoods split exact, approx, endpoint, and uninformative
         n_m,
         mixed$y,
         mixed$n,
-        rbind(seq_len(n_m), seq_len(n_m)),
+        rbind(seq_len(n_m), rep(1L, n_m)),
         rep(2L, n_m),
         rep(2L, n_m),
         rep(1.0, n_m)

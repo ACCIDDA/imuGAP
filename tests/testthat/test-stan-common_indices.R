@@ -174,7 +174,7 @@ test_that("structural data and transformed indices create compliant lookup and r
   expect_equal(results$out_obs_map_unc[1, ], obs_bounds_mix_unc)
   expect_equal(
     results$out_obs_map_unc[2, ],
-    c(tail(obs_bounds_mix_unc, -1) - 1L, length(w_cohort_mix_unc))
+    diff(c(obs_bounds_mix_unc, length(w_cohort_mix_unc) + 1L))
   )
   expect_equal(
     as.numeric(results$out_cdf_lookup_unmix_unc),

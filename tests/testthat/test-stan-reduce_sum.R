@@ -119,7 +119,7 @@ test_that("reduce_sum partial functions evaluate equivalent log-probabilities ac
   n_mixed <- 2L
   y_obs_m <- c(8L, 12L)
   y_smp_m <- c(16L, 24L)
-  obs_map_m <- matrix(c(1L, 2L, 3L, 4L), nrow = 2, ncol = 2)
+  obs_map_m <- matrix(c(1L, 2L, 3L, 2L), nrow = 2, ncol = 2)
   weighted_m <- c(0.2, 0.3, 0.25, 0.35)
 
   d_g1 <- list(
