@@ -28,15 +28,15 @@ test_that("imugap_options returns expected structure with defaults", {
   expect_false(defaults$compute_log_lik)
   expect_equal(defaults$time, "bspline")
   expect_equal(defaults$offsets, "static")
-  expect_equal(defaults$link, "logit")
-  expect_equal(defaults$model, "bspline_static_taylor2_halley2_logit")
-  expect_equal(defaults$guesser, "taylor2")
-  expect_equal(defaults$guesser_module, "taylor2")
-  expect_equal(defaults$guess_type, 2L)
+  expect_equal(defaults$link, "auto")
+  expect_equal(defaults$model, "auto")
+  expect_equal(defaults$guesser, "auto")
+  expect_equal(defaults$guesser_module, "dispatch")
+  expect_true(is.na(defaults$guess_type))
   expect_equal(defaults$solver, "halley2")
   expect_equal(defaults$solver_module, "halley2")
   expect_equal(defaults$solver_type, 2L)
-  expect_false(defaults$is_dispatch)
+  expect_true(defaults$is_dispatch)
 })
 
 test_that("imugap_options df can be overridden", {
@@ -92,22 +92,25 @@ test_that("imugap_options errors on unknown link / time / offsets", {
   )
 })
 
-test_that("imugap_options defaults to logit, and accepts logit and probit link options", {
+test_that("imugap_options defaults to auto, and accepts logit and probit link options", {
   defaults <- imugap_options()
-  expect_equal(defaults$link, "logit")
-  expect_equal(defaults$guesser, "taylor2")
-  expect_equal(defaults$model, "bspline_static_taylor2_halley2_logit")
+  expect_equal(defaults$link, "auto")
+  expect_equal(defaults$guesser, "auto")
+  expect_equal(defaults$model, "auto")
+  expect_true(defaults$is_dispatch)
 
   opts_logit <- imugap_options(link = "logit")
-  expect_equal(opts_logit, defaults)
   expect_equal(opts_logit$link, "logit")
+  expect_equal(opts_logit$guesser, "taylor2")
   expect_equal(opts_logit$model, "bspline_static_taylor2_halley2_logit")
+  expect_false(opts_logit$is_dispatch)
 
   opts_probit <- imugap_options(link = "probit")
   expect_equal(opts_probit$link, "probit")
   expect_equal(opts_probit$guesser, "pade")
   expect_equal(opts_probit$guess_type, 4L)
   expect_equal(opts_probit$model, "bspline_static_pade_halley2_probit")
+  expect_false(opts_probit$is_dispatch)
 
   expect_error(imugap_options(link = "default"), "should be")
 })
@@ -207,11 +210,24 @@ test_that("imugap_options defaults to halley2, and accepts valid solver values",
 })
 
 test_that("imugap_options guesser option maps to guess_type correctly", {
-  expect_equal(imugap_options(guesser = "auto")$guesser, "taylor2")
+  expect_equal(
+    imugap_options(guesser = "auto", link = "logit")$guesser,
+    "taylor2"
+  )
+  expect_equal(
+    imugap_options(guesser = "auto", link = "logit")$guess_type,
+    2L
+  )
   expect_equal(
     imugap_options(guesser = "auto", link = "probit")$guesser,
     "pade"
   )
+  expect_equal(
+    imugap_options(guesser = "auto", link = "probit")$guess_type,
+    4L
+  )
+  expect_equal(imugap_options(guesser = "auto")$guesser, "auto")
+  expect_true(is.na(imugap_options(guesser = "auto")$guess_type))
   expect_equal(imugap_options(guesser = "zero")$guess_type, 1L)
   expect_equal(imugap_options(guesser = "taylor2")$guess_type, 2L)
   expect_equal(imugap_options(guesser = "taylor4")$guess_type, 3L)
@@ -359,19 +375,25 @@ test_that("resolve_model_name resolves dynamic dispatch guessers", {
 })
 
 test_that("resolve_layer_model handles multilayer vs single-layer conversion", {
-  # Default multi-layer
-  res_multi <- resolve_layer_model(imugap_options(), is_multilayer = TRUE)
+  # Concrete multi-layer with logit
+  res_multi <- resolve_layer_model(
+    imugap_options(link = "logit"),
+    is_multilayer = TRUE
+  )
   expect_equal(res_multi, "bspline_static_taylor2_halley2_logit")
 
   # Direct multi-layer (dispatched)
   res_multi_dir <- resolve_layer_model(
-    imugap_options(solver = "direct"),
+    imugap_options(link = "logit", solver = "direct"),
     is_multilayer = TRUE
   )
   expect_equal(res_multi_dir, "bspline_static_dispatch_dispatch_logit")
 
-  # Single-layer conversion
-  res_single <- resolve_layer_model(imugap_options(), is_multilayer = FALSE)
+  # Single-layer conversion with logit
+  res_single <- resolve_layer_model(
+    imugap_options(link = "logit"),
+    is_multilayer = FALSE
+  )
   expect_equal(res_single, "bspline_single_logit")
 
   # Single-layer with probit
@@ -383,32 +405,137 @@ test_that("resolve_layer_model handles multilayer vs single-layer conversion", {
 
   # Solver ignored in single-layer conversion (always <time>_single_<link>)
   res_h2_single <- resolve_layer_model(
-    imugap_options(solver = "halley2"),
+    imugap_options(link = "logit", solver = "halley2"),
     is_multilayer = FALSE
   )
   expect_equal(res_h2_single, "bspline_single_logit")
 
   # Dedicated halley2 model retained in multi-layer
   res_h2_multi <- resolve_layer_model(
-    imugap_options(solver = "halley2"),
+    imugap_options(link = "logit", solver = "halley2"),
     is_multilayer = TRUE
   )
   expect_equal(res_h2_multi, "bspline_static_taylor2_halley2_logit")
 
   # Dispatched solver retained in multi-layer
   res_n2_multi <- resolve_layer_model(
-    imugap_options(solver = "newton2"),
+    imugap_options(link = "logit", solver = "newton2"),
     is_multilayer = TRUE
   )
   expect_equal(res_n2_multi, "bspline_static_dispatch_dispatch_logit")
+})
 
-  # Type assertion
+test_that("imugap_options supports link = 'auto'", {
+  opts_auto <- imugap_options(link = "auto")
+  expect_s3_class(opts_auto, "imugap_options")
+  expect_equal(opts_auto$link, "auto")
+  expect_equal(opts_auto$model, "auto")
+  expect_equal(opts_auto$guesser, "auto")
+  expect_true(opts_auto$is_dispatch)
+
+  # Update to logit resolves guesser to taylor2 and concrete compiled model
+  opts_resolved_l <- update_imugap_options(opts_auto, "logit")
+  expect_equal(opts_resolved_l$link, "logit")
+  expect_equal(opts_resolved_l$link_requested, "auto")
+  expect_equal(opts_resolved_l$guesser, "taylor2")
+  expect_equal(opts_resolved_l$model, "bspline_static_taylor2_halley2_logit")
+
+  # Update to probit resolves guesser to pade and concrete compiled model
+  opts_resolved_p <- update_imugap_options(opts_auto, "probit")
+  expect_equal(opts_resolved_p$link, "probit")
+  expect_equal(opts_resolved_p$link_requested, "auto")
+  expect_equal(opts_resolved_p$guesser, "pade")
+  expect_equal(opts_resolved_p$model, "bspline_static_pade_halley2_probit")
+
   expect_error(
-    resolve_layer_model("not_an_imugap_options"),
+    update_imugap_options("not_options", "logit"),
     err_pattern(ERR_IMUGAP_OPTS_CLASS)
   )
-  expect_error(
-    resolve_layer_model(list(df = 5L)),
-    err_pattern(ERR_IMUGAP_OPTS_CLASS)
+})
+
+test_that("resolve_link_auto selects link and computes expected metrics", {
+  if (file.exists("data/observations_sim.rda")) {
+    load("data/observations_sim.rda")
+    load("data/locations_sim.rda")
+    load("data/populations_sim.rda")
+  } else if (file.exists("../../data/observations_sim.rda")) {
+    load("../../data/observations_sim.rda")
+    load("../../data/locations_sim.rda")
+    load("../../data/populations_sim.rda")
+  } else {
+    data("observations_sim", package = "imuGAP")
+    data("locations_sim", package = "imuGAP")
+    data("populations_sim", package = "imuGAP")
+  }
+
+  obs_can <- canonicalize_observations(observations_sim)
+  loc_can <- canonicalize_locations(locations_sim)
+  pop_can <- canonicalize_populations(populations_sim, obs_can, loc_can)
+
+  # On simulated data, small partition sizes (K < 20) and degenerate cells select logit
+  res <- resolve_link_auto(obs_can, pop_can, loc_can)
+  expect_type(res, "list")
+  expect_equal(res$link, "logit")
+  expect_true(nzchar(res$reason))
+  expect_type(res$metrics, "list")
+  expect_true(res$metrics$has_degenerate)
+  expect_true(res$metrics$mean_k_per_parent < 20)
+  expect_true(res$metrics$mean_sigma > 0)
+  expect_true(res$metrics$max_sigma > 0)
+  expect_true(res$metrics$max_cell_sigma >= res$metrics$max_sigma)
+
+  # Construct synthetic probit-favoring scenario:
+  # K = 25 children under root, mild dispersion, strictly interior rates, no 0/N counts
+  n_children <- 25L
+  loc_synth <- data.table::data.table(
+    loc_id = c("Root", sprintf("Sub_%02d", seq_len(n_children))),
+    parent_id = c(NA_character_, rep("Root", n_children)),
+    population = c(n_children * 1000.0, rep(1000.0, n_children))
   )
+  loc_synth_can <- canonicalize_locations(loc_synth)
+
+  # Balanced observations across 3 cohorts
+  obs_list <- list()
+  pop_list <- list()
+  obs_counter <- 1L
+  for (c_idx in 1L:3L) {
+    for (s_idx in seq_len(n_children)) {
+      loc_name <- sprintf("Sub_%02d", s_idx)
+      # Mild offsets around 0.50 coverage (between 45% and 55%)
+      pos_count <- 45L + ((s_idx + c_idx) %% 11L)
+      obs_list[[length(obs_list) + 1L]] <- data.table::data.table(
+        obs_id = obs_counter,
+        positive = pos_count,
+        sample_n = 100L,
+        censored = NA_real_
+      )
+      pop_list[[length(pop_list) + 1L]] <- data.table::data.table(
+        obs_id = obs_counter,
+        loc_id = loc_name,
+        cohort = c_idx,
+        age = 5L,
+        dose = 1L,
+        weight = 1.0
+      )
+      obs_counter <- obs_counter + 1L
+    }
+  }
+  obs_synth <- data.table::rbindlist(obs_list)
+  pop_synth <- data.table::rbindlist(pop_list)
+  obs_synth_can <- canonicalize_observations(obs_synth)
+  pop_synth_can <- canonicalize_populations(
+    pop_synth,
+    obs_synth_can,
+    loc_synth_can
+  )
+
+  res_probit <- resolve_link_auto(obs_synth_can, pop_synth_can, loc_synth_can)
+  expect_equal(res_probit$link, "probit")
+  expect_false(res_probit$metrics$has_degenerate)
+  expect_equal(res_probit$metrics$boundary_rate, 0.0)
+  expect_true(res_probit$metrics$mean_k_per_parent >= 20.0)
+  expect_true(res_probit$metrics$max_sigma <= 0.70)
+  expect_true(res_probit$metrics$mean_sigma <= 0.70)
+  expect_true(res_probit$metrics$max_cell_sigma <= 0.70)
+  expect_match(res_probit$reason, "wide partitions")
 })

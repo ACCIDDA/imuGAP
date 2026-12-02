@@ -54,16 +54,19 @@ $ Rscript benchmark_synthetic_populations.R some_config_A.yml
 ### 2.2 Strenuous Focused Parameter Dimensions (`config_strenuous.yml`)
 
 - **Subpopulation Count ($K$)**:
-  - $K \in \{3, 10, 100\}$
-  - Tests finite-sample discrete noise ($K=3$), standard reference ($K=10$), and heavy-sum computational burden ($K=100$).
+  - $K \in \{3, 10, 30, 100\}$
+  - Tests finite-sample discrete noise ($K=3$), standard reference ($K=10$), subnational
+    partition ($K=30$), and heavy-sum computational burden ($K=100$).
 - **Offset Dispersion ($\sigma_\delta$)**:
   - $\sigma_\delta \in \{0.6, 1.4\}$
-  - Tests moderate baseline control ($\sigma=0.6$) and extreme Taylor breakdown threshold ($\sigma=1.4$), pruning uninformative $\sigma \le 0.2$.
+  - Tests moderate baseline control ($\sigma=0.6$) and extreme Taylor breakdown threshold
+    ($\sigma=1.4$), pruning uninformative $\sigma \le 0.2$.
 - **Top-Level Baseline Trend ($p_0$)**:
-  - Targeted 7-cohort trend focusing on high-curvature, steep gradients, and tail saturation:
-    $$p_0 \in \{0.02, 0.05, 0.15, 0.50, 0.85, 0.95, 0.98\}$$
+  - Boundary-dense 13-cohort trend concentrating on extreme boundaries ($p_0 \in [0.01, 0.10]$ and
+    $p_0 \in [0.90, 0.99]$) with central control anchors:
+    $$p_0 \in \{0.01, 0.02, 0.04, 0.07, 0.10, 0.25, 0.50, 0.75, 0.90, 0.93, 0.96, 0.98, 0.99\}$$
 - **Replications ($N$)**:
-  - $N = 100$ synthetic datasets per grid point (1,200 datasets total across logit & probit).
+  - $N = 100$ synthetic datasets per grid point (1,600 datasets total across logit & probit).
 
 ### 2.3 Full Parameter Dimensions (`config_full.yml`)
 

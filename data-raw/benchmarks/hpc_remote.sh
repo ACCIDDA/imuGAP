@@ -55,11 +55,14 @@ Commands:
   submit <config> [C] [T] [I] [W]
                        Sync local files and submit SLURM benchmark array + merge job
                          C: chains (default: 4)
-                         T: threads per chain (default: 1)
+                         T: threads per chain (default: 2)
                          I: sampling iterations (default: 300)
                          W: warmup iterations (default: 150)
+  resume [config] [tasks] [mem] [time]
+                       Resume incomplete tasks with increased resources (default: 3G, 04:00:00)
   status               Display active SLURM benchmark jobs (squeue)
   logs [filter]        Display latest SLURM logs from remote cluster
+  errors [filter]      Triage and aggregate all errors from remote SLURM logs and fits
   fetch <config>       Download consolidated benchmark results (.rds and .csv) to local
   cancel               Cancel active imuGAP SLURM jobs on remote cluster
   ssh                  Open interactive shell on remote HPC cluster
@@ -267,9 +270,10 @@ cmd_submit() {
   local config="${1:-full}"
   shift || true
   local chains="${1:-4}"
-  local threads="${2:-1}"
+  local threads="${2:-2}"
   local iter="${3:-300}"
   local warmup="${4:-150}"
+  local time_limit="${5:-}"
 
   echo ">>> Triggering SLURM benchmark pipeline on ${HPC_HOST}..."
   ssh -t "${HPC_HOST}" "bash -l -c '
@@ -278,7 +282,33 @@ cmd_submit() {
     module load ${R_MODULE} 2>/dev/null || module load r 2>/dev/null || true
     cd \"\${TARGET}/data-raw/benchmarks\"
     SLURM_EXTRA_ARGS=\"${SLURM_EXTRA_ARGS:-}\" \
-      ./slurm_submit.sh \"${config}\" \"${chains}\" \"${threads}\" \"${iter}\" \"${warmup}\"
+    MEM_PER_CPU=\"${MEM_PER_CPU:-}\" \
+    SLURM_ARRAY_RANGE=\"${SLURM_ARRAY_RANGE:-}\" \
+      ./slurm_submit.sh \"${config}\" \"${chains}\" \"${threads}\" \
+        \"${iter}\" \"${warmup}\" \"${time_limit}\"
+  '"
+}
+
+cmd_resume() {
+  check_hpc_connection
+  ensure_remote_setup
+
+  local config="${1:-strenuous}"
+  local tasks="${2:-10,11,26,34,35,36,38,39,40,43,44,50}"
+  local mem="${3:-3G}"
+  local time_limit="${4:-04:00:00}"
+
+  echo ">>> Resuming incomplete benchmark tasks on ${HPC_HOST}..."
+  echo "    Config: ${config}, Tasks: ${tasks}, Mem/CPU: ${mem}, Walltime: ${time_limit}"
+  ssh -t "${HPC_HOST}" "bash -l -c '
+    set -euo pipefail
+    TARGET=\"\${HOME}/${HPC_REL_DIR}\"
+    module load ${R_MODULE} 2>/dev/null || module load r 2>/dev/null || true
+    cd \"\${TARGET}/data-raw/benchmarks\"
+    SLURM_ARRAY_RANGE=\"${tasks}\" \
+    MEM_PER_CPU=\"${mem}\" \
+    SLURM_EXTRA_ARGS=\"${SLURM_EXTRA_ARGS:-}\" \
+      ./slurm_submit.sh \"${config}\" 4 2 300 150 \"${time_limit}\"
   '"
 }
 
@@ -313,6 +343,80 @@ cmd_logs() {
       fi
     '"
   fi
+}
+
+cmd_errors() {
+  check_hpc_connection
+  local filter="${1:-strenuous}"
+  local filter_base
+  filter_base=$(echo "${filter}" | tr '-' '_')
+  echo "================================================================="
+  echo " imuGAP HPC Error Diagnostics (filter: ${filter_base})"
+  echo "================================================================="
+  ssh "${HPC_HOST}" "bash -l -c '
+    TARGET=\"\${HOME}/${HPC_REL_DIR}\"
+    cd \"\${TARGET}/data-raw/benchmarks\" 2>/dev/null || exit 1
+
+    echo \">>> 1. Non-Completed SLURM Jobs (sacct)\"
+    sacct -u \$USER --format=JobID,JobName%22,State%18,ExitCode,Elapsed,MaxRSS -X 2>/dev/null \
+      | grep -E -v \"COMPLETED|RUNNING|PENDING\" | head -n 30 || echo \"None.\"
+
+    echo \"\"
+    echo \">>> 2. Merge Reducer Logs (logs/merge_*)\"
+    if [ -d logs ]; then
+      cat logs/merge_*.err 2>/dev/null | head -n 20 || true
+      cat logs/merge_*.log 2>/dev/null | tail -n 15 || true
+    fi
+
+    echo \"\"
+    echo \">>> 3. Worker Stderr Signatures (logs/bench_*)\"
+    if [ -d logs ]; then
+      non_empty=\$(find logs -name \"bench_*.err\" -size +0c 2>/dev/null | head -n 15)
+      if [ -n \"\${non_empty}\" ]; then
+        echo \"Non-empty error logs found:\"
+        ls -lh \${non_empty}
+        echo \"--- Top error messages ---\"
+        grep -E -i \"error|exception|fail|kill|timeout|oom\" logs/bench_*.err 2>/dev/null \
+          | grep -v -E \"error_msg|min_ess|stan-dev|asymptotic\" | head -n 25 || echo \"None.\"
+      else
+        echo \"All bench_*.err files are empty (0 bytes).\"
+      fi
+    fi
+
+    echo \"\"
+    echo \">>> 4. Partition File Scan (results_parts/raw_part_${filter_base}_*.rds)\"
+    module load \"${R_MODULE}\" 2>/dev/null || true
+    Rscript -e \"
+      suppressPackageStartupMessages(library(data.table))
+      pat <- sprintf(\\\"raw_part_%s.*\\\\\\\\.rds\\\", \\\"${filter_base}\\\")
+      parts <- list.files(\\\"results_parts\\\", pattern = pat, full.names = TRUE)
+      cat(sprintf(\\\"Found %d partition file(s) for %s.\\\n\\\",
+        length(parts), \\\"${filter_base}\\\"))
+      if (length(parts) > 0) {
+        err_list <- list()
+        for (f in parts) {
+          b <- tryCatch(readRDS(f), error = function(e) NULL)
+          if (!is.null(b) && \\\"runs\\\" %in% names(b)) {
+            dt <- as.data.table(b\\\$runs)
+            bad <- dt[status != \\\"ok\\\" | (!is.na(error_msg) & nzchar(error_msg))]
+            if (nrow(bad) > 0) {
+              bad[, part_file := basename(f)]
+              err_list[[length(err_list) + 1L]] <- bad[,
+                .(part_file, model_name, status, error_msg)]
+            }
+          }
+        }
+        if (length(err_list) > 0) {
+          all_bad <- rbindlist(err_list)
+          cat(sprintf(\\\"Found %d failed fits across %d models:\\\n\\\",
+            nrow(all_bad), uniqueN(all_bad\\\$model_name)))
+          print(all_bad[, .N, by = .(model_name, status, error_msg)])
+        } else {
+          cat(\\\"All fits inside existing partition files have status = COMPLETED!\\\n\\\")
+        }
+      }
+    \" 2>/dev/null || echo \"Could not scan partition files via R.\"
+  '"
 }
 
 cmd_fetch() {
@@ -358,8 +462,10 @@ case "${CMD}" in
   sync) cmd_sync ;;
   prep) cmd_prep "$@" ;;
   submit) cmd_submit "$@" ;;
+  resume) cmd_resume "$@" ;;
   status) cmd_status ;;
   logs) cmd_logs "$@" ;;
+  errors) cmd_errors "$@" ;;
   fetch) cmd_fetch "$@" ;;
   cancel) cmd_cancel ;;
   ssh) cmd_ssh ;;

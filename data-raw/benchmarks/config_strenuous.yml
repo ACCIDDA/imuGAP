@@ -4,24 +4,31 @@ name: "strenuous"
 # Boundary & extreme partition regimes:
 # - K = 3: Extreme finite-sample variance / non-Gaussian empirical mixture
 # - K = 10: Standard operational reference
+# - K = 30: Subnational multi-partition reference
 # - K = 100: Maximum computational and Jacobian evaluation stress
-k_grid: [3, 10, 100]
+k_grid: [3, 10, 30, 100]
 
 # Heterogeneity stress regimes:
 # - sigma = 0.6: Moderate baseline control
 # - sigma = 1.4: Extreme stress / Taylor truncation breakdown threshold
 sigma_grid: [0.6, 1.4]
 
-# Targeted 7-cohort trend: Concentrating on steep-gradient & asymmetric tail boundaries
-# (2 boundary extremes, 2 steep slopes, 2 transition points, 1 central control)
+# Boundary-dense 13-cohort trend: Concentrating on extreme tails [0.01, 0.10] and [0.90, 0.99]
+# (10 boundary points, 3 central reference controls)
 p0_trend:
-  - 0.02   # Extreme lower tail (logit: -3.89, probit: -2.05)
-  - 0.05   # Lower tail saturation
-  - 0.15   # Steep lower gradient
-  - 0.50   # Symmetric central reference
-  - 0.85   # Steep upper gradient
-  - 0.95   # Upper tail saturation
-  - 0.98   # Extreme upper tail (logit: +3.89, probit: +2.05)
+  - 0.01   # Extreme lower tail (logit: -4.60, probit: -2.33)
+  - 0.02   # Severe lower tail (logit: -3.89, probit: -2.05)
+  - 0.04   # Lower boundary gradient
+  - 0.07   # Lower boundary gradient
+  - 0.10   # Lower boundary margin (logit: -2.20, probit: -1.28)
+  - 0.25   # Lower transition reference
+  - 0.50   # Symmetric central reference (inflection point, zero logit curvature)
+  - 0.75   # Upper transition reference
+  - 0.90   # Upper boundary margin (logit: +2.20, probit: +1.28)
+  - 0.93   # Upper boundary gradient
+  - 0.96   # Upper boundary gradient
+  - 0.98   # Severe upper tail (logit: +3.89, probit: +2.05)
+  - 0.99   # Extreme upper tail (logit: +4.60, probit: +2.33)
 
 n_samples: 100
 seed: 20261008
