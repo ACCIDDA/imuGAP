@@ -615,7 +615,7 @@ test_that("drops orphaned populations when uninformative observations are droppe
   )
   pops <- data.frame(
     obs_id = c("o1", "o2", "o3"),
-    loc_id = c("Child1", "Child2", "Child1"),
+    loc_id = c("schl1", "schl2", "schl1"),
     cohort = c(1L, 2L, 3L),
     age = c(2L, 3L, 4L),
     dose = c(1L, 1L, 1L),
