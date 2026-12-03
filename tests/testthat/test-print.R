@@ -17,8 +17,10 @@ test_that("print.imugap_fit returns object invisibly and outputs summary", {
   expect_false(any(grepl("mu_offset\\[1,1\\]", out)))
   expect_true(any(grepl("Omitting ", out)))
   # Default 3-quantile table keeps Rhat on the same line as beta_bs[1]
+  header_line <- grep("mean", out, value = TRUE)[1]
+  expect_true(grepl("Rhat\\s*$", header_line))
   beta_line <- grep("beta_bs\\[1\\]", out, value = TRUE)[1]
-  expect_true(grepl("1\\.0[0-9]$", trimws(beta_line)))
+  expect_true(grepl("\\s[0-9]+\\s+[0-9]+\\.[0-9]{2}$", trimws(beta_line)))
 })
 
 test_that("print.imugap_fit works on 1-layer and 2-layer fits", {
