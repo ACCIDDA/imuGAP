@@ -121,6 +121,15 @@ lambda_draws <- extract_imugap(fit_sim, pars = "lambda_raw")
 str(lambda_draws)
 ```
 
+For a quick first check before the plots below, `check_fit()` reports the standard Stan
+convergence checks (R-hat, effective sample size, divergent transitions, E-BFMI and tree depth)
+with an overall verdict. `sampling()` computes the same checks after every fit, stores them as
+`fit$diagnostics`, and warns when a fit fails one.
+
+```{r check-fit}
+check_fit(fit_sim)
+```
+
 ---
 
 # 2. Visual Diagnostics with `bayesplot` and Parameter Recovery

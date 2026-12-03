@@ -31,8 +31,9 @@ Depends:
     R (>= 4.1.0)
 Imports:
     data.table,
-    flexstanr (>= 0.2.0),
+    flexstanr (>= 0.3.0),
     methods,
+    posterior,
     Rcpp (>= 1.0.2),
     RcppParallel (>= 5.1.11.2),
     rstan (>= 2.32),
@@ -47,6 +48,8 @@ LinkingTo:
 SystemRequirements: GNU make
 Config/Needs/check:
     stan-dev/cmdstanr
+Remotes:
+    ACCIDDA/flexstanr
 Suggests:
     knitr,
     rmarkdown,
