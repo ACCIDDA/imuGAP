@@ -135,7 +135,7 @@ model {
 ) |>
   compile_stan_harness()
 
-model_mixed_partial <- sprintf(
+model_mixed_partial <- compile_stan_harness(
   "
 functions {
   #include functions/observation_likelihood_reduce.stan
@@ -162,10 +162,8 @@ generated quantities {
     idx, 1, N, y, n, obs_map, weighted, complement
   );
 }
-",
-  target
-) |>
-  compile_stan_harness()
+"
+)
 
 r_camp_paulson <- function(y, n, p) {
   a <- 1 / (9 * (n - y))
@@ -175,10 +173,10 @@ r_camp_paulson <- function(y, n, p) {
 }
 
 censored_case <- function() {
-  n <- c(10L, 200L, 1500L, 1501L, 5000L, 60000L, 40L, 3000L, 2000L, 2000L)
-  p <- c(0.6, 0.9, 0.95, 0.95, 0.97, 0.92, 0.8, 0.9, 0.05, 0.999999)
-  # mostly near/above the mean, plus y >= n (group 0), y == 0 (3), y == n - 1 (4)
-  y <- as.integer(c(7, 185, 1430, 1430, 4870, 55300, 40, 3000, 0, 1999))
+  n <- c(10L, 200L, 1500L, 1501L, 5000L, 60000L, 2000L, 2000L)
+  p <- c(0.6, 0.9, 0.95, 0.95, 0.97, 0.92, 0.05, 0.999999)
+  # mostly near/above the mean, plus y == 0 (3), y == n - 1 (4)
+  y <- as.integer(c(7, 185, 1430, 1430, 4870, 55300, 0, 1999))
   list(N = length(n), y = y, n = n, p = p)
 }
 
@@ -186,8 +184,16 @@ test_that("observations are grouped by the sample-size cutoff and endpoints", {
   dat <- censored_case()
   res <- run_stan_harness(model_censored, data = dat, c("cutoff", "group"))
   expect_equal(res$cutoff, 1500L)
-  # Group codes are 0 (y >= n), 1 (exact), 2 (Camp-Paulson), 3 (zero), 4 (n - 1)
-  expect_equal(res$group, c(1L, 1L, 1L, 2L, 2L, 2L, 0L, 0L, 3L, 4L))
+  # Group codes are 1 (exact), 2 (Camp-Paulson), 3 (zero), 4 (n - 1)
+  expect_equal(res$group, c(1L, 1L, 1L, 2L, 2L, 2L, 3L, 4L))
+})
+
+test_that("binomial_lcdf_group rejects uninformative y >= n observations", {
+  dat <- list(N = 2L, y = c(10L, 40L), n = c(20L, 40L), p = c(0.5, 0.8))
+  expect_error(
+    run_stan_harness(model_censored, data = dat, "group"),
+    "Uninformative censored observation"
+  )
 })
 
 test_that("exact group and endpoint groups match R's binomial CDF", {
@@ -199,8 +205,6 @@ test_that("exact group and endpoint groups match R's binomial CDF", {
     stats::pbinom(dat$y[exact], dat$n[exact], dat$p[exact], log.p = TRUE),
     tolerance = 1e-8
   )
-  # y >= n contributes exactly 0 (log 1)
-  expect_identical(res$lcdf_scalar[res$group == 0L], c(0, 0))
   # endpoint groups y == 0 (3) and y == n - 1 (4) are exact
   endpoints <- res$group %in% c(3L, 4L)
   expect_equal(

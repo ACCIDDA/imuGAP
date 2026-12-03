@@ -237,7 +237,7 @@ Location offsets represent deviation in vaccination propensity from the parent r
 Indicator arrows show:
 
 - **Red arrows (left edge, iteration 0)**: Expected error direction based on observational sampling noise from finite sample draws ($\Delta_{\delta} = -\overline{\Delta\text{logit}}_{\text{cov}}$).
-- **Blue arrows (right edge, iteration 500)**: Realized difference between the posterior median estimate and the true latent offset.
+- **Blue arrows (right edge)**: Realized difference between the posterior median estimate and the true latent offset.
 
 ```{r trace-plot-county-offsets, fold = TRUE, code_summary = "Show plot code"}
 loc_info <- canonicalize_locations(locations_sim)
@@ -287,7 +287,7 @@ county_ref <- merge(county_ref, cnty_errs, by = "loc_id")
 
 county_ref$red_arrow_x <- 0
 county_ref$red_arrow_yend <- county_ref$true_val + county_ref$expected_delta_err
-county_ref$blue_arrow_x <- 500
+county_ref$blue_arrow_x <- dim(county_arr)[1]
 county_ref$blue_arrow_yend <- county_ref$post_med
 
 bayesplot::mcmc_trace(
@@ -321,7 +321,7 @@ bayesplot::mcmc_trace(
   ) +
   geom_label(
     data = county_ref,
-    aes(x = 50, y = true_val, label = label),
+    aes(x = round(0.1 * dim(county_arr)[1]), y = true_val, label = label),
     parse = TRUE, color = "firebrick", fill = ggplot2::alpha("white", 0.75),
     linewidth = NA, vjust = -0.3, hjust = 0, size = 3.2
   ) +

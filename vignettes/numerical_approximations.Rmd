@@ -1,8 +1,8 @@
 ---
-title: "Numerical Approximations in imuGAP"
+title: "Numerical Methods and Approximations in imuGAP"
 output: rmarkdown::html_vignette
 vignette: >
-  %\VignetteIndexEntry{Numerical Approximations in imuGAP}
+  %\VignetteIndexEntry{Numerical Methods and Approximations in imuGAP}
   %\VignetteEngine{knitr::rmarkdown}
   %\VignetteEncoding{UTF-8}
 ---
@@ -15,24 +15,129 @@ knitr::opts_chunk$set(
 )
 ```
 
-`imuGAP` fits its model with Hamiltonian Monte Carlo (HMC) in Stan. HMC needs
-the log-likelihood **and its gradient** to be finite and accurate everywhere
-the sampler might go. Where an exact calculation is numerically unstable or too
-slow, `imuGAP` substitutes an approximation. This vignette records each one:
-what is approximated, why, how accurate it is, and what the alternatives are.
+`imuGAP` fits its Bayesian hierarchical model with Hamiltonian Monte Carlo (HMC)
+in Stan. HMC evaluates both the log-posterior **and its gradient** on every
+leapfrog step, so every calculation inside the Stan program must remain finite,
+smooth, and fast across the entire parameter space. Where exact built-in
+expressions are numerically unstable, violate structural invariants, or create
+excessive autodiff overhead, `imuGAP` uses specialized numerical methods and
+approximations.
 
-This document is a stub. It currently covers one approximation in detail,
-censored binomial likelihoods at large sample sizes. Other numerical choices
-that should eventually be documented here include:
+This vignette documents the numerical choices used in `imuGAP`:
 
-- the closed-form continuous-time Markov chain transition probabilities, and
-  the Taylor expansion used when two dose hazards nearly coincide
-  (`exp_diff_div()` in `inst/stan/functions/unrolled_dose_static_lambda.stan`);
-- the root-finding solvers (`solver` in `imugap_options()`) that keep each
-  parent location's coverage equal to the population-weighted average of its
-  children.
+1. **Hierarchical aggregation consistency**: how `imuGAP` solves the nonlinear
+   link-scale aggregation equation at each parent node using analytical initial
+   guesses (`guesser`) and safeguarded root-finding solvers (`solver`).
+2. **Censored binomial likelihoods at large sample sizes**: how `imuGAP` avoids
+   `NaN` gradients in Stan's `binomial_lcdf()` via data-time splitting and a
+   precomputed Camp--Paulson cube-root approximation.
 
-## Censored binomial likelihoods at large sample sizes
+(A third smaller numerical guard, `exp_diff_div()` in
+`inst/stan/functions/unrolled_dose_static_lambda.stan`, uses a Taylor
+series when two dose hazard rates nearly coincide so the continuous-time Markov
+chain transition probabilities avoid $0/0$ cancellation.)
+
+---
+
+## 1. Hierarchical Aggregation Consistency
+
+### The aggregation problem
+
+`imuGAP` models baseline cohort uptake propensity on a link scale
+($\eta_{0, c} = g(p_{0, c})$ for `logit` or `probit`) and adds zero-centered
+child spatial offsets $\delta_k$ ($\sum_{k=1}^K w_k \delta_k = 0$) at each
+parent node in the location tree, where $w_k$ are normalized child population
+weights ($\sum_{k=1}^K w_k = 1$).
+
+Because the inverse link $g^{-1}$ is nonlinear, setting child coordinates
+naively to $\eta_{k, c} = \eta_{0, c} + \delta_k$ introduces Jensen's
+inequality bias:
+
+$$\sum_{k=1}^K w_k\, g^{-1}(\eta_{0, c} + \delta_k) \neq p_{0, c}.$$
+
+To enforce exact population-weighted aggregation consistency at every parent
+node and cohort, `imuGAP` introduces a per-parent, per-cohort shift $\mu_c$
+(`accumulate_hierarchical_raw_phi()` in
+`inst/stan/functions/layer_offsets_dispatch.stan`) so that child coordinates
+$\eta_{k, c} = \eta_{0, c} + \mu_c + \delta_k$ satisfy
+
+$$f(\mu_c) = \sum_{k=1}^K w_k\, g^{-1}(\eta_{0, c} + \mu_c + \delta_k) - p_{0, c} = 0.$$
+
+Solving this inside HMC presents two numerical constraints:
+
+- **Autodiff cost**: unrolling a solver in Stan records every iteration on the
+  autodiff tape, so the solver must reach near-machine precision
+  ($|f(\mu_c)| < 10^{-12}$) in as few steps as possible.
+- **Smoothness and stability**: large spatial offsets $\delta_k$ or extreme
+  baseline probabilities ($p_{0, c}$ near $0$ or $1$) can make $f'(\mu_c)$ small
+  or cause raw Newton/Halley steps to overshoot, so step guards must remain
+  smooth and differentiable.
+
+`imuGAP` splits this task into two configurable stages in `imugap_options()`:
+an analytical initial guess (`guesser`) followed by a safeguarded root-finder
+(`solver`).
+
+### Initial guesses (`guesser`)
+
+A good initial guess $\mu_c^{(0)}$ places the solver close to the root before
+any iterative steps run, reducing both iteration count and autodiff tape size.
+You can select a guesser via `imugap_options(guesser = ...)`; with the default
+`guesser = "auto"`, `imuGAP` uses `"taylor2"` for `link = "logit"` and
+`"pade"` for `link = "probit"`.
+
+The available initializers in `inst/stan/functions/guess/` compute $\mu_c^{(0)}$
+from the weighted central moments of the child offsets,
+$m_r = \sum_{k=1}^K w_k \delta_k^r$:
+
+- `"zero"` (`zero.stan`): sets $\mu_c^{(0)} = 0$, serving as a baseline when
+  comparing warm-start accuracy.
+- `"taylor2"` (`taylor2_logit.stan`, `taylor_logit.stan`, `taylor_probit.stan`):
+  2nd-order moment expansion in $m_2$. For the logit link,
+  $\mu_c^{(0)} = \frac{1}{2} m_2 (2 p_{0, c} - 1)$.
+- `"taylor4"` (`taylor_logit.stan`, `taylor_probit.stan`): extends the moment
+  expansion through $m_3$ and $m_4$ to capture skewness and kurtosis in child
+  offsets.
+- `"pade"` (`pade.stan`, `pade_probit.stan`): constructs a Padé $[1/1]$
+  rational approximant from the 2nd-, 3rd-, and 4th-order series terms
+  ($c_1, c_2, c_3$), falling back to $c_1 + c_2 + c_3$ when the denominator
+  $c_1 - c_3$ is ill-conditioned ($c_3 / c_1 \ge 0.6$ or sign flip).
+- `"asymptotic"` (`asymptotic.stan`) and `"conditioned"`
+  (`conditioned_logit.stan`, `conditioned_probit.stan`): specialized
+  approximations targeting large-offset and tail regimes.
+
+### Root-finding solvers (`solver`)
+
+Starting from $\mu_c^{(0)}$, `imuGAP` refines $\mu_c$ using one of the solvers
+in `inst/stan/functions/solvers/`, configured via `imugap_options(solver = ...)`:
+
+- **Halley's method** (`"halley2"`, default, and `"halley10"`, implemented in
+  `halley.stan`): uses $f$, $f'$, and $f''$ for cubic convergence, running up
+  to 2 steps (`"halley2"`) or 10 steps (`"halley10"`) and exiting early once
+  $|f(\mu_c)| < 10^{-12}$ or $f'(\mu_c) \le 10^{-12}$. To prevent wild steps
+  without introducing non-smooth branches, `halley.stan` applies smooth
+  algebraic damping to both the Halley curvature term
+  $\kappa = \frac{1}{2} f f'' / (f')^2$ and the raw step:
+
+  $$\tilde{\kappa} = \frac{\kappa}{\sqrt{1 + (\kappa / 0.8)^2}}, \qquad
+  \Delta\mu = \frac{\text{raw\_step}}{\sqrt{1 + (\text{raw\_step} / M)^2}},$$
+
+  where $M = \max(10^{-8}, \max_k |\delta_k|)$.
+- **Newton-Raphson** (`"newton2"`, implemented in `newton.stan`): 2nd-order
+  method using $f$ and $f'$ with the same smooth step bound $M$.
+- **Stan built-in algebra solver** (`"builtin"`, implemented in
+  `builtin_rootfinding.stan`): wraps Stan's `algebra_solver()`, which computes
+  implicit-function gradients directly instead of unrolling iterations, at
+  higher per-call overhead.
+- **Direct (experimental/benchmark-only)** (`"direct"`, implemented in
+  `direct.stan` / `dispatch.stan`): uses the raw `guesser` shift directly
+  without iterative root-finding (`0` steps). Intended only for benchmarking
+  guesser accuracy; piecewise-defined guessers (such as `"pade"` and
+  `"conditioned"`) expose non-smooth regime switches directly to HMC under
+  `"direct"`.
+
+---
+
+## 2. Censored Binomial Likelihoods at Large Sample Sizes
 
 ### What is computed
 
@@ -55,13 +160,13 @@ derivative with respect to $p$.
 Stan's built-in `binomial_lcdf()` returns correct *values* at every sample
 size we tested, but its *gradient* with respect to $p$ becomes `NaN` for large
 $n$. Single-observation tests (rstan 2.32, StanHeaders 2.39), with $y$ placed
-between −6 and +4 standard deviations from the mean, gave:
+between -6 and +4 standard deviations from the mean, gave:
 
 | $n$ | gradient finite |
 |---|---|
-| ≤ 2,000 | all cases |
-| 2,500 – 5,000 | some cases (depends on $p$ and where $y$ falls) |
-| ≥ 20,000 | none |
+| $\le$ 2,000 | all cases |
+| 2,500 -- 5,000 | some cases (depends on $p$ and where $y$ falls) |
+| $\ge$ 20,000 | none |
 
 A `NaN` gradient stops the sampler. Kindergarten and survey counts are often
 in the thousands at county or state level, so this matters in practice.
@@ -77,7 +182,7 @@ Each censored observation is assigned to one of three groups, once, in
 `transformed data` (`inst/stan/transformed_data/censored_split.stan`):
 
 1. **Exact**, $n \le 1500$: the exact, vectorized `binomial_lcdf()`.
-2. **Approximate**, $n > 1500$: the Camp–Paulson cube-root approximation,
+2. **Approximate**, $n > 1500$: the Camp--Paulson cube-root approximation,
    evaluated by `binomial_lcdf_camp_paulson_precomp()` from data-only
    coefficients precomputed once in `transformed data` (`camp_paulson_precomp()`):
    $$a_0 = \frac{1}{9(n - y)}, \quad a_1 = 1 - a_0, \quad
@@ -97,7 +202,7 @@ the pointwise log-likelihoods used for PSIS-LOO and WAIC
 
 The split is done once, as data, rather than with an `if` inside a loop over
 observations, so each group is evaluated with a single vectorized call. In
-benchmarks of the likelihood term alone, this was about 12–21% faster than a
+benchmarks of the likelihood term alone, this was about 12--21% faster than a
 per-observation branching loop, with identical results (to within about $10^{-10}$). It was
 also as fast as splitting the observations in R before they reach Stan.
 
@@ -206,12 +311,12 @@ alt_tab <- data.frame(
 knitr::kable(alt_tab, row.names = FALSE)
 ```
 
-- **Camp–Paulson (current).** A cube-root transform of the beta form of the
+- **Camp--Paulson (current).** A cube-root transform of the beta form of the
   CDF, followed by one `std_normal_lcdf()`. With data-only terms precomputed
-  in `transformed data` for both methods, it costs about 1.5× per gradient
+  in `transformed data` for both methods, it costs about 1.5$\times$ per gradient
   relative to the normal approximation on the large-$n$ group and is roughly
-  20–600× more accurate, including in the lower tail.
-- **Normal (continuity-corrected).** Slightly faster (1× vs. 1.5× on the
+  20--600$\times$ more accurate, including in the lower tail.
+- **Normal (continuity-corrected).** Slightly faster (1$\times$ vs. 1.5$\times$ on the
   large-$n$ group), but suffers from tail bias when $p$ is near 1.
 - **Edgeworth (skewness-corrected normal).** Better near the mean, but still
   poor in the far tail, and the corrected CDF can become non-positive, so its
@@ -219,7 +324,7 @@ knitr::kable(alt_tab, row.names = FALSE)
 - **Windowed log-sum-exp.** Sum the exact pmf over a window below $y$:
   $\log F \approx \log \sum_{k = y - w}^{y} \Pr(Y = k)$. Accurate to machine
   precision, with stable gradients, but it needs hundreds of pmf evaluations
-  per observation, about 100× slower even after precomputing $\log \binom{n}{k}$. Stan also can't size the window from
+  per observation, about 100$\times$ slower even after precomputing $\log \binom{n}{k}$. Stan also can't size the window from
   parameters, so it has to be wide enough from the data alone.
 - **Raising the cutoff.** Little room: gradient failures start between
   $n = 2000$ and $2500$.
