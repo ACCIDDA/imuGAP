@@ -97,7 +97,7 @@ array[] int compute_phi_lookup(array[] int cohort, array[] int location, int n_c
  * @param unrolled_dose_probs Cumulative vaccination probability given eventual uptake.
  * @param cdf_lookup Index array into unrolled_dose_probs for each weight entry.
  * @param weights Normalized sub-stratum mixture weights.
- * @param obs_map [2, n_obs] index bounds into flattened mixture weight array.
+ * @param obs_map [2, n_obs] (start, length) spans into flattened mixture weight array.
  * @return Vector of expected observation probabilities of length n_obs.
  */
 vector compute_p_obs(
@@ -114,9 +114,7 @@ vector compute_p_obs(
   if (n_obs > 0) {
     vector[n_weights] weighted = (1 - phi[phi_lookup]) .* unrolled_dose_probs[cdf_lookup] .* weights;
     for (i in 1:n_obs) {
-      int st = obs_map[1, i];
-      int en = obs_map[2, i];
-      p[i] = sum(segment(weighted, st, en - st + 1));
+      p[i] = sum(segment(weighted, obs_map[1, i], obs_map[2, i]));
     }
   }
   return p;

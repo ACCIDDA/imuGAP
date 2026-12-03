@@ -27,6 +27,7 @@ skip_if_stan_unchanged(c(
   "transformed_parameters/bspline.stan",
   "transformed_parameters/layer_offsets.stan",
   "model/common_phi.stan",
+  "generated_quantities/p_obs.stan",
   target
 ))
 
@@ -73,6 +74,7 @@ model {
 }
 generated quantities {
   #include %s
+  #include generated_quantities/p_obs.stan
 }
 ",
   target

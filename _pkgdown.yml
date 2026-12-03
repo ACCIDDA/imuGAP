@@ -23,6 +23,8 @@ navbar:
           href: articles/examining_fits.html
         - text: "Model Evaluation & PSIS-LOO Cross-Validation"
           href: articles/leave_some_out.html
+        - text: "Numerical Approximations"
+          href: articles/numerical_approximations.html
 
 authors:
   sidebar:

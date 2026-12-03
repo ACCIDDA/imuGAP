@@ -16,6 +16,7 @@ skip_if_stan_unchanged(c(
   "transformed_data/single_phi_lookup.stan",
   "transformed_parameters/bspline.stan",
   "model/common_phi.stan",
+  "generated_quantities/p_obs.stan",
   target
 ))
 
@@ -50,6 +51,7 @@ model {
 }
 generated quantities {
   #include %s
+  #include generated_quantities/p_obs.stan
 }
 ",
   target
