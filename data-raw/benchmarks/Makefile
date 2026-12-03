@@ -110,9 +110,9 @@ full: full-pop compile full-run
 
 # --- 4. Benchmark Visualizations & Diagnostic Figures -------------------------
 
-figures: figures/fig_error_strata.png
+figures: figures/fig_error_strata_logit.png
 
-figures/fig_error_strata.png: benchmark_visualize.R results_stress_test.rds
+figures/fig_error_strata_logit.png: benchmark_visualize.R results_stress_test.rds
 	@mkdir -p $(@D)
 	$(call R)
 

@@ -538,4 +538,96 @@ test_that("resolve_link_auto selects link and computes expected metrics", {
   expect_true(res_probit$metrics$mean_sigma <= 0.70)
   expect_true(res_probit$metrics$max_cell_sigma <= 0.70)
   expect_match(res_probit$reason, "wide partitions")
+
+  # Uninformative censored endpoints are dropped before resolve_link_auto(),
+  # so they must not trigger has_degenerate or force logit.
+  obs_with_uninf <- rbind(
+    obs_synth,
+    data.frame(
+      obs_id = c("uninf_left", "uninf_right"),
+      positive = c(100L, 0L),
+      sample_n = c(100L, 100L),
+      censored = c(0, 1)
+    )
+  )
+  pop_with_uninf <- rbind(
+    pop_synth,
+    data.frame(
+      obs_id = c("uninf_left", "uninf_right"),
+      loc_id = c("C1", "C2"),
+      cohort = c(1L, 1L),
+      age = c(5L, 5L),
+      dose = c(1L, 1L),
+      weight = c(1.0, 1.0)
+    )
+  )
+  obs_clean <- suppressWarnings(canonicalize_observations(obs_with_uninf))
+  pop_clean <- suppressWarnings(
+    canonicalize_populations(pop_with_uninf, obs_clean, loc_synth_can)
+  )
+  res_clean <- resolve_link_auto(obs_clean, pop_clean, loc_synth_can)
+  expect_equal(res_clean$link, "probit")
+  expect_false(res_clean$metrics$has_degenerate)
+  expect_equal(res_clean$metrics$boundary_rate, 0.0)
+})
+
+test_that("resolve_link_auto weights mixed observations by population weight", {
+  locs <- data.frame(
+    loc_id = c("State", "C1", "C2"),
+    parent_id = c(NA_character_, "State", "State")
+  )
+  # C1 (50/100) and C2 (80/100) plus a mixed observation (100/1000) split 0.9/0.1
+  obs <- data.frame(
+    obs_id = c("o1", "o2", "o_mix"),
+    positive = c(50L, 80L, 100L),
+    sample_n = c(100L, 100L, 1000L),
+    censored = c(NA_real_, NA_real_, NA_real_)
+  )
+  pops <- data.frame(
+    obs_id = c("o1", "o2", "o_mix", "o_mix"),
+    loc_id = c("C1", "C2", "C1", "C2"),
+    cohort = c(1L, 1L, 1L, 1L),
+    age = c(5L, 5L, 5L, 5L),
+    dose = c(1L, 1L, 1L, 1L),
+    weight = c(1.0, 1.0, 0.9, 0.1)
+  )
+  loc_can <- canonicalize_locations(locs)
+  obs_can <- canonicalize_observations(obs)
+  pop_can <- canonicalize_populations(pops, obs_can, loc_can)
+
+  res <- resolve_link_auto(obs_can, pop_can, loc_can)
+  p1 <- (50 + 0.9 * 100 + 0.5) / (100 + 0.9 * 1000 + 1.0)
+  p2 <- (80 + 0.1 * 100 + 0.5) / (100 + 0.1 * 1000 + 1.0)
+  expected_sd <- stats::sd(stats::qlogis(c(p1, p2)))
+  expect_equal(res$metrics$mean_sigma, expected_sd, tolerance = 1e-10)
+})
+
+test_that("resolve_link_auto derives partition size from full location tree", {
+  n_children <- 25L
+  locs <- data.frame(
+    loc_id = c("State", paste0("C", seq_len(n_children))),
+    parent_id = c(NA_character_, rep("State", n_children))
+  )
+  # Only 5 of 25 children are observed in cohort 1, with low spatial dispersion
+  obs <- data.frame(
+    obs_id = paste0("o", 1:5),
+    positive = c(50L, 52L, 48L, 51L, 49L),
+    sample_n = rep(100L, 5),
+    censored = rep(NA_real_, 5)
+  )
+  pops <- data.frame(
+    obs_id = paste0("o", 1:5),
+    loc_id = paste0("C", 1:5),
+    cohort = rep(1L, 5),
+    age = rep(5L, 5),
+    dose = rep(1L, 5),
+    weight = rep(1.0, 5)
+  )
+  loc_can <- canonicalize_locations(locs)
+  obs_can <- canonicalize_observations(obs)
+  pop_can <- canonicalize_populations(pops, obs_can, loc_can)
+
+  res <- resolve_link_auto(obs_can, pop_can, loc_can)
+  expect_equal(res$metrics$mean_k_per_parent, n_children)
+  expect_equal(res$link, "probit")
 })

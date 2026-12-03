@@ -461,6 +461,26 @@ canonicalize_observations <- function(observations, drop_extra = TRUE) {
     observations[, censored := NA_real_]
   }
 
+  # Drop uninformative censored endpoints: P(Y <= n) = 1 (left-censored with
+  # positive == sample_n) or P(Y >= 0) = 1 (right-censored with positive == 0).
+  is_left_full <- !is.na(observations$censored) &
+    observations$censored == 0 &
+    observations$positive == observations$sample_n
+  is_right_zero <- !is.na(observations$censored) &
+    observations$censored == 1 &
+    observations$positive == 0L
+  uninf_mask <- is_left_full | is_right_zero
+  if (any(uninf_mask)) {
+    warn_fmt_if(
+      TRUE,
+      MSG_OBS_UNINFORMATIVE_DROPPED,
+      n_dropped = sum(uninf_mask),
+      obs_ids = paste(observations[uninf_mask, obs_id], collapse = ", "),
+      rows = which(uninf_mask)
+    )
+    observations <- observations[!uninf_mask]
+  }
+
   # canonicalize ids: order by censoring, then original obs_id.
   # this results in uncensored, then left-censored, then right-censored
   # observations.
@@ -582,6 +602,19 @@ canonicalize_populations <- function(
 
   observations <- canonicalize_observations(observations)
   locations <- canonicalize_locations(locations)
+
+  orphan_mask <- !populations$obs_id %in% observations$obs_id
+  if (any(orphan_mask)) {
+    orphan_ids <- unique(populations$obs_id[orphan_mask])
+    warn_fmt_if(
+      TRUE,
+      MSG_POP_ORPHANED_DROPPED,
+      n_dropped = sum(orphan_mask),
+      obs_ids = paste(orphan_ids, collapse = ", "),
+      rows = which(orphan_mask)
+    )
+    populations <- populations[!orphan_mask]
+  }
 
   if (!missing(imugap_opts)) {
     stop_fmt_if(!inherits(imugap_opts, "imugap_options"), ERR_IMUGAP_OPTS_CLASS)

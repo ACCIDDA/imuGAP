@@ -197,8 +197,11 @@ resolve_layer_model <- function(imugap_opts, is_multilayer = TRUE) {
 #'   and `"pade"` for `"probit"`), `"zero"`, `"taylor2"`, `"taylor4"`, `"pade"`,
 #'   `"asymptotic"`, and `"conditioned"`.
 #' @param solver character string specifying the rootfinder solver method
-#'   (default: `"halley2"`). Options include `"halley2"`, `"direct"`, `"newton2"`,
-#'   `"builtin"`, and `"halley10"`.
+#'   (default: `"halley2"`). Options include `"halley2"`, `"newton2"`,
+#'   `"builtin"`, `"halley10"`, and `"direct"` (experimental/benchmark-only:
+#'   uses the raw `guesser` shift without iterative refinement, so piecewise
+#'   guessers such as `"pade"` or `"conditioned"` are not smoothed by a
+#'   rootfinder).
 #' @examples
 #' imugap_options()
 #' imugap_options(dose_schedule = c(1, 3))
@@ -328,17 +331,20 @@ resolve_link_auto <- function(observations, populations, locations) {
   tau_bound <- mean(p_emp < 0.05 | p_emp > 0.95, na.rm = TRUE)
   has_degen <- any(obs$positive == 0L | obs$positive == obs$sample_n)
 
-  # Extract cohort and location mapping
-  pop_map <- unique(pop[, list(obs_c_id, loc_id, cohort)])
+  # Extract weighted cohort and location mapping
+  pop_map <- pop[,
+    list(w = sum(weight)),
+    by = list(obs_c_id, loc_id, cohort)
+  ]
   obs_loc <- merge(
     obs[, list(obs_c_id, positive, sample_n)],
     pop_map,
     by = "obs_c_id"
   )
 
-  # Aggregate positive and sample size by location and cohort
+  # Aggregate weighted positive and sample size by location and cohort
   loc_cohort <- obs_loc[,
-    list(pos = sum(positive), n = sum(sample_n)),
+    list(pos = sum(positive * w), n = sum(sample_n * w)),
     by = list(loc_id, cohort)
   ]
   loc_cohort[, p_smooth := (pos + 0.5) / (n + 1.0)]
@@ -347,16 +353,14 @@ resolve_link_auto <- function(observations, populations, locations) {
   has_parent <- "parent_id" %in% names(loc) && any(!is.na(loc$parent_id))
   if (has_parent) {
     loc_parent_map <- unique(loc[, list(loc_id, parent_id)])
+    mean_k <- loc_parent_map[!is.na(parent_id), .N, by = parent_id][, mean(N)]
     loc_cohort <- merge(loc_cohort, loc_parent_map, by = "loc_id")
     loc_cohort_parent <- loc_cohort[!is.na(parent_id)]
 
     # Calculate sample standard deviation across child locations in logit space
     # for each cohort x parent location slice
     parent_cohort_stats <- loc_cohort_parent[,
-      list(
-        k = .N,
-        sd_eta = if (.N > 1L) stats::sd(eta) else NA_real_
-      ),
+      list(sd_eta = if (.N > 1L) stats::sd(eta) else NA_real_),
       by = list(parent_id, cohort)
     ]
     valid_stats <- parent_cohort_stats[!is.na(sd_eta)]
@@ -366,20 +370,17 @@ resolve_link_auto <- function(observations, populations, locations) {
       parent_summary <- valid_stats[,
         list(
           mean_sd = mean(sd_eta),
-          max_sd = max(sd_eta),
-          mean_k = mean(k)
+          max_sd = max(sd_eta)
         ),
         by = parent_id
       ]
       mean_sigma <- mean(valid_stats$sd_eta)
       max_sigma <- max(parent_summary$mean_sd)
       max_cell_sigma <- max(valid_stats$sd_eta)
-      mean_k <- mean(parent_summary$mean_k)
     } else {
       mean_sigma <- 0.0
       max_sigma <- 0.0
       max_cell_sigma <- 0.0
-      mean_k <- 1.0
     }
   } else {
     mean_sigma <- 0.0

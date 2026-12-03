@@ -534,6 +534,35 @@ MSG_POP_OPTS_OVERRIDE_MAX_DOSE <- paste0(
   "`imugap_opts` is overriding `max_dose` value ({max_dose})"
 )
 
+#' @title Uninformative Censored Observations Dropped Warning
+#' @description
+#' Signaled when `canonicalize_observations()` drops uninformative censored
+#' endpoints (left-censored with `positive == sample_n` or right-censored with
+#' `positive == 0`).
+#' @param {n_dropped} number of dropped observation rows.
+#' @param {obs_ids} comma-separated string of dropped `obs_id` values.
+#' @keywords internal
+#' @noRd
+MSG_OBS_UNINFORMATIVE_DROPPED <- paste0(
+  "dropping {n_dropped} uninformative censored observation(s) ",
+  "(left-censored with `positive == sample_n` or right-censored with ",
+  "`positive == 0`): {obs_ids}"
+)
+
+#' @title Orphaned Populations Dropped Warning
+#' @description
+#' Signaled when `canonicalize_populations()` drops population rows whose
+#' `obs_id` lacks a corresponding observation (e.g., after uninformative
+#' observations are dropped).
+#' @param {n_dropped} number of dropped population rows.
+#' @param {obs_ids} comma-separated string of orphaned `obs_id` values.
+#' @keywords internal
+#' @noRd
+MSG_POP_ORPHANED_DROPPED <- paste0(
+  "dropping {n_dropped} population row(s) lacking corresponding ",
+  "observations: {obs_ids}"
+)
+
 
 # ------------------------------------------------------------------------------
 # 6. Target Construction & Canonicalization Templates
