@@ -3,8 +3,9 @@
  * @brief Split censored observation streams into exact / approximate groups.
  *
  * Group 1 (n <= binomial_lcdf_exact_max()) uses the exact, vectorized
- * `binomial_lcdf`; group 2 (larger n) uses `binomial_lcdf_camp_paulson()`.
- * Observations with y >= n (P = 1, no information) are in neither group.
+ * `binomial_lcdf`; group 2 (larger n) uses `binomial_lcdf_camp_paulson_precomp()`;
+ * groups 3 and 4 handle endpoints y == 0 and y == n - 1. Uninformative
+ * observations (y >= n) are rejected in `binomial_lcdf_group()`.
  * Unmixed streams get split copies of their data and lookups; mixed streams get
  * index arrays into their original arrays. Splitting happens once here so the
  * model block can make one vectorized call per group.

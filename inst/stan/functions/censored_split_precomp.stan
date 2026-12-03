@@ -2,10 +2,11 @@
  * @file censored_split_precomp.stan
  * @brief Pre-iteration (transformed data) censored-likelihood splitting & precomputation.
  *
- * Groups censored observations once in `transformed data` into uninformative
- * (`y >= n`), exact (`n <= binomial_lcdf_exact_max()`), Camp-Paulson
+ * Groups censored observations once in `transformed data` into exact
+ * (`n <= binomial_lcdf_exact_max()`), Camp-Paulson
  * (`n > binomial_lcdf_exact_max()`), and exact endpoint (`y == 0`, `y == n - 1`)
- * streams, and precomputes data-only Camp-Paulson coefficients.
+ * streams, and precomputes data-only Camp-Paulson coefficients. Uninformative
+ * observations (`y >= n`) are rejected in `binomial_lcdf_group()`.
  */
 
 /**
@@ -29,14 +30,16 @@ int binomial_lcdf_exact_max() {
  *
  * @param y Observed count (for right-censored streams: failures, n - positive).
  * @param n Sample size.
- * @return 0 if `y >= n` (P(Y <= y) = 1, no information), 1 if evaluated
- *   exactly via `binomial_lcdf`, 2 if evaluated with Camp-Paulson, 3 if
- *   `y == 0` (exact `n * log1m(p)`), 4 if `y == n - 1` (exact
- *   `log1m_exp(n * log(p))`).
+ * @return 1 if evaluated exactly via `binomial_lcdf`, 2 if evaluated with
+ *   Camp-Paulson, 3 if `y == 0` (exact `n * log1m(p)`), 4 if `y == n - 1`
+ *   (exact `log1m_exp(n * log(p))`). Rejects `y >= n` (uninformative).
  */
 int binomial_lcdf_group(int y, int n) {
   if (y >= n) {
-    return 0;
+    reject(
+      "Uninformative censored observation (y >= n: y = ", y, ", n = ", n,
+      ") must be dropped before Stan"
+    );
   }
   if (y == 0) {
     return 3;
@@ -65,10 +68,7 @@ array[] int binomial_lcdf_groups(array[] int y, array[] int n) {
 array[] int binomial_lcdf_group_sizes(array[] int groups) {
   array[4] int counts = {0, 0, 0, 0};
   for (i in 1:size(groups)) {
-    int g = groups[i];
-    if (g >= 1 && g <= 4) {
-      counts[g] += 1;
-    }
+    counts[groups[i]] += 1;
   }
   return counts;
 }

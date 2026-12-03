@@ -128,8 +128,12 @@ in `inst/stan/functions/solvers/`, configured via `imugap_options(solver = ...)`
   `builtin_rootfinding.stan`): wraps Stan's `algebra_solver()`, which computes
   implicit-function gradients directly instead of unrolling iterations, at
   higher per-call overhead.
-- **Direct (unconstrained)** (`"direct"`, implemented in `direct.stan`): skips
-  rootfinding ($\mu_c = 0$), trading exact aggregation consistency for speed.
+- **Direct (experimental/benchmark-only)** (`"direct"`, implemented in
+  `direct.stan` / `dispatch.stan`): uses the raw `guesser` shift directly
+  without iterative root-finding (`0` steps). Intended only for benchmarking
+  guesser accuracy; piecewise-defined guessers (such as `"pade"` and
+  `"conditioned"`) expose non-smooth regime switches directly to HMC under
+  `"direct"`.
 
 ---
 

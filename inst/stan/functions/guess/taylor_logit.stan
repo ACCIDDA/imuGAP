@@ -43,16 +43,14 @@ vector guess_shift_taylor4_logit(
   real m2 = dot_product(w, delta2);
   real m3 = dot_product(w, delta .* delta2);
   real m4 = dot_product(w, square(delta2));
-  real m2_sq = square(m2);
 
   vector[C] v = 2.0 * p0 - 1.0;
-  vector[C] p0_sq = square(p0);
+  vector[C] q = p0 - square(p0);
 
   vector[C] mu2 = 0.5 * m2 * v;
-  vector[C] mu3 = -((1.0 - 6.0 * p0 + 6.0 * p0_sq) / 6.0) * m3;
-  vector[C] term4_m4 = (1.0 - 12.0 * p0 + 12.0 * p0_sq) * m4;
-  vector[C] term4_m2 = 3.0 * (1.0 - 8.0 * p0 + 8.0 * p0_sq) * m2_sq;
-  vector[C] mu4 = (v / 24.0) .* (term4_m4 - term4_m2);
+  // Factored -(1 - 6q)/6, (1 - 12q)/24, and -3(1 - 8q)/24 in q = p0*(1 - p0)
+  vector[C] mu3 = m3 * (q - 1.0 / 6.0);
+  vector[C] mu4 = v .* (m4 * (1.0 / 24.0 - 0.5 * q) + square(m2) * (q - 0.125));
 
   return mu2 + mu3 + mu4;
 }

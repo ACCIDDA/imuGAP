@@ -30,9 +30,6 @@ real binomial_lcdf_camp_paulson(array[] int y, array[] int n, vector p) {
  */
 real binomial_lcdf_stable(int y, int n, real p) {
   int group = binomial_lcdf_group(y, n);
-  if (group == 0) {
-    return 0.0;
-  }
   if (group == 1) {
     return binomial_lcdf(y | n, p);
   }
