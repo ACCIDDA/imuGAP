@@ -135,7 +135,7 @@ model {
 ) |>
   compile_stan_harness()
 
-model_mixed_partial <- sprintf(
+model_mixed_partial <- compile_stan_harness(
   "
 functions {
   #include functions/observation_likelihood_reduce.stan
@@ -162,10 +162,8 @@ generated quantities {
     idx, 1, N, y, n, obs_map, weighted, complement
   );
 }
-",
-  target
-) |>
-  compile_stan_harness()
+"
+)
 
 r_camp_paulson <- function(y, n, p) {
   a <- 1 / (9 * (n - y))
@@ -191,7 +189,7 @@ test_that("observations are grouped by the sample-size cutoff and endpoints", {
 })
 
 test_that("binomial_lcdf_group rejects uninformative y >= n observations", {
-  dat <- list(N = 1L, y = 40L, n = 40L, p = 0.8)
+  dat <- list(N = 2L, y = c(10L, 40L), n = c(20L, 40L), p = c(0.5, 0.8))
   expect_error(
     run_stan_harness(model_censored, data = dat, "group"),
     "Uninformative censored observation"
