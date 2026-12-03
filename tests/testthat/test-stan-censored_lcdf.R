@@ -188,7 +188,7 @@ test_that("observations are grouped by the sample-size cutoff and endpoints", {
 })
 
 test_that("binomial_lcdf_group rejects uninformative y >= n observations", {
-  dat <- list(N = 1L, y = 40L, n = 40L, p = 0.8)
+  dat <- list(N = 2L, y = c(10L, 40L), n = c(20L, 40L), p = c(0.5, 0.8))
   expect_error(
     run_stan_harness(model_censored, data = dat, "group"),
     "Uninformative censored observation"
