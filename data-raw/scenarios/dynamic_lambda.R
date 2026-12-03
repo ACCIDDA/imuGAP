@@ -135,30 +135,38 @@ run_scenario <- function(name, spec) {
 
 results <- Map(run_scenario, names(scenarios), scenarios)
 
-# Sanity check against the tracked package data. State-level streams (ChildVaxView,
-# SchoolVaxView, TeenVaxView) depend only on phi_state and lambda and must match
-# exactly. School and county streams currently differ from data/*.rda even on
-# unmodified main (the latent school/county probabilities don't reproduce the
-# tracked fixture), so those only produce a warning.
-load(file.path("data", "observations_sim.rda"))
-chk <- merge(
-  results$static$observations_sim[, .(obs_id, stream, positive)],
-  observations_sim[, .(obs_id, positive_pkg = positive)],
-  by = "obs_id"
+# Sanity check: with lambda_mult = 1 the static scenario must reproduce the
+# tracked package data exactly (every column of every object), so scenarios
+# differ from the shipped data only by the intended perturbation. If this
+# fails, data-raw/dataset_helpers.R has changed the simulated process and
+# data-raw/DATASET.R needs re-running.
+tracked <- c(
+  "observations_sim",
+  "populations_sim",
+  "locations_sim",
+  "latent_params_sim"
 )
-state_streams <- c("cvv", "skv", "tvv")
-stopifnot(
-  "static scenario does not reproduce state-level package observations" = chk[
-    stream %in% state_streams,
-    all(positive == positive_pkg)
-  ]
-)
-n_mismatch <- chk[!stream %in% state_streams, sum(positive != positive_pkg)]
-if (n_mismatch > 0L) {
-  warning(sprintf(
-    "%d school/county observations differ from data/observations_sim.rda (known fixture drift)",
-    n_mismatch
-  ))
+for (nm in tracked) {
+  shipped <- local({
+    load(file.path("data", paste0(nm, ".rda")))
+    get(nm)
+  })
+  simulated <- results$static[[nm]]
+  if (identical(nm, "observations_sim")) {
+    simulated <- data.table::copy(simulated)[, stream := NULL]
+  }
+  # compare column by column: data.table's internal self-reference differs
+  # after adding/removing a column even when every value is identical
+  same <- identical(names(simulated), names(shipped)) &&
+    all(mapply(identical, as.list(simulated), as.list(shipped)))
+  if (!same) {
+    stop(
+      "static scenario does not reproduce data/",
+      nm,
+      ".rda; ",
+      "re-run data-raw/DATASET.R if the simulation helpers changed"
+    )
+  }
 }
 
 # ---- Quick look -----------------------------------------------------------------
