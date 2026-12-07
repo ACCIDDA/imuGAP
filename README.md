@@ -18,7 +18,7 @@ Or install the development version from GitHub:
 remotes::install_github("ACCIDDA/imuGAP")
 ```
 
-Requires R >= 4.1.0 and a C++ toolchain (for Stan model compilation).
+The development version requires R >= 4.1.0 and a C++ toolchain (for Stan model compilation).
 
 ## Model
 

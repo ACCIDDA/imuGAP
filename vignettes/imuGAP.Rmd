@@ -159,10 +159,10 @@ head(populations_sim)
 Input datasets are automatically validated and canonicalized during sampling via
 `canonicalize_locations()`, `canonicalize_observations()`, and `canonicalize_populations()`.
 
-For an in-depth walkthrough of flexible surveillance stream structures—including right-censored
-observations (such as when surveillance reports only complete coverage for a bundle of vaccines,
-not specifically the target vaccine) and composite observations that mix multiple age groups or
-populations—see **[Included Example Datasets and Data Validation](example_data.html)**.
+For an in-depth walkthrough of flexible surveillance stream structures (including both
+left- and right-censored observations, such as administrative over-reporting or bundle-only
+coverage records, and composite observations that mix multiple age groups or populations),
+see **[Included Example Datasets and Data Validation](example_data.html)**.
 
 ---
 
@@ -224,10 +224,11 @@ Pass the model fit and target grid to `predict()` to generate posterior draws of
 predict_res <- predict(object = fit_sim, target = target_grid, posterior_size = 100)
 ```
 
-You can load the pre-computed prediction fixture `predict_sim`:
+You can generate predictions for `target_sim` using `predict()`:
 
 ```{r load-predictions}
-data("predict_sim", package = "imuGAP")
+data("target_sim", package = "imuGAP")
+predict_sim <- predict(fit_sim, target = target_sim, posterior_size = 100)
 predict_sim
 ```
 

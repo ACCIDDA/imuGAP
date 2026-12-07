@@ -77,6 +77,19 @@ NULL
 #' @keywords datasets
 NULL
 
+#' @title Example Simulated Observations (Noiseless)
+#'
+#' @description
+#' A noiseless counterpart to `observations_sim` where every observation count
+#' (`positive`) is set to its rounded expected value (`round(sample_n * p)`)
+#' under the same latent parameters, population structure, and censoring scheme.
+#'
+#' @format A `[data.table()]` with the same schema and dimensions as `observations_sim`.
+#' @name observations_sim_noiseless
+#' @docType data
+#' @keywords datasets
+NULL
+
 #' @title Example Stan Fit
 #'
 #' @description
@@ -109,13 +122,26 @@ NULL
 #' @keywords datasets
 NULL
 
+#' @title Example Stan Fit (Noiseless Observations)
+#'
+#' @description
+#' A reference `imugap_fit` object produced by running [sampling()] on
+#' `locations_sim`, `populations_sim`, and `observations_sim_noiseless` with
+#' the same sampler settings as `fit_sim`.
+#'
+#' @format An object of class `imugap_fit` as returned by [sampling()].
+#' @name fit_sim_noiseless
+#' @docType data
+#' @keywords datasets
+NULL
+
 #' @title Example Latent Parameter Values
 #'
 #' @description
 #' A list containing the true/latent parameter values used to simulate the
 #' example datasets (`locations_sim`, `populations_sim`, `observations_sim`).
 #'
-#' @format A list with 9 components:
+#' @format A list with 11 components:
 #'  - `beta_bs`, a numeric vector of length 5 containing the true state-level
 #'    B-spline coefficients for baseline non-uptake propensity (`phi_state`).
 #'  - `phi_state`, a numeric vector of length 30 representing the state-specific
@@ -126,8 +152,11 @@ NULL
 #'  - `sigma_cnty`, a number, the standard deviation of county-level random effects.
 #'  - `off_sch`, a numeric vector of length 24 containing school-level random offsets.
 #'  - `off_cnty`, a numeric vector of length 3 containing county-level random offsets.
-#'  - `censor_reduction`, a number representing the censoring offset
-#'    multiplier applied to censored observations (0.95).
+#'  - `censor_reduction`, a number representing the right-censoring multiplier
+#'    applied to county 6th-grade observations (0.95).
+#'  - `over_report`, a number representing the left-censoring over-reporting
+#'    fraction applied to selected school observations (0.3).
+#'  - `uptake`, a matrix of cumulative dose uptake proportions by age and dose.
 #'  - `coverage`, a numeric vector of the true/background coverage for each row
 #'    of `target_sim`, computed from the latent parameters above.
 #' @name latent_params_sim
@@ -158,20 +187,6 @@ NULL
 #' @keywords datasets
 NULL
 
-#' @title Example Coverage Predictions
-#'
-#' @description
-#' A dataset containing predicted vaccine coverage probabilities generated
-#' by calling [predict()] on `fit_sim` with `target_sim` as the target.
-#'
-#' @format An object of class `imugap_predict` wrapping:
-#'  - `draws`, a 3D array of predicted draws with dimensions `[iteration, chain, variable]`
-#'  - `target`, a `[data.table()]` containing target population parameters matching the variables
-#' @name predict_sim
-#' @docType data
-#' @keywords datasets
-NULL
-
 #' @title Example Stan Fit (2 Layers)
 #' @description A reference `imugap_fit` object from fitting a 2-layer model (State -> County).
 #' @name fit_sim_2layer
@@ -179,37 +194,9 @@ NULL
 #' @keywords datasets
 NULL
 
-#' @title Example Prediction Target Populations (2 Layers)
-#' @description Prediction target grid for 2-layer model.
-#' @name target_sim_2layer
-#' @docType data
-#' @keywords datasets
-NULL
-
-#' @title Example Coverage Predictions (2 Layers)
-#' @description Predicted coverage probabilities for 2-layer model.
-#' @name predict_sim_2layer
-#' @docType data
-#' @keywords datasets
-NULL
-
 #' @title Example Stan Fit (1 Layer)
 #' @description A reference `imugap_fit` object from fitting a 1-layer model (State only).
 #' @name fit_sim_1layer
-#' @docType data
-#' @keywords datasets
-NULL
-
-#' @title Example Prediction Target Populations (1 Layer)
-#' @description Prediction target grid for 1-layer model.
-#' @name target_sim_1layer
-#' @docType data
-#' @keywords datasets
-NULL
-
-#' @title Example Coverage Predictions (1 Layer)
-#' @description Predicted coverage probabilities for 1-layer model.
-#' @name predict_sim_1layer
 #' @docType data
 #' @keywords datasets
 NULL

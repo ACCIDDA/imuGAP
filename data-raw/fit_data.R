@@ -1,8 +1,9 @@
 # Part B of the package-data pipeline: build the fit-derived artifacts.
 #
-# Produces fit_sim, target_sim, and predict_sim from the tracked *_sim inputs,
-# as well as 1-layer and 2-layer variants (fit_sim_1layer, predict_sim_1layer,
-# fit_sim_2layer, predict_sim_2layer) for layer demonstration and vignettes.
+# Produces fit_sim and target_sim from the tracked *_sim inputs,
+# as well as fit_sim_noiseless (3-layer fit to noiseless observations) and
+# 1-layer and 2-layer fit variants (fit_sim_1layer, fit_sim_2layer) for layer
+# demonstration and vignettes.
 
 pkgload::load_all(quiet = TRUE)
 library(data.table)
@@ -176,13 +177,6 @@ usethis::use_data(target_sim, overwrite = TRUE, compress = "xz")
 
 stopifnot(length(latent_params_sim$coverage) == nrow(target_sim))
 
-pred_res <- measure_time(
-  predict(object = fit_sim, target = target_sim, posterior_size = 100)
-)
-predict_sim <- pred_res$val
-print_time("Predicting", pred_res$time)
-usethis::use_data(predict_sim, overwrite = TRUE, compress = "xz")
-
 # --- 2-Layer Fit (State -> County) ----------------------------------------
 cat("\n=== 2-Layer Fit (State -> County) ===\n")
 locations_sim_2layer <- locations_sim[is.na(parent_id) | parent_id == "State"]
@@ -210,29 +204,6 @@ fit_sim_2layer$raw_fit <- trim_stanfit(fit_sim_2layer$raw_fit, 125L)
 stopifnot(inherits(fit_sim_2layer$raw_fit, "stanfit"))
 usethis::use_data(fit_sim_2layer, overwrite = TRUE, compress = "xz")
 
-target_sim_2layer <- canonicalize_target(
-  create_target(
-    location = unique(locations_sim_2layer$loc_id),
-    age = 1:18,
-    cohort = max(populations_sim_2layer$cohort) - 18,
-    dose = c(1, 2),
-    mode = "snapshot"
-  ),
-  fit_sim_2layer
-)
-usethis::use_data(target_sim_2layer, overwrite = TRUE, compress = "xz")
-
-pred_res_2layer <- measure_time(
-  predict(
-    object = fit_sim_2layer,
-    target = target_sim_2layer,
-    posterior_size = 100
-  )
-)
-predict_sim_2layer <- pred_res_2layer$val
-print_time("Predicting", pred_res_2layer$time)
-usethis::use_data(predict_sim_2layer, overwrite = TRUE, compress = "xz")
-
 # --- 1-Layer Fit (State Only) ---------------------------------------------
 cat("\n=== 1-Layer Fit (State Only) ===\n")
 locations_sim_1layer <- locations_sim[is.na(parent_id)]
@@ -259,28 +230,27 @@ fit_sim_1layer$raw_fit <- trim_stanfit(fit_sim_1layer$raw_fit, 125L)
 stopifnot(inherits(fit_sim_1layer$raw_fit, "stanfit"))
 usethis::use_data(fit_sim_1layer, overwrite = TRUE, compress = "xz")
 
-target_sim_1layer <- canonicalize_target(
-  create_target(
-    location = "State",
-    age = 1:18,
-    cohort = max(populations_sim_1layer$cohort) - 18,
-    dose = c(1, 2),
-    mode = "snapshot"
-  ),
-  fit_sim_1layer
-)
-usethis::use_data(target_sim_1layer, overwrite = TRUE, compress = "xz")
+# --- Noiseless 3-Layer Fit (State -> County -> School) ----------------------
+cat("\n=== Noiseless 3-Layer Fit (State -> County -> School) ===\n")
+fit_res_noiseless <- measure_time(sampling(
+  observations_sim_noiseless,
+  populations_sim,
+  locations_sim,
+  stan_opts = st_opts
+))
+fit_sim_noiseless <- fit_res_noiseless$val
+print_time("Fitting", fit_res_noiseless$time)
+print_stan_summary(fit_sim_noiseless$raw_fit)
+fit_sim_noiseless$raw_fit <- trim_stanfit(fit_sim_noiseless$raw_fit, 125L)
 
-pred_res_1layer <- measure_time(
-  predict(
-    object = fit_sim_1layer,
-    target = target_sim_1layer,
-    posterior_size = 100
-  )
+stopifnot(
+  inherits(fit_sim_noiseless$raw_fit, "stanfit"),
+  all(c("beta_bs", "lambda_raw") %in% fit_sim_noiseless$raw_fit@model_pars),
+  all(is.finite(
+    rstan::extract(fit_sim_noiseless$raw_fit, pars = "beta_bs")$beta_bs
+  ))
 )
-predict_sim_1layer <- pred_res_1layer$val
-print_time("Predicting", pred_res_1layer$time)
-usethis::use_data(predict_sim_1layer, overwrite = TRUE, compress = "xz")
+usethis::use_data(fit_sim_noiseless, overwrite = TRUE, compress = "xz")
 
 cat("\nArtifact file sizes in data/:\n")
 for (f in list.files("data", pattern = "\\.rda$", full.names = TRUE)) {

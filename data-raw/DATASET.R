@@ -45,17 +45,29 @@ latent <- generate_latent_current(setup)
 sim_data <- simulate_observations_from_latent(
   setup,
   latent,
-  uncensored = FALSE
+  uncensored = FALSE,
+  noiseless = FALSE
+)
+sim_data_noiseless <- simulate_observations_from_latent(
+  setup,
+  latent,
+  uncensored = FALSE,
+  noiseless = TRUE
 )
 
-
 observations_sim <- sim_data$observations_sim
+observations_sim_noiseless <- sim_data_noiseless$observations_sim
 populations_sim <- sim_data$populations_sim
 locations_sim <- sim_data$locations_sim
 latent_params_sim <- sim_data$latent_params_sim
 
 # Create imugap input package data objects
 usethis::use_data(observations_sim, overwrite = TRUE, compress = "xz")
+usethis::use_data(
+  observations_sim_noiseless,
+  overwrite = TRUE,
+  compress = "xz"
+)
 usethis::use_data(populations_sim, overwrite = TRUE, compress = "xz")
 usethis::use_data(locations_sim, overwrite = TRUE, compress = "xz")
 usethis::use_data(latent_params_sim, overwrite = TRUE, compress = "xz")

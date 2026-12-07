@@ -6,7 +6,7 @@ Thank you for your interest in contributing to imuGAP! This document explains ho
 
 ## Code of Conduct
 
-All contributors are expected to be respectful and professional in all interactions — issues, pull requests, code reviews, and discussions. Constructive feedback is welcome; personal attacks and dismissive language are not.
+All contributors are expected to be respectful and professional in all interactions: issues, pull requests, code reviews, and discussions. Constructive feedback is welcome; personal attacks and dismissive language are not.
 
 ---
 
@@ -210,7 +210,7 @@ When adding or refactoring Stan include files, create unit tests following these
 * **Smart Change-Detection Caching**:
   * Guard every Stan test block with `skip_if_not_installed("rstan")` and `skip_if_stan_unchanged(target)`.
   * In **local development**, `skip_if_stan_unchanged()` caches MD5 hashes in `tempdir()` to skip model recompilation (~20–25s per model) when the tested Stan files have not changed.
-  * During **full checks** (`R CMD check`, `_R_CHECK_PACKAGE_NAME_`, or `CI`), caching is completely bypassed — tests run unconditionally and do not read or write the local cache.
+  * During **full checks** (`R CMD check`, `_R_CHECK_PACKAGE_NAME_`, or `CI`), caching is completely bypassed; tests run unconditionally and do not read or write the local cache.
 
 ### 2. Stan Include Coverage Mapping
 
