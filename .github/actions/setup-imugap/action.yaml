@@ -130,7 +130,7 @@ runs:
         restore-keys: |
           ${{ runner.os }}-r${{ inputs.r-version }}-stan-
 
-    # fit_sim/target_sim/predict_sim are gitignored and
+    # fit_sim*/target_sim are gitignored and
     # regenerated on build (#64). R CMD check, the vignette, the examples, and
     # the tests need them present, so build them here. fit_data.R's load_all()
     # compiles the package, so the roxygenise() step below and the downstream
