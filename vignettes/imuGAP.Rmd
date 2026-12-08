@@ -98,13 +98,17 @@ if (!pkgs_available) {
 
 # Introduction
 
-`imuGAP` (Immunity: Geographic & Age-based Projection) estimates an underlying process model for vaccination on an arbitrary hierarchical population structure, which can then be used to predict vaccination coverage. Internally, `imuGAP` performs Bayesian inference via the Stan probabilistic programming language.
+`imuGAP` (Immunity: Geographic & Age-based Projection) solves the problem of getting vaccine-derived immunity estimates for populations where we do not have direct estimates, such as when a particular location reports intermittently or we only have stale observations for a cohort from many years ago.
 
-The package enables researchers and public health analysts to synthesize across multiple heterogeneous surveillance streams (such as national surveys, state school entry records, and local coverage censuses) to:
+`imuGAP` works with your [population structure](user_specified_layers.html) and your mixture of data streams (e.g. national surveys, local school entry records, and/or one-off coverage censuses) to create a vaccination uptake model. In essence, `imuGAP` performs a custom regression, which you can then use like any other regression model, for example to:
 
 1. **Estimate current vaccination coverage** across arbitrary sub-populations and geographic levels.
 2. **Project cohort trajectories** (e.g. coverage at each age from birth through adolescence for a given birth cohort).
 3. **Impute missing data gaps** across unobserved years, age groups, or sub-regions by leveraging inferred relationships via the process model.
+
+This vignette walks through a complete `imuGAP` analysis from start to finish: preparing
+the hierarchical inputs, configuring and fitting the Bayesian process model, generating
+predictions on a target grid, and summarizing and plotting the resulting coverage estimates.
 
 ### Core Model Intuition
 
@@ -137,10 +141,16 @@ if (file.exists(diag_file)) {
 `imuGAP` requires three core input tables:
 
 1. `locations`: The nested population hierarchy (e.g. State $\rightarrow$ County $\rightarrow$ School).
-   This may optionally include population sizes, which may be necessary to ensure accurate results
-   when entities within the same layer differ substantially in size.
-2. `observations`: Empirical survey counts (`positive` and `sample_n`) and censoring indicators.
-3. `populations`: Metadata and fractional weights mapping observations to discrete location/age/cohort/dose slices.
+   Where possible, include a population size for the leaf locations (i.e. locations with no
+   sub-locations). For the Schools in this example, population could be total enrollment (or
+   average enrollment over the estimation period). When population sizes are not provided, `imuGAP`
+   assumes all leaf locations have the same relative size, which is fine and convenient when leaves
+   are comparable in size, but leads to estimation error when that assumption does not hold.
+2. `observations`: Empirical survey counts (`positive` and `sample_n`) and censoring indicators
+   (for left-censored, right-censored, and uncensored observations).
+3. `populations`: Observation metadata indicating the weighted mixture of contributions by
+   location, cohort/age, and dose. Single-population observations default to `weight = 1`, while
+   observations that mix populations can be weighted to reflect their relative size in the sample.
 
 ```{r load-data}
 library(imuGAP)
@@ -159,10 +169,9 @@ head(populations_sim)
 Input datasets are automatically validated and canonicalized during sampling via
 `canonicalize_locations()`, `canonicalize_observations()`, and `canonicalize_populations()`.
 
-For an in-depth walkthrough of flexible surveillance stream structures (including both
-left- and right-censored observations, such as administrative over-reporting or bundle-only
-coverage records, and composite observations that mix multiple age groups or populations),
-see **[Included Example Datasets and Data Validation](example_data.html)**.
+For an in-depth walkthrough of data stream flexibility (e.g. censored observations or
+composite observations that mix multiple age groups or populations),
+see **[our example datasets](example_data.html)**.
 
 ---
 
@@ -308,23 +317,52 @@ summary_predict |>
 
 ---
 
-### Extracting Long-Format Draws for Custom Analysis
+## 6. Putting It All Together
 
-Use `as.data.frame()` to extract individual MCMC draws in a tidy, long format:
+The following block shows the complete start-to-finish analysis workflow in one place:
 
-```{r long-draws}
-draws_df <- as.data.frame(predict_sim)
-head(draws_df)
+```{r full-workflow, eval = FALSE}
+library(imuGAP)
+
+# 1. Load inputs - replace loading the example data with your inputs
+data("locations_sim", package = "imuGAP")
+data("observations_sim", package = "imuGAP")
+data("populations_sim", package = "imuGAP")
+
+# 2. Configure options and fit the model
+model_opts <- imugap_options(df = 5L, dose_schedule = c(1, 4))
+stan_opts <- stan_options(chains = 4L, iter = 1000L, threading = TRUE)
+fit <- sampling(
+  observations = observations_sim,
+  populations = populations_sim,
+  locations = locations_sim,
+  imugap_opts = model_opts,
+  stan_opts = stan_opts
+)
+
+# 3. Define a target grid, predict, and summarize coverage
+target <- create_target(
+  location = unique(locations_sim$loc_id),
+  age = 1:18,
+  cohort = max(populations_sim$cohort) - 18,
+  dose = c(1, 2),
+  mode = "snapshot"
+)
+preds <- predict(fit, target = target, posterior_size = 100)
+summary(preds)
 ```
 
 ---
 
-# Summary and Guide to Other Vignettes
+# Further Reading
 
-To explore advanced features and deeper technical details, see the following companion vignettes:
+To explore advanced features and deeper technical details, see the companion vignettes:
 
 - **[Included Example Datasets and Data Validation](example_data.html)**:
-  Detailed documentation of the bundled simulation fixtures, surveillance stream types (ChildVaxView, SchoolVaxView, TeenVaxView), canonicalization rules, and validation error diagnostics.
+  Detailed documentation of the bundled simulation fixtures, surveillance stream types
+  (ChildVaxView, SchoolVaxView, TeenVaxView, county 6th-grade surveys, and school records,
+  including left- and right-censored streams and noiseless fixtures), canonicalization rules,
+  and validation error diagnostics.
 
 - **[Flexible Location Layers in imuGAP](user_specified_layers.html)**:
   Demonstrates how `imuGAP` estimates the process model across 1-layer, 2-layer, and multi-layer
@@ -335,3 +373,11 @@ To explore advanced features and deeper technical details, see the following com
   Comprehensive guide to MCMC convergence assessment, parameter extraction with `extract_imugap()`,
   and parameter recovery trace plots for $\beta_{\text{bs}}$, $\sigma_{\text{layer}}$,
   $\delta_{\text{loc}}$, and $\lambda$.
+
+- **[Model Evaluation & PSIS-LOO Cross-Validation](leave_some_out.html)**:
+  Shows how to compute pointwise log-likelihoods and compare models using `loo::loo()` and
+  Pareto-smoothed importance sampling diagnostics.
+
+- **[Numerical Approximations in imuGAP](numerical_approximations.html)**:
+  Documents the numerical methods used inside Stan, including Camp-Paulson approximations for
+  large-sample censored binomial CDFs and Taylor guards for coinciding dose hazard rates.
