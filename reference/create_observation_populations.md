@@ -43,9 +43,9 @@ Supported modes and required information:
 ## "snapshot" mode
 
 As with `[create_target()]`, a snapshot view is looking at a particular
-place, time, and dose target, but with varying birth cohorts. That means
-the sum of birth cohort and age is constant: if birth cohort 1 is age
-10, then cohort 2 is 9, and so on.
+location, time, and dose target, but with varying birth cohorts. That
+means the sum of birth cohort and age is constant: if birth cohort 1 is
+age 10, then cohort 2 is 9, and so on.
 
 Snapshots requires `obs_id`, `loc_id`, `dose`, `age_min`, and `cohort`
 the reference cohort corresponding to the oldest age. `age_max` may be

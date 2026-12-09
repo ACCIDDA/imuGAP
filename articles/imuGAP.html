@@ -89,14 +89,16 @@
 <h2 id="introduction">Introduction<a class="anchor" aria-label="anchor" href="#introduction"></a>
 </h2>
 <p><code>imuGAP</code> (Immunity: Geographic &amp; Age-based Projection)
-estimates an underlying process model for vaccination on an arbitrary
-hierarchical population structure, which can then be used to predict
-vaccination coverage. Internally, <code>imuGAP</code> performs Bayesian
-inference via the Stan probabilistic programming language.</p>
-<p>The package enables researchers and public health analysts to
-synthesize across multiple heterogeneous surveillance streams (such as
-national surveys, state school entry records, and local coverage
-censuses) to:</p>
+solves the problem of getting vaccine-derived immunity estimates for
+populations where we do not have direct estimates, such as when a
+particular location reports intermittently or we only have stale
+observations for a cohort from many years ago.</p>
+<p><code>imuGAP</code> works with your <a href="user_specified_layers.html">population structure</a> and your
+mixture of data streams (e.g. national surveys, local school entry
+records, and/or one-off coverage censuses) to create a vaccination
+uptake model. In essence, <code>imuGAP</code> performs a custom
+regression, which you can then use like any other regression model, for
+example to:</p>
 <ol style="list-style-type: decimal">
 <li>
 <strong>Estimate current vaccination coverage</strong> across
@@ -109,6 +111,10 @@ age from birth through adolescence for a given birth cohort).</li>
 age groups, or sub-regions by leveraging inferred relationships via the
 process model.</li>
 </ol>
+<p>This vignette walks through a complete <code>imuGAP</code> analysis
+from start to finish: preparing the hierarchical inputs, configuring and
+fitting the Bayesian process model, generating predictions on a target
+grid, and summarizing and plotting the resulting coverage estimates.</p>
 <div class="section level4">
 <h4 id="core-model-intuition">Core Model Intuition<a class="anchor" aria-label="anchor" href="#core-model-intuition"></a>
 </h4>
@@ -160,16 +166,25 @@ workflow:</p>
 <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mo>→</mo><annotation encoding="application/x-tex">\rightarrow</annotation></semantics></math>
 County
 <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mo>→</mo><annotation encoding="application/x-tex">\rightarrow</annotation></semantics></math>
-School). This may optionally include population sizes, which may be
-necessary to ensure accurate results when entities within the same layer
-differ substantially in size.</li>
+School). Where possible, include a population size for the leaf
+locations (i.e. locations with no sub-locations). For the Schools in
+this example, population could be total enrollment (or average
+enrollment over the estimation period). When population sizes are not
+provided, <code>imuGAP</code> assumes all leaf locations have the same
+relative size, which is fine and convenient when leaves are comparable
+in size, but leads to estimation error when that assumption does not
+hold.</li>
 <li>
 <code>observations</code>: Empirical survey counts
 (<code>positive</code> and <code>sample_n</code>) and censoring
-indicators.</li>
+indicators (for left-censored, right-censored, and uncensored
+observations).</li>
 <li>
-<code>populations</code>: Metadata and fractional weights mapping
-observations to discrete location/age/cohort/dose slices.</li>
+<code>populations</code>: Observation metadata indicating the
+weighted mixture of contributions by location, cohort/age, and dose.
+Single-population observations default to <code>weight = 1</code>, while
+observations that mix populations can be weighted to reflect their
+relative size in the sample.</li>
 </ol>
 <div class="sourceCode" id="cb1"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="kw"><a href="https://rdrr.io/r/base/library.html" class="external-link">library</a></span><span class="op">(</span><span class="va"><a href="https://accidda.github.io/imuGAP/">imuGAP</a></span><span class="op">)</span></span>
@@ -192,31 +207,29 @@ observations to discrete location/age/cohort/dose slices.</li>
 <span><span class="fu"><a href="https://rdrr.io/r/utils/head.html" class="external-link">head</a></span><span class="op">(</span><span class="va">observations_sim</span><span class="op">[</span>, <span class="fu">.</span><span class="op">(</span><span class="va">obs_id</span>, <span class="va">loc_id</span>, <span class="va">positive</span>, <span class="va">sample_n</span>, <span class="va">censored</span><span class="op">)</span><span class="op">]</span><span class="op">)</span></span>
 <span><span class="co">#&gt;    obs_id               loc_id positive sample_n censored</span></span>
 <span><span class="co">#&gt;     &lt;int&gt;               &lt;char&gt;    &lt;num&gt;    &lt;int&gt;    &lt;num&gt;</span></span>
-<span><span class="co">#&gt; 1:      1 Chickadee Elementary      136      155       NA</span></span>
-<span><span class="co">#&gt; 2:      2 Chickadee Elementary      126      152       NA</span></span>
-<span><span class="co">#&gt; 3:      3 Chickadee Elementary      134      156       NA</span></span>
-<span><span class="co">#&gt; 4:      4 Chickadee Elementary      129      155       NA</span></span>
-<span><span class="co">#&gt; 5:      5 Chickadee Elementary      143      155       NA</span></span>
-<span><span class="co">#&gt; 6:      6 Chickadee Elementary      140      158       NA</span></span>
+<span><span class="co">#&gt; 1:      1 Chickadee Elementary      142      155        0</span></span>
+<span><span class="co">#&gt; 2:      2 Chickadee Elementary      132      152        0</span></span>
+<span><span class="co">#&gt; 3:      3 Chickadee Elementary      140      156        0</span></span>
+<span><span class="co">#&gt; 4:      4 Chickadee Elementary      136      155        0</span></span>
+<span><span class="co">#&gt; 5:      5 Chickadee Elementary      147      155        0</span></span>
+<span><span class="co">#&gt; 6:      6 Chickadee Elementary      146      158        0</span></span>
 <span><span class="fu"><a href="https://rdrr.io/r/utils/head.html" class="external-link">head</a></span><span class="op">(</span><span class="va">populations_sim</span><span class="op">)</span></span>
 <span><span class="co">#&gt;    obs_id               loc_id cohort   age  dose weight</span></span>
 <span><span class="co">#&gt;     &lt;int&gt;               &lt;char&gt;  &lt;int&gt; &lt;int&gt; &lt;int&gt;  &lt;num&gt;</span></span>
-<span><span class="co">#&gt; 1:      1 Chickadee Elementary      1     5     2      1</span></span>
-<span><span class="co">#&gt; 2:      2 Chickadee Elementary      2     5     2      1</span></span>
-<span><span class="co">#&gt; 3:      3 Chickadee Elementary      3     5     2      1</span></span>
-<span><span class="co">#&gt; 4:      4 Chickadee Elementary      4     5     2      1</span></span>
-<span><span class="co">#&gt; 5:      5 Chickadee Elementary      5     5     2      1</span></span>
-<span><span class="co">#&gt; 6:      6 Chickadee Elementary      6     5     2      1</span></span></code></pre></div>
+<span><span class="co">#&gt; 1:     15 Chickadee Elementary     15     5     2      1</span></span>
+<span><span class="co">#&gt; 2:     16 Chickadee Elementary     16     5     2      1</span></span>
+<span><span class="co">#&gt; 3:     17 Chickadee Elementary     17     5     2      1</span></span>
+<span><span class="co">#&gt; 4:     18 Chickadee Elementary     18     5     2      1</span></span>
+<span><span class="co">#&gt; 5:     19 Chickadee Elementary     19     5     2      1</span></span>
+<span><span class="co">#&gt; 6:     20 Chickadee Elementary     20     5     2      1</span></span></code></pre></div>
 <p>Input datasets are automatically validated and canonicalized during
 sampling via <code><a href="../reference/canonicalize.html">canonicalize_locations()</a></code>,
 <code><a href="../reference/canonicalize.html">canonicalize_observations()</a></code>, and
 <code><a href="../reference/canonicalize.html">canonicalize_populations()</a></code>.</p>
-<p>For an in-depth walkthrough of flexible surveillance stream
-structures—including right-censored observations (such as when
-surveillance reports only complete coverage for a bundle of vaccines,
-not specifically the target vaccine) and composite observations that mix
-multiple age groups or populations—see <strong><a href="example_data.html">Included Example Datasets and Data
-Validation</a></strong>.</p>
+<p>For an in-depth walkthrough of data stream flexibility (e.g. censored
+observations or composite observations that mix multiple age groups or
+populations), see <strong><a href="example_data.html">our example
+datasets</a></strong>.</p>
 <hr>
 </div>
 <div class="section level3">
@@ -249,339 +262,29 @@ degrees of freedom and dose eligibility ages) with
 <span><span class="va">fit_sim</span></span>
 <span><span class="co">#&gt; An imuGAP model fit (`imugap_fit`):</span></span>
 <span><span class="co">#&gt;   Hierarchy:    28 locations across 3 layers (root: 'State')</span></span>
-<span><span class="co">#&gt;   Observations: 841 total (775 uncensored, 0 left-censored, 66 right-censored)</span></span>
+<span><span class="co">#&gt;   Observations: 841 total (719 uncensored, 56 left-censored, 66 right-censored)</span></span>
 <span><span class="co">#&gt; </span></span>
 <span><span class="co">#&gt; Inference for Stan model: bspline_static_zero_halley2_logit.</span></span>
 <span><span class="co">#&gt; 4 chains, each with iter=125; warmup=0; thin=1; </span></span>
 <span><span class="co">#&gt; post-warmup draws per chain=125, total post-warmup draws=500.</span></span>
 <span><span class="co">#&gt; </span></span>
-<span><span class="co">#&gt;                       mean se_mean   sd      2.5%       25%       50%       75%</span></span>
-<span><span class="co">#&gt; beta_bs[1]           -1.68    0.00 0.03     -1.74     -1.70     -1.68     -1.66</span></span>
-<span><span class="co">#&gt; beta_bs[2]           -1.88    0.00 0.05     -1.98     -1.91     -1.88     -1.84</span></span>
-<span><span class="co">#&gt; beta_bs[3]           -2.48    0.00 0.09     -2.64     -2.54     -2.49     -2.42</span></span>
-<span><span class="co">#&gt; beta_bs[4]           -3.13    0.00 0.10     -3.32     -3.19     -3.13     -3.07</span></span>
-<span><span class="co">#&gt; beta_bs[5]           -2.59    0.00 0.09     -2.76     -2.64     -2.59     -2.53</span></span>
-<span><span class="co">#&gt; sigma_layer[1]        0.73    0.11 0.52      0.21      0.37      0.54      0.87</span></span>
-<span><span class="co">#&gt; sigma_layer[2]        0.71    0.01 0.11      0.53      0.63      0.70      0.77</span></span>
-<span><span class="co">#&gt; lambda_raw[1]         1.02    0.00 0.03      0.97      1.00      1.02      1.03</span></span>
-<span><span class="co">#&gt; lambda_raw[2]         1.07    0.00 0.01      1.04      1.06      1.07      1.08</span></span>
-<span><span class="co">#&gt; raw_phi_root[1]      -1.68    0.00 0.03     -1.74     -1.70     -1.68     -1.66</span></span>
-<span><span class="co">#&gt; raw_phi_root[2]      -1.72    0.00 0.02     -1.77     -1.74     -1.72     -1.70</span></span>
-<span><span class="co">#&gt; raw_phi_root[3]      -1.77    0.00 0.02     -1.81     -1.78     -1.77     -1.75</span></span>
-<span><span class="co">#&gt; raw_phi_root[4]      -1.81    0.00 0.02     -1.86     -1.83     -1.82     -1.80</span></span>
-<span><span class="co">#&gt; raw_phi_root[5]      -1.86    0.00 0.02     -1.91     -1.88     -1.87     -1.85</span></span>
-<span><span class="co">#&gt; raw_phi_root[6]      -1.92    0.00 0.02     -1.96     -1.93     -1.92     -1.90</span></span>
-<span><span class="co">#&gt; raw_phi_root[7]      -1.97    0.00 0.02     -2.02     -1.99     -1.97     -1.95</span></span>
-<span><span class="co">#&gt; raw_phi_root[8]      -2.03    0.00 0.02     -2.07     -2.04     -2.03     -2.01</span></span>
-<span><span class="co">#&gt; raw_phi_root[9]      -2.08    0.00 0.02     -2.13     -2.10     -2.08     -2.07</span></span>
-<span><span class="co">#&gt; raw_phi_root[10]     -2.14    0.00 0.03     -2.19     -2.16     -2.14     -2.13</span></span>
-<span><span class="co">#&gt; raw_phi_root[11]     -2.21    0.00 0.03     -2.26     -2.22     -2.21     -2.19</span></span>
-<span><span class="co">#&gt; raw_phi_root[12]     -2.27    0.00 0.03     -2.32     -2.29     -2.27     -2.25</span></span>
-<span><span class="co">#&gt; raw_phi_root[13]     -2.33    0.00 0.03     -2.39     -2.35     -2.33     -2.31</span></span>
-<span><span class="co">#&gt; raw_phi_root[14]     -2.39    0.00 0.03     -2.46     -2.42     -2.39     -2.37</span></span>
-<span><span class="co">#&gt; raw_phi_root[15]     -2.46    0.00 0.03     -2.52     -2.48     -2.46     -2.44</span></span>
-<span><span class="co">#&gt; raw_phi_root[16]     -2.52    0.00 0.04     -2.59     -2.55     -2.52     -2.50</span></span>
-<span><span class="co">#&gt; raw_phi_root[17]     -2.59    0.00 0.04     -2.66     -2.61     -2.59     -2.56</span></span>
-<span><span class="co">#&gt; raw_phi_root[18]     -2.65    0.00 0.04     -2.73     -2.68     -2.65     -2.62</span></span>
-<span><span class="co">#&gt; raw_phi_root[19]     -2.71    0.00 0.04     -2.79     -2.74     -2.71     -2.68</span></span>
-<span><span class="co">#&gt; raw_phi_root[20]     -2.76    0.00 0.04     -2.85     -2.79     -2.76     -2.73</span></span>
-<span><span class="co">#&gt; raw_phi_root[21]     -2.81    0.00 0.05     -2.89     -2.84     -2.81     -2.77</span></span>
-<span><span class="co">#&gt; raw_phi_root[22]     -2.84    0.00 0.05     -2.93     -2.87     -2.84     -2.81</span></span>
-<span><span class="co">#&gt; raw_phi_root[23]     -2.87    0.00 0.05     -2.96     -2.90     -2.87     -2.83</span></span>
-<span><span class="co">#&gt; raw_phi_root[24]     -2.88    0.00 0.05     -2.98     -2.91     -2.88     -2.85</span></span>
-<span><span class="co">#&gt; raw_phi_root[25]     -2.88    0.00 0.05     -2.97     -2.91     -2.88     -2.84</span></span>
-<span><span class="co">#&gt; raw_phi_root[26]     -2.86    0.00 0.05     -2.96     -2.89     -2.86     -2.83</span></span>
-<span><span class="co">#&gt; raw_phi_root[27]     -2.82    0.00 0.05     -2.92     -2.85     -2.82     -2.79</span></span>
-<span><span class="co">#&gt; raw_phi_root[28]     -2.77    0.00 0.05     -2.87     -2.80     -2.77     -2.73</span></span>
-<span><span class="co">#&gt; raw_phi_root[29]     -2.69    0.00 0.07     -2.82     -2.73     -2.69     -2.64</span></span>
-<span><span class="co">#&gt; raw_phi_root[30]     -2.59    0.00 0.09     -2.76     -2.64     -2.59     -2.53</span></span>
-<span><span class="co">#&gt; mu_offset[1,1]       -0.03    0.00 0.00     -0.03     -0.03     -0.03     -0.02</span></span>
-<span><span class="co">#&gt; mu_offset[1,2]       -0.09    0.00 0.01     -0.12     -0.10     -0.09     -0.08</span></span>
-<span><span class="co">#&gt; mu_offset[1,3]       -0.20    0.00 0.03     -0.26     -0.21     -0.19     -0.18</span></span>
-<span><span class="co">#&gt; mu_offset[1,4]       -0.13    0.00 0.04     -0.21     -0.15     -0.12     -0.10</span></span>
-<span><span class="co">#&gt; mu_offset[2,1]       -0.03    0.00 0.00     -0.03     -0.03     -0.03     -0.03</span></span>
-<span><span class="co">#&gt; mu_offset[2,2]       -0.09    0.00 0.01     -0.12     -0.10     -0.09     -0.08</span></span>
-<span><span class="co">#&gt; mu_offset[2,3]       -0.20    0.00 0.03     -0.26     -0.22     -0.20     -0.19</span></span>
-<span><span class="co">#&gt; mu_offset[2,4]       -0.13    0.00 0.04     -0.21     -0.15     -0.12     -0.10</span></span>
-<span><span class="co">#&gt; mu_offset[3,1]       -0.03    0.00 0.00     -0.04     -0.03     -0.03     -0.03</span></span>
-<span><span class="co">#&gt; mu_offset[3,2]       -0.09    0.00 0.01     -0.12     -0.10     -0.09     -0.08</span></span>
-<span><span class="co">#&gt; mu_offset[3,3]       -0.21    0.00 0.03     -0.27     -0.23     -0.21     -0.19</span></span>
-<span><span class="co">#&gt; mu_offset[3,4]       -0.13    0.00 0.04     -0.21     -0.15     -0.13     -0.10</span></span>
-<span><span class="co">#&gt; mu_offset[4,1]       -0.03    0.00 0.00     -0.04     -0.03     -0.03     -0.03</span></span>
-<span><span class="co">#&gt; mu_offset[4,2]       -0.09    0.00 0.01     -0.12     -0.10     -0.09     -0.09</span></span>
-<span><span class="co">#&gt; mu_offset[4,3]       -0.22    0.00 0.03     -0.28     -0.23     -0.21     -0.20</span></span>
-<span><span class="co">#&gt; mu_offset[4,4]       -0.13    0.00 0.04     -0.21     -0.15     -0.13     -0.10</span></span>
-<span><span class="co">#&gt; mu_offset[5,1]       -0.03    0.00 0.00     -0.04     -0.03     -0.03     -0.03</span></span>
-<span><span class="co">#&gt; mu_offset[5,2]       -0.10    0.00 0.01     -0.12     -0.10     -0.09     -0.09</span></span>
-<span><span class="co">#&gt; mu_offset[5,3]       -0.22    0.00 0.03     -0.28     -0.24     -0.22     -0.20</span></span>
-<span><span class="co">#&gt; mu_offset[5,4]       -0.13    0.00 0.04     -0.22     -0.15     -0.13     -0.10</span></span>
-<span><span class="co">#&gt; mu_offset[6,1]       -0.03    0.00 0.00     -0.04     -0.03     -0.03     -0.03</span></span>
-<span><span class="co">#&gt; mu_offset[6,2]       -0.10    0.00 0.01     -0.12     -0.11     -0.10     -0.09</span></span>
-<span><span class="co">#&gt; mu_offset[6,3]       -0.23    0.00 0.03     -0.29     -0.24     -0.22     -0.21</span></span>
-<span><span class="co">#&gt; mu_offset[6,4]       -0.13    0.00 0.04     -0.22     -0.15     -0.13     -0.11</span></span>
-<span><span class="co">#&gt; mu_offset[7,1]       -0.03    0.00 0.00     -0.04     -0.03     -0.03     -0.03</span></span>
-<span><span class="co">#&gt; mu_offset[7,2]       -0.10    0.00 0.01     -0.12     -0.11     -0.10     -0.09</span></span>
-<span><span class="co">#&gt; mu_offset[7,3]       -0.23    0.00 0.03     -0.30     -0.25     -0.23     -0.21</span></span>
-<span><span class="co">#&gt; mu_offset[7,4]       -0.13    0.00 0.04     -0.22     -0.15     -0.13     -0.11</span></span>
-<span><span class="co">#&gt; mu_offset[8,1]       -0.03    0.00 0.00     -0.04     -0.03     -0.03     -0.03</span></span>
-<span><span class="co">#&gt; mu_offset[8,2]       -0.10    0.00 0.01     -0.13     -0.11     -0.10     -0.09</span></span>
-<span><span class="co">#&gt; mu_offset[8,3]       -0.24    0.00 0.03     -0.30     -0.26     -0.24     -0.22</span></span>
-<span><span class="co">#&gt; mu_offset[8,4]       -0.14    0.00 0.04     -0.22     -0.16     -0.13     -0.11</span></span>
-<span><span class="co">#&gt; mu_offset[9,1]       -0.03    0.00 0.00     -0.04     -0.03     -0.03     -0.03</span></span>
-<span><span class="co">#&gt; mu_offset[9,2]       -0.10    0.00 0.01     -0.13     -0.11     -0.10     -0.09</span></span>
-<span><span class="co">#&gt; mu_offset[9,3]       -0.25    0.00 0.03     -0.31     -0.26     -0.24     -0.23</span></span>
-<span><span class="co">#&gt; mu_offset[9,4]       -0.14    0.00 0.04     -0.22     -0.16     -0.13     -0.11</span></span>
-<span><span class="co">#&gt; mu_offset[10,1]      -0.03    0.00 0.00     -0.04     -0.03     -0.03     -0.03</span></span>
-<span><span class="co">#&gt; mu_offset[10,2]      -0.10    0.00 0.01     -0.13     -0.11     -0.10     -0.09</span></span>
-<span><span class="co">#&gt; mu_offset[10,3]      -0.25    0.00 0.03     -0.32     -0.27     -0.25     -0.23</span></span>
-<span><span class="co">#&gt; mu_offset[10,4]      -0.14    0.00 0.04     -0.22     -0.16     -0.13     -0.11</span></span>
-<span><span class="co">#&gt; mu_offset[11,1]      -0.03    0.00 0.00     -0.04     -0.03     -0.03     -0.03</span></span>
-<span><span class="co">#&gt; mu_offset[11,2]      -0.11    0.00 0.01     -0.13     -0.11     -0.10     -0.10</span></span>
-<span><span class="co">#&gt; mu_offset[11,3]      -0.26    0.00 0.03     -0.32     -0.28     -0.26     -0.24</span></span>
-<span><span class="co">#&gt; mu_offset[11,4]      -0.14    0.00 0.04     -0.22     -0.16     -0.13     -0.11</span></span>
-<span><span class="co">#&gt; mu_offset[12,1]      -0.03    0.00 0.00     -0.04     -0.03     -0.03     -0.03</span></span>
-<span><span class="co">#&gt; mu_offset[12,2]      -0.11    0.00 0.01     -0.13     -0.12     -0.11     -0.10</span></span>
-<span><span class="co">#&gt; mu_offset[12,3]      -0.26    0.00 0.03     -0.33     -0.28     -0.26     -0.24</span></span>
-<span><span class="co">#&gt; mu_offset[12,4]      -0.14    0.00 0.04     -0.22     -0.16     -0.13     -0.11</span></span>
-<span><span class="co">#&gt; mu_offset[13,1]      -0.03    0.00 0.00     -0.04     -0.04     -0.03     -0.03</span></span>
-<span><span class="co">#&gt; mu_offset[13,2]      -0.11    0.00 0.01     -0.14     -0.12     -0.11     -0.10</span></span>
-<span><span class="co">#&gt; mu_offset[13,3]      -0.27    0.00 0.03     -0.34     -0.29     -0.27     -0.25</span></span>
-<span><span class="co">#&gt; mu_offset[13,4]      -0.14    0.00 0.04     -0.23     -0.16     -0.13     -0.11</span></span>
-<span><span class="co">#&gt; mu_offset[14,1]      -0.03    0.00 0.00     -0.04     -0.04     -0.03     -0.03</span></span>
-<span><span class="co">#&gt; mu_offset[14,2]      -0.11    0.00 0.01     -0.14     -0.12     -0.11     -0.10</span></span>
-<span><span class="co">#&gt; mu_offset[14,3]      -0.28    0.00 0.03     -0.34     -0.29     -0.27     -0.26</span></span>
-<span><span class="co">#&gt; mu_offset[14,4]      -0.14    0.00 0.04     -0.23     -0.16     -0.14     -0.11</span></span>
-<span><span class="co">#&gt; mu_offset[15,1]      -0.03    0.00 0.00     -0.04     -0.04     -0.03     -0.03</span></span>
-<span><span class="co">#&gt; mu_offset[15,2]      -0.11    0.00 0.01     -0.14     -0.12     -0.11     -0.10</span></span>
-<span><span class="co">#&gt; mu_offset[15,3]      -0.28    0.00 0.03     -0.35     -0.30     -0.28     -0.26</span></span>
-<span><span class="co">#&gt; mu_offset[15,4]      -0.14    0.00 0.04     -0.23     -0.16     -0.14     -0.11</span></span>
-<span><span class="co">#&gt; mu_offset[16,1]      -0.03    0.00 0.00     -0.04     -0.04     -0.03     -0.03</span></span>
-<span><span class="co">#&gt; mu_offset[16,2]      -0.11    0.00 0.01     -0.14     -0.12     -0.11     -0.10</span></span>
-<span><span class="co">#&gt; mu_offset[16,3]      -0.29    0.00 0.03     -0.35     -0.30     -0.28     -0.27</span></span>
-<span><span class="co">#&gt; mu_offset[16,4]      -0.14    0.00 0.04     -0.23     -0.16     -0.14     -0.11</span></span>
-<span><span class="co">#&gt; mu_offset[17,1]      -0.03    0.00 0.00     -0.04     -0.04     -0.03     -0.03</span></span>
-<span><span class="co">#&gt; mu_offset[17,2]      -0.11    0.00 0.01     -0.14     -0.12     -0.11     -0.10</span></span>
-<span><span class="co">#&gt; mu_offset[17,3]      -0.29    0.00 0.03     -0.36     -0.31     -0.29     -0.27</span></span>
-<span><span class="co">#&gt; mu_offset[17,4]      -0.14    0.00 0.04     -0.23     -0.16     -0.14     -0.11</span></span>
-<span><span class="co">#&gt; mu_offset[18,1]      -0.03    0.00 0.00     -0.04     -0.04     -0.03     -0.03</span></span>
-<span><span class="co">#&gt; mu_offset[18,2]      -0.11    0.00 0.01     -0.14     -0.12     -0.11     -0.10</span></span>
-<span><span class="co">#&gt; mu_offset[18,3]      -0.30    0.00 0.03     -0.36     -0.31     -0.29     -0.27</span></span>
-<span><span class="co">#&gt; mu_offset[18,4]      -0.14    0.00 0.04     -0.23     -0.16     -0.14     -0.11</span></span>
-<span><span class="co">#&gt; mu_offset[19,1]      -0.03    0.00 0.00     -0.04     -0.04     -0.03     -0.03</span></span>
-<span><span class="co">#&gt; mu_offset[19,2]      -0.12    0.00 0.01     -0.14     -0.12     -0.11     -0.11</span></span>
-<span><span class="co">#&gt; mu_offset[19,3]      -0.30    0.00 0.03     -0.37     -0.32     -0.30     -0.28</span></span>
-<span><span class="co">#&gt; mu_offset[19,4]      -0.14    0.00 0.04     -0.23     -0.17     -0.14     -0.11</span></span>
-<span><span class="co">#&gt; mu_offset[20,1]      -0.03    0.00 0.00     -0.04     -0.04     -0.03     -0.03</span></span>
-<span><span class="co">#&gt; mu_offset[20,2]      -0.12    0.00 0.01     -0.15     -0.13     -0.12     -0.11</span></span>
-<span><span class="co">#&gt; mu_offset[20,3]      -0.30    0.00 0.03     -0.37     -0.32     -0.30     -0.28</span></span>
-<span><span class="co">#&gt; mu_offset[20,4]      -0.14    0.00 0.04     -0.23     -0.17     -0.14     -0.11</span></span>
-<span><span class="co">#&gt; mu_offset[21,1]      -0.04    0.00 0.00     -0.04     -0.04     -0.03     -0.03</span></span>
-<span><span class="co">#&gt; mu_offset[21,2]      -0.12    0.00 0.01     -0.15     -0.13     -0.12     -0.11</span></span>
-<span><span class="co">#&gt; mu_offset[21,3]      -0.31    0.00 0.03     -0.38     -0.33     -0.30     -0.28</span></span>
-<span><span class="co">#&gt; mu_offset[21,4]      -0.14    0.00 0.04     -0.23     -0.17     -0.14     -0.11</span></span>
-<span><span class="co">#&gt; mu_offset[22,1]      -0.04    0.00 0.00     -0.04     -0.04     -0.03     -0.03</span></span>
-<span><span class="co">#&gt; mu_offset[22,2]      -0.12    0.00 0.01     -0.15     -0.13     -0.12     -0.11</span></span>
-<span><span class="co">#&gt; mu_offset[22,3]      -0.31    0.00 0.03     -0.38     -0.33     -0.31     -0.29</span></span>
-<span><span class="co">#&gt; mu_offset[22,4]      -0.14    0.00 0.04     -0.23     -0.17     -0.14     -0.11</span></span>
-<span><span class="co">#&gt; mu_offset[23,1]      -0.04    0.00 0.00     -0.04     -0.04     -0.04     -0.03</span></span>
-<span><span class="co">#&gt; mu_offset[23,2]      -0.12    0.00 0.01     -0.15     -0.13     -0.12     -0.11</span></span>
-<span><span class="co">#&gt; mu_offset[23,3]      -0.31    0.00 0.03     -0.38     -0.33     -0.31     -0.29</span></span>
-<span><span class="co">#&gt; mu_offset[23,4]      -0.14    0.00 0.04     -0.23     -0.17     -0.14     -0.12</span></span>
-<span><span class="co">#&gt; mu_offset[24,1]      -0.04    0.00 0.00     -0.04     -0.04     -0.04     -0.03</span></span>
-<span><span class="co">#&gt; mu_offset[24,2]      -0.12    0.00 0.01     -0.15     -0.13     -0.12     -0.11</span></span>
-<span><span class="co">#&gt; mu_offset[24,3]      -0.31    0.00 0.03     -0.38     -0.33     -0.31     -0.29</span></span>
-<span><span class="co">#&gt; mu_offset[24,4]      -0.14    0.00 0.04     -0.23     -0.17     -0.14     -0.12</span></span>
-<span><span class="co">#&gt; mu_offset[25,1]      -0.04    0.00 0.00     -0.04     -0.04     -0.04     -0.03</span></span>
-<span><span class="co">#&gt; mu_offset[25,2]      -0.12    0.00 0.01     -0.15     -0.13     -0.12     -0.11</span></span>
-<span><span class="co">#&gt; mu_offset[25,3]      -0.31    0.00 0.03     -0.38     -0.33     -0.31     -0.29</span></span>
-<span><span class="co">#&gt; mu_offset[25,4]      -0.14    0.00 0.04     -0.23     -0.17     -0.14     -0.12</span></span>
-<span><span class="co">#&gt; mu_offset[26,1]      -0.04    0.00 0.00     -0.04     -0.04     -0.04     -0.03</span></span>
-<span><span class="co">#&gt; mu_offset[26,2]      -0.12    0.00 0.01     -0.15     -0.13     -0.12     -0.11</span></span>
-<span><span class="co">#&gt; mu_offset[26,3]      -0.31    0.00 0.03     -0.38     -0.33     -0.31     -0.29</span></span>
-<span><span class="co">#&gt; mu_offset[26,4]      -0.14    0.00 0.04     -0.23     -0.17     -0.14     -0.12</span></span>
-<span><span class="co">#&gt; mu_offset[27,1]      -0.04    0.00 0.00     -0.04     -0.04     -0.03     -0.03</span></span>
-<span><span class="co">#&gt; mu_offset[27,2]      -0.12    0.00 0.01     -0.15     -0.13     -0.12     -0.11</span></span>
-<span><span class="co">#&gt; mu_offset[27,3]      -0.31    0.00 0.03     -0.38     -0.33     -0.30     -0.29</span></span>
-<span><span class="co">#&gt; mu_offset[27,4]      -0.14    0.00 0.04     -0.23     -0.17     -0.14     -0.11</span></span>
-<span><span class="co">#&gt; mu_offset[28,1]      -0.03    0.00 0.00     -0.04     -0.04     -0.03     -0.03</span></span>
-<span><span class="co">#&gt; mu_offset[28,2]      -0.12    0.00 0.01     -0.15     -0.13     -0.12     -0.11</span></span>
-<span><span class="co">#&gt; mu_offset[28,3]      -0.30    0.00 0.03     -0.37     -0.32     -0.30     -0.28</span></span>
-<span><span class="co">#&gt; mu_offset[28,4]      -0.14    0.00 0.04     -0.23     -0.17     -0.14     -0.11</span></span>
-<span><span class="co">#&gt; mu_offset[29,1]      -0.03    0.00 0.00     -0.04     -0.04     -0.03     -0.03</span></span>
-<span><span class="co">#&gt; mu_offset[29,2]      -0.11    0.00 0.01     -0.14     -0.12     -0.11     -0.11</span></span>
-<span><span class="co">#&gt; mu_offset[29,3]      -0.30    0.00 0.03     -0.37     -0.32     -0.30     -0.28</span></span>
-<span><span class="co">#&gt; mu_offset[29,4]      -0.14    0.00 0.04     -0.23     -0.16     -0.14     -0.11</span></span>
-<span><span class="co">#&gt; mu_offset[30,1]      -0.03    0.00 0.00     -0.04     -0.04     -0.03     -0.03</span></span>
-<span><span class="co">#&gt; mu_offset[30,2]      -0.11    0.00 0.01     -0.14     -0.12     -0.11     -0.10</span></span>
-<span><span class="co">#&gt; mu_offset[30,3]      -0.29    0.00 0.03     -0.36     -0.31     -0.29     -0.27</span></span>
-<span><span class="co">#&gt; mu_offset[30,4]      -0.14    0.00 0.04     -0.23     -0.16     -0.14     -0.11</span></span>
-<span><span class="co">#&gt; lp__             -76846.29    0.50 5.31 -76858.33 -76849.54 -76845.78 -76842.48</span></span>
-<span><span class="co">#&gt;                      97.5% n_eff Rhat</span></span>
-<span><span class="co">#&gt; beta_bs[1]           -1.62   760 1.01</span></span>
-<span><span class="co">#&gt; beta_bs[2]           -1.77  1069 1.00</span></span>
-<span><span class="co">#&gt; beta_bs[3]           -2.31   720 1.01</span></span>
-<span><span class="co">#&gt; beta_bs[4]           -2.94  1071 1.00</span></span>
-<span><span class="co">#&gt; beta_bs[5]           -2.42   707 1.00</span></span>
-<span><span class="co">#&gt; sigma_layer[1]        2.06    22 1.20</span></span>
-<span><span class="co">#&gt; sigma_layer[2]        0.96   181 1.01</span></span>
-<span><span class="co">#&gt; lambda_raw[1]         1.07   789 1.01</span></span>
-<span><span class="co">#&gt; lambda_raw[2]         1.10   871 1.00</span></span>
-<span><span class="co">#&gt; raw_phi_root[1]      -1.62   760 1.01</span></span>
-<span><span class="co">#&gt; raw_phi_root[2]      -1.67   824 1.01</span></span>
-<span><span class="co">#&gt; raw_phi_root[3]      -1.72   904 1.01</span></span>
-<span><span class="co">#&gt; raw_phi_root[4]      -1.77   794 1.01</span></span>
-<span><span class="co">#&gt; raw_phi_root[5]      -1.82   935 1.01</span></span>
-<span><span class="co">#&gt; raw_phi_root[6]      -1.87   934 1.01</span></span>
-<span><span class="co">#&gt; raw_phi_root[7]      -1.92   845 1.01</span></span>
-<span><span class="co">#&gt; raw_phi_root[8]      -1.98   618 1.01</span></span>
-<span><span class="co">#&gt; raw_phi_root[9]      -2.04   484 1.01</span></span>
-<span><span class="co">#&gt; raw_phi_root[10]     -2.09   390 1.02</span></span>
-<span><span class="co">#&gt; raw_phi_root[11]     -2.15   351 1.02</span></span>
-<span><span class="co">#&gt; raw_phi_root[12]     -2.21   338 1.02</span></span>
-<span><span class="co">#&gt; raw_phi_root[13]     -2.27   336 1.02</span></span>
-<span><span class="co">#&gt; raw_phi_root[14]     -2.33   346 1.02</span></span>
-<span><span class="co">#&gt; raw_phi_root[15]     -2.39   372 1.02</span></span>
-<span><span class="co">#&gt; raw_phi_root[16]     -2.45   419 1.01</span></span>
-<span><span class="co">#&gt; raw_phi_root[17]     -2.52   500 1.01</span></span>
-<span><span class="co">#&gt; raw_phi_root[18]     -2.58   553 1.01</span></span>
-<span><span class="co">#&gt; raw_phi_root[19]     -2.63   659 1.01</span></span>
-<span><span class="co">#&gt; raw_phi_root[20]     -2.68   734 1.01</span></span>
-<span><span class="co">#&gt; raw_phi_root[21]     -2.72   831 1.00</span></span>
-<span><span class="co">#&gt; raw_phi_root[22]     -2.75  1007 1.00</span></span>
-<span><span class="co">#&gt; raw_phi_root[23]     -2.77  1102 1.00</span></span>
-<span><span class="co">#&gt; raw_phi_root[24]     -2.78  1122 1.00</span></span>
-<span><span class="co">#&gt; raw_phi_root[25]     -2.78  1152 1.00</span></span>
-<span><span class="co">#&gt; raw_phi_root[26]     -2.76  1194 1.00</span></span>
-<span><span class="co">#&gt; raw_phi_root[27]     -2.72  1151 1.00</span></span>
-<span><span class="co">#&gt; raw_phi_root[28]     -2.66  1037 1.00</span></span>
-<span><span class="co">#&gt; raw_phi_root[29]     -2.56   867 1.00</span></span>
-<span><span class="co">#&gt; raw_phi_root[30]     -2.42   707 1.00</span></span>
-<span><span class="co">#&gt; mu_offset[1,1]       -0.02  1359 1.00</span></span>
-<span><span class="co">#&gt; mu_offset[1,2]       -0.07   484 1.01</span></span>
-<span><span class="co">#&gt; mu_offset[1,3]       -0.15   409 1.01</span></span>
-<span><span class="co">#&gt; mu_offset[1,4]       -0.07   447 1.02</span></span>
-<span><span class="co">#&gt; mu_offset[2,1]       -0.02  1363 1.00</span></span>
-<span><span class="co">#&gt; mu_offset[2,2]       -0.07   465 1.01</span></span>
-<span><span class="co">#&gt; mu_offset[2,3]       -0.16   393 1.01</span></span>
-<span><span class="co">#&gt; mu_offset[2,4]       -0.07   444 1.02</span></span>
-<span><span class="co">#&gt; mu_offset[3,1]       -0.02  1365 1.00</span></span>
-<span><span class="co">#&gt; mu_offset[3,2]       -0.07   451 1.01</span></span>
-<span><span class="co">#&gt; mu_offset[3,3]       -0.16   384 1.01</span></span>
-<span><span class="co">#&gt; mu_offset[3,4]       -0.07   443 1.02</span></span>
-<span><span class="co">#&gt; mu_offset[4,1]       -0.02  1366 1.00</span></span>
-<span><span class="co">#&gt; mu_offset[4,2]       -0.07   440 1.01</span></span>
-<span><span class="co">#&gt; mu_offset[4,3]       -0.17   378 1.01</span></span>
-<span><span class="co">#&gt; mu_offset[4,4]       -0.07   442 1.02</span></span>
-<span><span class="co">#&gt; mu_offset[5,1]       -0.02  1367 1.00</span></span>
-<span><span class="co">#&gt; mu_offset[5,2]       -0.07   432 1.01</span></span>
-<span><span class="co">#&gt; mu_offset[5,3]       -0.17   375 1.01</span></span>
-<span><span class="co">#&gt; mu_offset[5,4]       -0.08   442 1.02</span></span>
-<span><span class="co">#&gt; mu_offset[6,1]       -0.02  1368 1.00</span></span>
-<span><span class="co">#&gt; mu_offset[6,2]       -0.08   420 1.01</span></span>
-<span><span class="co">#&gt; mu_offset[6,3]       -0.18   373 1.01</span></span>
-<span><span class="co">#&gt; mu_offset[6,4]       -0.08   442 1.02</span></span>
-<span><span class="co">#&gt; mu_offset[7,1]       -0.02  1368 1.00</span></span>
-<span><span class="co">#&gt; mu_offset[7,2]       -0.08   411 1.01</span></span>
-<span><span class="co">#&gt; mu_offset[7,3]       -0.18   373 1.01</span></span>
-<span><span class="co">#&gt; mu_offset[7,4]       -0.08   442 1.02</span></span>
-<span><span class="co">#&gt; mu_offset[8,1]       -0.02  1368 1.00</span></span>
-<span><span class="co">#&gt; mu_offset[8,2]       -0.08   404 1.01</span></span>
-<span><span class="co">#&gt; mu_offset[8,3]       -0.19   374 1.01</span></span>
-<span><span class="co">#&gt; mu_offset[8,4]       -0.08   442 1.02</span></span>
-<span><span class="co">#&gt; mu_offset[9,1]       -0.02  1368 1.00</span></span>
-<span><span class="co">#&gt; mu_offset[9,2]       -0.08   399 1.01</span></span>
-<span><span class="co">#&gt; mu_offset[9,3]       -0.19   375 1.01</span></span>
-<span><span class="co">#&gt; mu_offset[9,4]       -0.08   442 1.02</span></span>
-<span><span class="co">#&gt; mu_offset[10,1]      -0.02  1368 1.00</span></span>
-<span><span class="co">#&gt; mu_offset[10,2]      -0.08   395 1.01</span></span>
-<span><span class="co">#&gt; mu_offset[10,3]      -0.20   377 1.01</span></span>
-<span><span class="co">#&gt; mu_offset[10,4]      -0.08   442 1.02</span></span>
-<span><span class="co">#&gt; mu_offset[11,1]      -0.02  1367 1.00</span></span>
-<span><span class="co">#&gt; mu_offset[11,2]      -0.08   391 1.01</span></span>
-<span><span class="co">#&gt; mu_offset[11,3]      -0.21   379 1.01</span></span>
-<span><span class="co">#&gt; mu_offset[11,4]      -0.08   441 1.02</span></span>
-<span><span class="co">#&gt; mu_offset[12,1]      -0.02  1366 1.00</span></span>
-<span><span class="co">#&gt; mu_offset[12,2]      -0.08   387 1.01</span></span>
-<span><span class="co">#&gt; mu_offset[12,3]      -0.21   381 1.01</span></span>
-<span><span class="co">#&gt; mu_offset[12,4]      -0.08   440 1.02</span></span>
-<span><span class="co">#&gt; mu_offset[13,1]      -0.03  1365 1.00</span></span>
-<span><span class="co">#&gt; mu_offset[13,2]      -0.09   383 1.01</span></span>
-<span><span class="co">#&gt; mu_offset[13,3]      -0.22   383 1.01</span></span>
-<span><span class="co">#&gt; mu_offset[13,4]      -0.08   439 1.02</span></span>
-<span><span class="co">#&gt; mu_offset[14,1]      -0.03  1364 1.00</span></span>
-<span><span class="co">#&gt; mu_offset[14,2]      -0.09   378 1.01</span></span>
-<span><span class="co">#&gt; mu_offset[14,3]      -0.22   385 1.01</span></span>
-<span><span class="co">#&gt; mu_offset[14,4]      -0.08   436 1.02</span></span>
-<span><span class="co">#&gt; mu_offset[15,1]      -0.03  1363 1.00</span></span>
-<span><span class="co">#&gt; mu_offset[15,2]      -0.09   373 1.01</span></span>
-<span><span class="co">#&gt; mu_offset[15,3]      -0.23   386 1.01</span></span>
-<span><span class="co">#&gt; mu_offset[15,4]      -0.08   434 1.02</span></span>
-<span><span class="co">#&gt; mu_offset[16,1]      -0.03  1362 1.00</span></span>
-<span><span class="co">#&gt; mu_offset[16,2]      -0.09   368 1.01</span></span>
-<span><span class="co">#&gt; mu_offset[16,3]      -0.23   387 1.01</span></span>
-<span><span class="co">#&gt; mu_offset[16,4]      -0.08   430 1.02</span></span>
-<span><span class="co">#&gt; mu_offset[17,1]      -0.03  1361 1.00</span></span>
-<span><span class="co">#&gt; mu_offset[17,2]      -0.09   362 1.01</span></span>
-<span><span class="co">#&gt; mu_offset[17,3]      -0.23   387 1.01</span></span>
-<span><span class="co">#&gt; mu_offset[17,4]      -0.08   426 1.02</span></span>
-<span><span class="co">#&gt; mu_offset[18,1]      -0.03  1360 1.00</span></span>
-<span><span class="co">#&gt; mu_offset[18,2]      -0.09   357 1.01</span></span>
-<span><span class="co">#&gt; mu_offset[18,3]      -0.24   387 1.01</span></span>
-<span><span class="co">#&gt; mu_offset[18,4]      -0.08   422 1.02</span></span>
-<span><span class="co">#&gt; mu_offset[19,1]      -0.03  1359 1.00</span></span>
-<span><span class="co">#&gt; mu_offset[19,2]      -0.09   352 1.01</span></span>
-<span><span class="co">#&gt; mu_offset[19,3]      -0.24   387 1.01</span></span>
-<span><span class="co">#&gt; mu_offset[19,4]      -0.08   418 1.02</span></span>
-<span><span class="co">#&gt; mu_offset[20,1]      -0.03  1358 1.00</span></span>
-<span><span class="co">#&gt; mu_offset[20,2]      -0.09   347 1.01</span></span>
-<span><span class="co">#&gt; mu_offset[20,3]      -0.24   387 1.01</span></span>
-<span><span class="co">#&gt; mu_offset[20,4]      -0.08   414 1.02</span></span>
-<span><span class="co">#&gt; mu_offset[21,1]      -0.03  1358 1.00</span></span>
-<span><span class="co">#&gt; mu_offset[21,2]      -0.09   343 1.01</span></span>
-<span><span class="co">#&gt; mu_offset[21,3]      -0.25   388 1.01</span></span>
-<span><span class="co">#&gt; mu_offset[21,4]      -0.08   411 1.02</span></span>
-<span><span class="co">#&gt; mu_offset[22,1]      -0.03  1358 1.00</span></span>
-<span><span class="co">#&gt; mu_offset[22,2]      -0.09   339 1.01</span></span>
-<span><span class="co">#&gt; mu_offset[22,3]      -0.25   389 1.01</span></span>
-<span><span class="co">#&gt; mu_offset[22,4]      -0.08   409 1.02</span></span>
-<span><span class="co">#&gt; mu_offset[23,1]      -0.03  1358 1.00</span></span>
-<span><span class="co">#&gt; mu_offset[23,2]      -0.09   336 1.01</span></span>
-<span><span class="co">#&gt; mu_offset[23,3]      -0.25   390 1.01</span></span>
-<span><span class="co">#&gt; mu_offset[23,4]      -0.08   407 1.02</span></span>
-<span><span class="co">#&gt; mu_offset[24,1]      -0.03  1358 1.00</span></span>
-<span><span class="co">#&gt; mu_offset[24,2]      -0.09   334 1.01</span></span>
-<span><span class="co">#&gt; mu_offset[24,3]      -0.25   392 1.01</span></span>
-<span><span class="co">#&gt; mu_offset[24,4]      -0.08   406 1.02</span></span>
-<span><span class="co">#&gt; mu_offset[25,1]      -0.03  1358 1.00</span></span>
-<span><span class="co">#&gt; mu_offset[25,2]      -0.09   333 1.01</span></span>
-<span><span class="co">#&gt; mu_offset[25,3]      -0.25   395 1.01</span></span>
-<span><span class="co">#&gt; mu_offset[25,4]      -0.08   406 1.02</span></span>
-<span><span class="co">#&gt; mu_offset[26,1]      -0.03  1359 1.00</span></span>
-<span><span class="co">#&gt; mu_offset[26,2]      -0.09   333 1.01</span></span>
-<span><span class="co">#&gt; mu_offset[26,3]      -0.25   399 1.01</span></span>
-<span><span class="co">#&gt; mu_offset[26,4]      -0.08   408 1.02</span></span>
-<span><span class="co">#&gt; mu_offset[27,1]      -0.03  1359 1.00</span></span>
-<span><span class="co">#&gt; mu_offset[27,2]      -0.09   334 1.01</span></span>
-<span><span class="co">#&gt; mu_offset[27,3]      -0.25   404 1.01</span></span>
-<span><span class="co">#&gt; mu_offset[27,4]      -0.08   410 1.02</span></span>
-<span><span class="co">#&gt; mu_offset[28,1]      -0.03  1360 1.00</span></span>
-<span><span class="co">#&gt; mu_offset[28,2]      -0.09   336 1.01</span></span>
-<span><span class="co">#&gt; mu_offset[28,3]      -0.25   413 1.01</span></span>
-<span><span class="co">#&gt; mu_offset[28,4]      -0.08   415 1.02</span></span>
-<span><span class="co">#&gt; mu_offset[29,1]      -0.03  1361 1.00</span></span>
-<span><span class="co">#&gt; mu_offset[29,2]      -0.09   341 1.01</span></span>
-<span><span class="co">#&gt; mu_offset[29,3]      -0.24   426 1.01</span></span>
-<span><span class="co">#&gt; mu_offset[29,4]      -0.08   422 1.02</span></span>
-<span><span class="co">#&gt; mu_offset[30,1]      -0.03  1360 1.00</span></span>
-<span><span class="co">#&gt; mu_offset[30,2]      -0.09   349 1.01</span></span>
-<span><span class="co">#&gt; mu_offset[30,3]      -0.24   447 1.01</span></span>
-<span><span class="co">#&gt; mu_offset[30,4]      -0.08   434 1.02</span></span>
-<span><span class="co">#&gt; lp__             -76837.36   111 1.04</span></span>
+<span><span class="co">#&gt;                 mean se_mean   sd  2.5%   50% 97.5% n_eff Rhat</span></span>
+<span><span class="co">#&gt; beta_bs[1]     -1.67    0.00 0.03 -1.73 -1.67 -1.60  1193 1.00</span></span>
+<span><span class="co">#&gt; beta_bs[2]     -1.87    0.00 0.05 -1.98 -1.87 -1.77  1037 1.01</span></span>
+<span><span class="co">#&gt; beta_bs[3]     -2.46    0.00 0.09 -2.64 -2.46 -2.29   982 1.00</span></span>
+<span><span class="co">#&gt; beta_bs[4]     -3.12    0.00 0.10 -3.33 -3.12 -2.92  1118 1.01</span></span>
+<span><span class="co">#&gt; beta_bs[5]     -2.55    0.00 0.09 -2.74 -2.55 -2.38  1534 1.00</span></span>
+<span><span class="co">#&gt; sigma_layer[1]  0.56    0.01 0.30  0.20  0.49  1.30   583 1.00</span></span>
+<span><span class="co">#&gt; sigma_layer[2]  0.72    0.01 0.13  0.51  0.71  1.03   305 1.01</span></span>
+<span><span class="co">#&gt; lambda_raw[1]   1.03    0.00 0.03  0.98  1.03  1.08  1046 1.01</span></span>
+<span><span class="co">#&gt; lambda_raw[2]   1.07    0.00 0.02  1.04  1.07  1.10  1022 1.01</span></span>
 <span><span class="co">#&gt; </span></span>
-<span><span class="co">#&gt; Samples were drawn using NUTS(diag_e) at Tue Dec  8 18:18:57 2026.</span></span>
+<span><span class="co">#&gt; Samples were drawn using NUTS(diag_e) at Wed Dec  9 02:09:32 2026.</span></span>
 <span><span class="co">#&gt; For each parameter, n_eff is a crude measure of effective sample size,</span></span>
 <span><span class="co">#&gt; and Rhat is the potential scale reduction factor on split chains (at </span></span>
-<span><span class="co">#&gt; convergence, Rhat=1).</span></span></code></pre></div>
+<span><span class="co">#&gt; convergence, Rhat=1).</span></span>
+<span><span class="co">#&gt; </span></span>
+<span><span class="co">#&gt; Omitting raw_phi_root, off_layer, mu_offset, p_obs, log_lik, lp__; pass `pars = "all"` or `pars = c(...)` to display.</span></span></code></pre></div>
 <hr>
 </div>
 <div class="section level3">
@@ -619,10 +322,16 @@ scale:</p>
 <div class="sourceCode" id="cb5"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="co"># Generate posterior draws for each target slice</span></span>
 <span><span class="va">predict_res</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/stats/predict.html" class="external-link">predict</a></span><span class="op">(</span>object <span class="op">=</span> <span class="va">fit_sim</span>, target <span class="op">=</span> <span class="va">target_grid</span>, posterior_size <span class="op">=</span> <span class="fl">100</span><span class="op">)</span></span></code></pre></div>
-<p>You can load the pre-computed prediction fixture
-<code>predict_sim</code>:</p>
+<p>You can generate predictions for <code>target_sim</code> using
+<code><a href="https://rdrr.io/r/stats/predict.html" class="external-link">predict()</a></code>:</p>
 <div class="sourceCode" id="cb6"><pre class="downlit sourceCode r">
-<code class="sourceCode R"><span><span class="fu"><a href="https://rdrr.io/r/utils/data.html" class="external-link">data</a></span><span class="op">(</span><span class="st">"predict_sim"</span>, package <span class="op">=</span> <span class="st">"imuGAP"</span><span class="op">)</span></span>
+<code class="sourceCode R"><span><span class="fu"><a href="https://rdrr.io/r/utils/data.html" class="external-link">data</a></span><span class="op">(</span><span class="st">"target_sim"</span>, package <span class="op">=</span> <span class="st">"imuGAP"</span><span class="op">)</span></span>
+<span><span class="va">predict_sim</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/stats/predict.html" class="external-link">predict</a></span><span class="op">(</span><span class="va">fit_sim</span>, target <span class="op">=</span> <span class="va">target_sim</span>, posterior_size <span class="op">=</span> <span class="fl">100</span><span class="op">)</span></span>
+<span><span class="co">#&gt; Warning in subset_draws_tail(draws_array, posterior_size): predict() is using a</span></span>
+<span><span class="co">#&gt; sub-sample of 100 posterior draws and does not check whether it is adequate</span></span>
+<span><span class="co">#&gt; (chain mixing, effective sample size); verify sufficiency statistics yourself</span></span>
+<span><span class="co">#&gt; </span></span>
+<span><span class="co">#&gt;  Elapsed Time: 0.008 seconds (Generated Quantities)</span></span>
 <span><span class="va">predict_sim</span></span>
 <span><span class="co">#&gt; An imuGAP predictions object (`imugap_predict`):</span></span>
 <span><span class="co">#&gt;   Targets:   1008 target population slices across 28 locations</span></span>
@@ -650,34 +359,34 @@ scale:</p>
 <span>  <span class="fu"><a href="https://rdrr.io/r/base/print.html" class="external-link">print</a></span><span class="op">(</span>row.names <span class="op">=</span> <span class="cn">FALSE</span><span class="op">)</span></span>
 <span><span class="co">#&gt;                     loc_id      mean      q2_5       q50     q97_5</span></span>
 <span><span class="co">#&gt;                     &lt;char&gt;     &lt;num&gt;     &lt;num&gt;     &lt;num&gt;     &lt;num&gt;</span></span>
-<span><span class="co">#&gt;                      State 0.8946351 0.8925955 0.8944248 0.8977817</span></span>
-<span><span class="co">#&gt;                    Scruggs 0.8976620 0.8948420 0.8978239 0.9000427</span></span>
-<span><span class="co">#&gt;                     Simone 0.8737999 0.8703366 0.8734358 0.8787324</span></span>
-<span><span class="co">#&gt;                     Watson 0.9122448 0.9097656 0.9119682 0.9159974</span></span>
-<span><span class="co">#&gt;       Chickadee Elementary 0.9151090 0.9108666 0.9148184 0.9206304</span></span>
-<span><span class="co">#&gt;           Nuthatch Academy 0.9060451 0.9019454 0.9062895 0.9098242</span></span>
-<span><span class="co">#&gt;          Blue Heron School 0.9153649 0.9094648 0.9161857 0.9199352</span></span>
-<span><span class="co">#&gt;      Flycatcher Elementary 0.9295064 0.9253698 0.9287364 0.9356968</span></span>
-<span><span class="co">#&gt;   Bluebird Learning Center 0.9265352 0.9154585 0.9269900 0.9345611</span></span>
-<span><span class="co">#&gt;            Catbird Academy 0.8943749 0.8902658 0.8942660 0.8984551</span></span>
-<span><span class="co">#&gt;           Finch Elementary 0.9012628 0.8891540 0.9008821 0.9104862</span></span>
-<span><span class="co">#&gt;             Sparrow School 0.9216028 0.9164939 0.9209905 0.9272995</span></span>
-<span><span class="co">#&gt;  Towhee Children's Academy 0.8470735 0.8383045 0.8470547 0.8547747</span></span>
-<span><span class="co">#&gt;         Warbler Elementary 0.8614970 0.8478057 0.8622466 0.8756050</span></span>
-<span><span class="co">#&gt;           Egret Elementary 0.9238309 0.9198052 0.9238293 0.9281432</span></span>
-<span><span class="co">#&gt;           Cardinal Academy 0.7105697 0.6874430 0.7106751 0.7393012</span></span>
-<span><span class="co">#&gt;             Bunting School 0.8061690 0.7908294 0.8086544 0.8184772</span></span>
-<span><span class="co">#&gt;            Tanager Academy 0.9362445 0.9288778 0.9351782 0.9437594</span></span>
-<span><span class="co">#&gt;       Oriole Youth Academy 0.8773500 0.8680091 0.8779804 0.8835338</span></span>
-<span><span class="co">#&gt;   Grosbeak Learning Center 0.6984793 0.6741735 0.6966527 0.7284255</span></span>
-<span><span class="co">#&gt;           Junco Elementary 0.8943746 0.8896275 0.8940465 0.9003281</span></span>
-<span><span class="co">#&gt;          Meadowlark School 0.8965407 0.8861296 0.8970340 0.9045736</span></span>
-<span><span class="co">#&gt;       Goldfinch Elementary 0.9133718 0.9077441 0.9128492 0.9202656</span></span>
-<span><span class="co">#&gt;        Mockingbird Academy 0.8978863 0.8917949 0.8973177 0.9055952</span></span>
-<span><span class="co">#&gt;    Kinglet Learning Center 0.9342161 0.9298471 0.9338830 0.9399232</span></span>
-<span><span class="co">#&gt;               Vireo School 0.9333107 0.9252616 0.9322058 0.9419858</span></span>
-<span><span class="co">#&gt;         Kingfisher Academy 0.8925455 0.8829126 0.8929833 0.9014285</span></span>
-<span><span class="co">#&gt;       Cormorant Elementary 0.9114412 0.9079059 0.9114791 0.9158983</span></span>
+<span><span class="co">#&gt;                      State 0.8940079 0.8907832 0.8941679 0.8969310</span></span>
+<span><span class="co">#&gt;                    Scruggs 0.8970034 0.8939307 0.8969319 0.9003074</span></span>
+<span><span class="co">#&gt;                     Simone 0.8731541 0.8683365 0.8730422 0.8783824</span></span>
+<span><span class="co">#&gt;                     Watson 0.9117171 0.9075245 0.9116770 0.9153120</span></span>
+<span><span class="co">#&gt;       Chickadee Elementary 0.9089543 0.9003977 0.9094833 0.9174278</span></span>
+<span><span class="co">#&gt;           Nuthatch Academy 0.9061930 0.9018515 0.9064959 0.9101608</span></span>
+<span><span class="co">#&gt;          Blue Heron School 0.9147722 0.9082263 0.9148792 0.9205813</span></span>
+<span><span class="co">#&gt;      Flycatcher Elementary 0.9305548 0.9224438 0.9306615 0.9372493</span></span>
+<span><span class="co">#&gt;   Bluebird Learning Center 0.9262699 0.9167084 0.9262983 0.9347834</span></span>
+<span><span class="co">#&gt;            Catbird Academy 0.8950420 0.8896678 0.8947968 0.8996156</span></span>
+<span><span class="co">#&gt;           Finch Elementary 0.8988180 0.8856018 0.8990310 0.9107243</span></span>
+<span><span class="co">#&gt;             Sparrow School 0.9222156 0.9146473 0.9221608 0.9286918</span></span>
+<span><span class="co">#&gt;  Towhee Children's Academy 0.8454037 0.8374972 0.8455044 0.8517553</span></span>
+<span><span class="co">#&gt;         Warbler Elementary 0.8603803 0.8438555 0.8615025 0.8741101</span></span>
+<span><span class="co">#&gt;           Egret Elementary 0.9217564 0.9153553 0.9217696 0.9271527</span></span>
+<span><span class="co">#&gt;           Cardinal Academy 0.6986351 0.6622681 0.6996499 0.7299611</span></span>
+<span><span class="co">#&gt;             Bunting School 0.8066969 0.7933845 0.8060293 0.8204780</span></span>
+<span><span class="co">#&gt;            Tanager Academy 0.9356521 0.9286317 0.9362545 0.9415323</span></span>
+<span><span class="co">#&gt;       Oriole Youth Academy 0.8770423 0.8707696 0.8770191 0.8842683</span></span>
+<span><span class="co">#&gt;   Grosbeak Learning Center 0.7032824 0.6665578 0.7065027 0.7359064</span></span>
+<span><span class="co">#&gt;           Junco Elementary 0.8947359 0.8889247 0.8949465 0.8999059</span></span>
+<span><span class="co">#&gt;          Meadowlark School 0.8970573 0.8862063 0.8972759 0.9067078</span></span>
+<span><span class="co">#&gt;       Goldfinch Elementary 0.9095987 0.9007702 0.9102498 0.9155249</span></span>
+<span><span class="co">#&gt;        Mockingbird Academy 0.8987596 0.8897538 0.8982862 0.9086905</span></span>
+<span><span class="co">#&gt;    Kinglet Learning Center 0.9340020 0.9284816 0.9342274 0.9397870</span></span>
+<span><span class="co">#&gt;               Vireo School 0.9341416 0.9275038 0.9344877 0.9395761</span></span>
+<span><span class="co">#&gt;         Kingfisher Academy 0.8919293 0.8798403 0.8928968 0.9013893</span></span>
+<span><span class="co">#&gt;       Cormorant Elementary 0.9114282 0.9063228 0.9113392 0.9170623</span></span>
 <span><span class="co">#&gt;                     loc_id      mean      q2_5       q50     q97_5</span></span>
 <span><span class="co">#&gt;                     &lt;char&gt;     &lt;num&gt;     &lt;num&gt;     &lt;num&gt;     &lt;num&gt;</span></span></code></pre></div>
 <div class="section level4">
@@ -744,37 +453,57 @@ counties:</p>
 </div>
 <hr>
 </div>
-<div class="section level4">
-<h4 id="extracting-long-format-draws-for-custom-analysis">Extracting Long-Format Draws for Custom Analysis<a class="anchor" aria-label="anchor" href="#extracting-long-format-draws-for-custom-analysis"></a>
-</h4>
-<p>Use <code><a href="https://rdrr.io/r/base/as.data.frame.html" class="external-link">as.data.frame()</a></code> to extract individual MCMC draws in
-a tidy, long format:</p>
+</div>
+<div class="section level3">
+<h3 id="putting-it-all-together">6. Putting It All Together<a class="anchor" aria-label="anchor" href="#putting-it-all-together"></a>
+</h3>
+<p>The following block shows the complete start-to-finish analysis
+workflow in one place:</p>
 <div class="sourceCode" id="cb10"><pre class="downlit sourceCode r">
-<code class="sourceCode R"><span><span class="va">draws_df</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/as.data.frame.html" class="external-link">as.data.frame</a></span><span class="op">(</span><span class="va">predict_sim</span><span class="op">)</span></span>
-<span><span class="fu"><a href="https://rdrr.io/r/utils/head.html" class="external-link">head</a></span><span class="op">(</span><span class="va">draws_df</span><span class="op">)</span></span>
-<span><span class="co">#&gt;    iteration chain obs_c_id loc_id   age cohort  dose weight loc_c_id coverage</span></span>
-<span><span class="co">#&gt;        &lt;int&gt; &lt;int&gt;    &lt;int&gt; &lt;char&gt; &lt;int&gt;  &lt;num&gt; &lt;num&gt;  &lt;num&gt;    &lt;int&gt;    &lt;num&gt;</span></span>
-<span><span class="co">#&gt; 1:         1     1        1  State     1     29     1      1        1        0</span></span>
-<span><span class="co">#&gt; 2:         2     1        1  State     1     29     1      1        1        0</span></span>
-<span><span class="co">#&gt; 3:         3     1        1  State     1     29     1      1        1        0</span></span>
-<span><span class="co">#&gt; 4:         4     1        1  State     1     29     1      1        1        0</span></span>
-<span><span class="co">#&gt; 5:         5     1        1  State     1     29     1      1        1        0</span></span>
-<span><span class="co">#&gt; 6:         6     1        1  State     1     29     1      1        1        0</span></span></code></pre></div>
+<code class="sourceCode R"><span><span class="kw"><a href="https://rdrr.io/r/base/library.html" class="external-link">library</a></span><span class="op">(</span><span class="va"><a href="https://accidda.github.io/imuGAP/">imuGAP</a></span><span class="op">)</span></span>
+<span></span>
+<span><span class="co"># 1. Load inputs - replace loading the example data with your inputs</span></span>
+<span><span class="fu"><a href="https://rdrr.io/r/utils/data.html" class="external-link">data</a></span><span class="op">(</span><span class="st">"locations_sim"</span>, package <span class="op">=</span> <span class="st">"imuGAP"</span><span class="op">)</span></span>
+<span><span class="fu"><a href="https://rdrr.io/r/utils/data.html" class="external-link">data</a></span><span class="op">(</span><span class="st">"observations_sim"</span>, package <span class="op">=</span> <span class="st">"imuGAP"</span><span class="op">)</span></span>
+<span><span class="fu"><a href="https://rdrr.io/r/utils/data.html" class="external-link">data</a></span><span class="op">(</span><span class="st">"populations_sim"</span>, package <span class="op">=</span> <span class="st">"imuGAP"</span><span class="op">)</span></span>
+<span></span>
+<span><span class="co"># 2. Configure options and fit the model</span></span>
+<span><span class="va">model_opts</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/imugap_options.html">imugap_options</a></span><span class="op">(</span>df <span class="op">=</span> <span class="fl">5L</span>, dose_schedule <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="fl">1</span>, <span class="fl">4</span><span class="op">)</span><span class="op">)</span></span>
+<span><span class="va">stan_opts</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://accidda.github.io/flexstanr/reference/stan_options.html" class="external-link">stan_options</a></span><span class="op">(</span>chains <span class="op">=</span> <span class="fl">4L</span>, iter <span class="op">=</span> <span class="fl">1000L</span>, threading <span class="op">=</span> <span class="cn">TRUE</span><span class="op">)</span></span>
+<span><span class="va">fit</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/sampling.html">sampling</a></span><span class="op">(</span></span>
+<span>  observations <span class="op">=</span> <span class="va">observations_sim</span>,</span>
+<span>  populations <span class="op">=</span> <span class="va">populations_sim</span>,</span>
+<span>  locations <span class="op">=</span> <span class="va">locations_sim</span>,</span>
+<span>  imugap_opts <span class="op">=</span> <span class="va">model_opts</span>,</span>
+<span>  stan_opts <span class="op">=</span> <span class="va">stan_opts</span></span>
+<span><span class="op">)</span></span>
+<span></span>
+<span><span class="co"># 3. Define a target grid, predict, and summarize coverage</span></span>
+<span><span class="va">target</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/create_target.html">create_target</a></span><span class="op">(</span></span>
+<span>  location <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/unique.html" class="external-link">unique</a></span><span class="op">(</span><span class="va">locations_sim</span><span class="op">$</span><span class="va">loc_id</span><span class="op">)</span>,</span>
+<span>  age <span class="op">=</span> <span class="fl">1</span><span class="op">:</span><span class="fl">18</span>,</span>
+<span>  cohort <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/Extremes.html" class="external-link">max</a></span><span class="op">(</span><span class="va">populations_sim</span><span class="op">$</span><span class="va">cohort</span><span class="op">)</span> <span class="op">-</span> <span class="fl">18</span>,</span>
+<span>  dose <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="fl">1</span>, <span class="fl">2</span><span class="op">)</span>,</span>
+<span>  mode <span class="op">=</span> <span class="st">"snapshot"</span></span>
+<span><span class="op">)</span></span>
+<span><span class="va">preds</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/stats/predict.html" class="external-link">predict</a></span><span class="op">(</span><span class="va">fit</span>, target <span class="op">=</span> <span class="va">target</span>, posterior_size <span class="op">=</span> <span class="fl">100</span><span class="op">)</span></span>
+<span><span class="fu"><a href="https://rdrr.io/r/base/summary.html" class="external-link">summary</a></span><span class="op">(</span><span class="va">preds</span><span class="op">)</span></span></code></pre></div>
 <hr>
 </div>
 </div>
-</div>
 <div class="section level2">
-<h2 id="summary-and-guide-to-other-vignettes">Summary and Guide to Other Vignettes<a class="anchor" aria-label="anchor" href="#summary-and-guide-to-other-vignettes"></a>
+<h2 id="further-reading">Further Reading<a class="anchor" aria-label="anchor" href="#further-reading"></a>
 </h2>
 <p>To explore advanced features and deeper technical details, see the
-following companion vignettes:</p>
+companion vignettes:</p>
 <ul>
 <li><p><strong><a href="example_data.html">Included Example Datasets and
 Data Validation</a></strong>: Detailed documentation of the bundled
 simulation fixtures, surveillance stream types (ChildVaxView,
-SchoolVaxView, TeenVaxView), canonicalization rules, and validation
-error diagnostics.</p></li>
+SchoolVaxView, TeenVaxView, county 6th-grade surveys, and school
+records, including left- and right-censored streams and noiseless
+fixtures), canonicalization rules, and validation error
+diagnostics.</p></li>
 <li><p><strong><a href="user_specified_layers.html">Flexible Location
 Layers in imuGAP</a></strong>: Demonstrates how <code>imuGAP</code>
 estimates the process model across 1-layer, 2-layer, and multi-layer
@@ -789,6 +518,15 @@ parameter recovery trace plots for
 <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>δ</mi><mtext mathvariant="normal">loc</mtext></msub><annotation encoding="application/x-tex">\delta_{\text{loc}}</annotation></semantics></math>,
 and
 <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>λ</mi><annotation encoding="application/x-tex">\lambda</annotation></semantics></math>.</p></li>
+<li><p><strong><a href="leave_some_out.html">Model Evaluation &amp;
+PSIS-LOO Cross-Validation</a></strong>: Shows how to compute pointwise
+log-likelihoods and compare models using <code><a href="https://mc-stan.org/loo/reference/loo.html" class="external-link">loo::loo()</a></code> and
+Pareto-smoothed importance sampling diagnostics.</p></li>
+<li><p><strong><a href="numerical_approximations.html">Numerical
+Approximations in imuGAP</a></strong>: Documents the numerical methods
+used inside Stan, including Camp-Paulson approximations for large-sample
+censored binomial CDFs and Taylor guards for coinciding dose hazard
+rates.</p></li>
 </ul>
 </div>
   </main><aside class="col-md-3"><nav id="toc" aria-label="Table of contents"><h2>On this page</h2>

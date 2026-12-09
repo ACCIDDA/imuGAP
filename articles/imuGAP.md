@@ -2,15 +2,18 @@
 
 ## Introduction
 
-`imuGAP` (Immunity: Geographic & Age-based Projection) estimates an
-underlying process model for vaccination on an arbitrary hierarchical
-population structure, which can then be used to predict vaccination
-coverage. Internally, `imuGAP` performs Bayesian inference via the Stan
-probabilistic programming language.
+`imuGAP` (Immunity: Geographic & Age-based Projection) solves the
+problem of getting vaccine-derived immunity estimates for populations
+where we do not have direct estimates, such as when a particular
+location reports intermittently or we only have stale observations for a
+cohort from many years ago.
 
-The package enables researchers and public health analysts to synthesize
-across multiple heterogeneous surveillance streams (such as national
-surveys, state school entry records, and local coverage censuses) to:
+`imuGAP` works with your [population
+structure](https://accidda.github.io/imuGAP/articles/user_specified_layers.md)
+and your mixture of data streams (e.g. national surveys, local school
+entry records, and/or one-off coverage censuses) to create a vaccination
+uptake model. In essence, `imuGAP` performs a custom regression, which
+you can then use like any other regression model, for example to:
 
 1.  **Estimate current vaccination coverage** across arbitrary
     sub-populations and geographic levels.
@@ -19,6 +22,11 @@ surveys, state school entry records, and local coverage censuses) to:
 3.  **Impute missing data gaps** across unobserved years, age groups, or
     sub-regions by leveraging inferred relationships via the process
     model.
+
+This vignette walks through a complete `imuGAP` analysis from start to
+finish: preparing the hierarchical inputs, configuring and fitting the
+Bayesian process model, generating predictions on a target grid, and
+summarizing and plotting the resulting coverage estimates.
 
 #### Core Model Intuition
 
@@ -54,14 +62,22 @@ The following diagram shows the end-to-end fit and predict workflow:
 `imuGAP` requires three core input tables:
 
 1.  `locations`: The nested population hierarchy (e.g. State
-    $`\rightarrow`$ County $`\rightarrow`$ School). This may optionally
-    include population sizes, which may be necessary to ensure accurate
-    results when entities within the same layer differ substantially in
-    size.
+    $`\rightarrow`$ County $`\rightarrow`$ School). Where possible,
+    include a population size for the leaf locations (i.e. locations
+    with no sub-locations). For the Schools in this example, population
+    could be total enrollment (or average enrollment over the estimation
+    period). When population sizes are not provided, `imuGAP` assumes
+    all leaf locations have the same relative size, which is fine and
+    convenient when leaves are comparable in size, but leads to
+    estimation error when that assumption does not hold.
 2.  `observations`: Empirical survey counts (`positive` and `sample_n`)
-    and censoring indicators.
-3.  `populations`: Metadata and fractional weights mapping observations
-    to discrete location/age/cohort/dose slices.
+    and censoring indicators (for left-censored, right-censored, and
+    uncensored observations).
+3.  `populations`: Observation metadata indicating the weighted mixture
+    of contributions by location, cohort/age, and dose.
+    Single-population observations default to `weight = 1`, while
+    observations that mix populations can be weighted to reflect their
+    relative size in the sample.
 
 ``` r
 
@@ -85,21 +101,21 @@ head(locations_sim)
 head(observations_sim[, .(obs_id, loc_id, positive, sample_n, censored)])
 #>    obs_id               loc_id positive sample_n censored
 #>     <int>               <char>    <num>    <int>    <num>
-#> 1:      1 Chickadee Elementary      136      155       NA
-#> 2:      2 Chickadee Elementary      126      152       NA
-#> 3:      3 Chickadee Elementary      134      156       NA
-#> 4:      4 Chickadee Elementary      129      155       NA
-#> 5:      5 Chickadee Elementary      143      155       NA
-#> 6:      6 Chickadee Elementary      140      158       NA
+#> 1:      1 Chickadee Elementary      142      155        0
+#> 2:      2 Chickadee Elementary      132      152        0
+#> 3:      3 Chickadee Elementary      140      156        0
+#> 4:      4 Chickadee Elementary      136      155        0
+#> 5:      5 Chickadee Elementary      147      155        0
+#> 6:      6 Chickadee Elementary      146      158        0
 head(populations_sim)
 #>    obs_id               loc_id cohort   age  dose weight
 #>     <int>               <char>  <int> <int> <int>  <num>
-#> 1:      1 Chickadee Elementary      1     5     2      1
-#> 2:      2 Chickadee Elementary      2     5     2      1
-#> 3:      3 Chickadee Elementary      3     5     2      1
-#> 4:      4 Chickadee Elementary      4     5     2      1
-#> 5:      5 Chickadee Elementary      5     5     2      1
-#> 6:      6 Chickadee Elementary      6     5     2      1
+#> 1:     15 Chickadee Elementary     15     5     2      1
+#> 2:     16 Chickadee Elementary     16     5     2      1
+#> 3:     17 Chickadee Elementary     17     5     2      1
+#> 4:     18 Chickadee Elementary     18     5     2      1
+#> 5:     19 Chickadee Elementary     19     5     2      1
+#> 6:     20 Chickadee Elementary     20     5     2      1
 ```
 
 Input datasets are automatically validated and canonicalized during
@@ -109,13 +125,10 @@ sampling via
 and
 [`canonicalize_populations()`](https://accidda.github.io/imuGAP/reference/canonicalize.md).
 
-For an in-depth walkthrough of flexible surveillance stream
-structures—including right-censored observations (such as when
-surveillance reports only complete coverage for a bundle of vaccines,
-not specifically the target vaccine) and composite observations that mix
-multiple age groups or populations—see **[Included Example Datasets and
-Data
-Validation](https://accidda.github.io/imuGAP/articles/example_data.md)**.
+For an in-depth walkthrough of data stream flexibility (e.g. censored
+observations or composite observations that mix multiple age groups or
+populations), see **[our example
+datasets](https://accidda.github.io/imuGAP/articles/example_data.md)**.
 
 ------------------------------------------------------------------------
 
@@ -156,339 +169,29 @@ data("fit_sim", package = "imuGAP")
 fit_sim
 #> An imuGAP model fit (`imugap_fit`):
 #>   Hierarchy:    28 locations across 3 layers (root: 'State')
-#>   Observations: 841 total (775 uncensored, 0 left-censored, 66 right-censored)
+#>   Observations: 841 total (719 uncensored, 56 left-censored, 66 right-censored)
 #> 
 #> Inference for Stan model: bspline_static_zero_halley2_logit.
 #> 4 chains, each with iter=125; warmup=0; thin=1; 
 #> post-warmup draws per chain=125, total post-warmup draws=500.
 #> 
-#>                       mean se_mean   sd      2.5%       25%       50%       75%
-#> beta_bs[1]           -1.68    0.00 0.03     -1.74     -1.70     -1.68     -1.66
-#> beta_bs[2]           -1.88    0.00 0.05     -1.98     -1.91     -1.88     -1.84
-#> beta_bs[3]           -2.48    0.00 0.09     -2.64     -2.54     -2.49     -2.42
-#> beta_bs[4]           -3.13    0.00 0.10     -3.32     -3.19     -3.13     -3.07
-#> beta_bs[5]           -2.59    0.00 0.09     -2.76     -2.64     -2.59     -2.53
-#> sigma_layer[1]        0.73    0.11 0.52      0.21      0.37      0.54      0.87
-#> sigma_layer[2]        0.71    0.01 0.11      0.53      0.63      0.70      0.77
-#> lambda_raw[1]         1.02    0.00 0.03      0.97      1.00      1.02      1.03
-#> lambda_raw[2]         1.07    0.00 0.01      1.04      1.06      1.07      1.08
-#> raw_phi_root[1]      -1.68    0.00 0.03     -1.74     -1.70     -1.68     -1.66
-#> raw_phi_root[2]      -1.72    0.00 0.02     -1.77     -1.74     -1.72     -1.70
-#> raw_phi_root[3]      -1.77    0.00 0.02     -1.81     -1.78     -1.77     -1.75
-#> raw_phi_root[4]      -1.81    0.00 0.02     -1.86     -1.83     -1.82     -1.80
-#> raw_phi_root[5]      -1.86    0.00 0.02     -1.91     -1.88     -1.87     -1.85
-#> raw_phi_root[6]      -1.92    0.00 0.02     -1.96     -1.93     -1.92     -1.90
-#> raw_phi_root[7]      -1.97    0.00 0.02     -2.02     -1.99     -1.97     -1.95
-#> raw_phi_root[8]      -2.03    0.00 0.02     -2.07     -2.04     -2.03     -2.01
-#> raw_phi_root[9]      -2.08    0.00 0.02     -2.13     -2.10     -2.08     -2.07
-#> raw_phi_root[10]     -2.14    0.00 0.03     -2.19     -2.16     -2.14     -2.13
-#> raw_phi_root[11]     -2.21    0.00 0.03     -2.26     -2.22     -2.21     -2.19
-#> raw_phi_root[12]     -2.27    0.00 0.03     -2.32     -2.29     -2.27     -2.25
-#> raw_phi_root[13]     -2.33    0.00 0.03     -2.39     -2.35     -2.33     -2.31
-#> raw_phi_root[14]     -2.39    0.00 0.03     -2.46     -2.42     -2.39     -2.37
-#> raw_phi_root[15]     -2.46    0.00 0.03     -2.52     -2.48     -2.46     -2.44
-#> raw_phi_root[16]     -2.52    0.00 0.04     -2.59     -2.55     -2.52     -2.50
-#> raw_phi_root[17]     -2.59    0.00 0.04     -2.66     -2.61     -2.59     -2.56
-#> raw_phi_root[18]     -2.65    0.00 0.04     -2.73     -2.68     -2.65     -2.62
-#> raw_phi_root[19]     -2.71    0.00 0.04     -2.79     -2.74     -2.71     -2.68
-#> raw_phi_root[20]     -2.76    0.00 0.04     -2.85     -2.79     -2.76     -2.73
-#> raw_phi_root[21]     -2.81    0.00 0.05     -2.89     -2.84     -2.81     -2.77
-#> raw_phi_root[22]     -2.84    0.00 0.05     -2.93     -2.87     -2.84     -2.81
-#> raw_phi_root[23]     -2.87    0.00 0.05     -2.96     -2.90     -2.87     -2.83
-#> raw_phi_root[24]     -2.88    0.00 0.05     -2.98     -2.91     -2.88     -2.85
-#> raw_phi_root[25]     -2.88    0.00 0.05     -2.97     -2.91     -2.88     -2.84
-#> raw_phi_root[26]     -2.86    0.00 0.05     -2.96     -2.89     -2.86     -2.83
-#> raw_phi_root[27]     -2.82    0.00 0.05     -2.92     -2.85     -2.82     -2.79
-#> raw_phi_root[28]     -2.77    0.00 0.05     -2.87     -2.80     -2.77     -2.73
-#> raw_phi_root[29]     -2.69    0.00 0.07     -2.82     -2.73     -2.69     -2.64
-#> raw_phi_root[30]     -2.59    0.00 0.09     -2.76     -2.64     -2.59     -2.53
-#> mu_offset[1,1]       -0.03    0.00 0.00     -0.03     -0.03     -0.03     -0.02
-#> mu_offset[1,2]       -0.09    0.00 0.01     -0.12     -0.10     -0.09     -0.08
-#> mu_offset[1,3]       -0.20    0.00 0.03     -0.26     -0.21     -0.19     -0.18
-#> mu_offset[1,4]       -0.13    0.00 0.04     -0.21     -0.15     -0.12     -0.10
-#> mu_offset[2,1]       -0.03    0.00 0.00     -0.03     -0.03     -0.03     -0.03
-#> mu_offset[2,2]       -0.09    0.00 0.01     -0.12     -0.10     -0.09     -0.08
-#> mu_offset[2,3]       -0.20    0.00 0.03     -0.26     -0.22     -0.20     -0.19
-#> mu_offset[2,4]       -0.13    0.00 0.04     -0.21     -0.15     -0.12     -0.10
-#> mu_offset[3,1]       -0.03    0.00 0.00     -0.04     -0.03     -0.03     -0.03
-#> mu_offset[3,2]       -0.09    0.00 0.01     -0.12     -0.10     -0.09     -0.08
-#> mu_offset[3,3]       -0.21    0.00 0.03     -0.27     -0.23     -0.21     -0.19
-#> mu_offset[3,4]       -0.13    0.00 0.04     -0.21     -0.15     -0.13     -0.10
-#> mu_offset[4,1]       -0.03    0.00 0.00     -0.04     -0.03     -0.03     -0.03
-#> mu_offset[4,2]       -0.09    0.00 0.01     -0.12     -0.10     -0.09     -0.09
-#> mu_offset[4,3]       -0.22    0.00 0.03     -0.28     -0.23     -0.21     -0.20
-#> mu_offset[4,4]       -0.13    0.00 0.04     -0.21     -0.15     -0.13     -0.10
-#> mu_offset[5,1]       -0.03    0.00 0.00     -0.04     -0.03     -0.03     -0.03
-#> mu_offset[5,2]       -0.10    0.00 0.01     -0.12     -0.10     -0.09     -0.09
-#> mu_offset[5,3]       -0.22    0.00 0.03     -0.28     -0.24     -0.22     -0.20
-#> mu_offset[5,4]       -0.13    0.00 0.04     -0.22     -0.15     -0.13     -0.10
-#> mu_offset[6,1]       -0.03    0.00 0.00     -0.04     -0.03     -0.03     -0.03
-#> mu_offset[6,2]       -0.10    0.00 0.01     -0.12     -0.11     -0.10     -0.09
-#> mu_offset[6,3]       -0.23    0.00 0.03     -0.29     -0.24     -0.22     -0.21
-#> mu_offset[6,4]       -0.13    0.00 0.04     -0.22     -0.15     -0.13     -0.11
-#> mu_offset[7,1]       -0.03    0.00 0.00     -0.04     -0.03     -0.03     -0.03
-#> mu_offset[7,2]       -0.10    0.00 0.01     -0.12     -0.11     -0.10     -0.09
-#> mu_offset[7,3]       -0.23    0.00 0.03     -0.30     -0.25     -0.23     -0.21
-#> mu_offset[7,4]       -0.13    0.00 0.04     -0.22     -0.15     -0.13     -0.11
-#> mu_offset[8,1]       -0.03    0.00 0.00     -0.04     -0.03     -0.03     -0.03
-#> mu_offset[8,2]       -0.10    0.00 0.01     -0.13     -0.11     -0.10     -0.09
-#> mu_offset[8,3]       -0.24    0.00 0.03     -0.30     -0.26     -0.24     -0.22
-#> mu_offset[8,4]       -0.14    0.00 0.04     -0.22     -0.16     -0.13     -0.11
-#> mu_offset[9,1]       -0.03    0.00 0.00     -0.04     -0.03     -0.03     -0.03
-#> mu_offset[9,2]       -0.10    0.00 0.01     -0.13     -0.11     -0.10     -0.09
-#> mu_offset[9,3]       -0.25    0.00 0.03     -0.31     -0.26     -0.24     -0.23
-#> mu_offset[9,4]       -0.14    0.00 0.04     -0.22     -0.16     -0.13     -0.11
-#> mu_offset[10,1]      -0.03    0.00 0.00     -0.04     -0.03     -0.03     -0.03
-#> mu_offset[10,2]      -0.10    0.00 0.01     -0.13     -0.11     -0.10     -0.09
-#> mu_offset[10,3]      -0.25    0.00 0.03     -0.32     -0.27     -0.25     -0.23
-#> mu_offset[10,4]      -0.14    0.00 0.04     -0.22     -0.16     -0.13     -0.11
-#> mu_offset[11,1]      -0.03    0.00 0.00     -0.04     -0.03     -0.03     -0.03
-#> mu_offset[11,2]      -0.11    0.00 0.01     -0.13     -0.11     -0.10     -0.10
-#> mu_offset[11,3]      -0.26    0.00 0.03     -0.32     -0.28     -0.26     -0.24
-#> mu_offset[11,4]      -0.14    0.00 0.04     -0.22     -0.16     -0.13     -0.11
-#> mu_offset[12,1]      -0.03    0.00 0.00     -0.04     -0.03     -0.03     -0.03
-#> mu_offset[12,2]      -0.11    0.00 0.01     -0.13     -0.12     -0.11     -0.10
-#> mu_offset[12,3]      -0.26    0.00 0.03     -0.33     -0.28     -0.26     -0.24
-#> mu_offset[12,4]      -0.14    0.00 0.04     -0.22     -0.16     -0.13     -0.11
-#> mu_offset[13,1]      -0.03    0.00 0.00     -0.04     -0.04     -0.03     -0.03
-#> mu_offset[13,2]      -0.11    0.00 0.01     -0.14     -0.12     -0.11     -0.10
-#> mu_offset[13,3]      -0.27    0.00 0.03     -0.34     -0.29     -0.27     -0.25
-#> mu_offset[13,4]      -0.14    0.00 0.04     -0.23     -0.16     -0.13     -0.11
-#> mu_offset[14,1]      -0.03    0.00 0.00     -0.04     -0.04     -0.03     -0.03
-#> mu_offset[14,2]      -0.11    0.00 0.01     -0.14     -0.12     -0.11     -0.10
-#> mu_offset[14,3]      -0.28    0.00 0.03     -0.34     -0.29     -0.27     -0.26
-#> mu_offset[14,4]      -0.14    0.00 0.04     -0.23     -0.16     -0.14     -0.11
-#> mu_offset[15,1]      -0.03    0.00 0.00     -0.04     -0.04     -0.03     -0.03
-#> mu_offset[15,2]      -0.11    0.00 0.01     -0.14     -0.12     -0.11     -0.10
-#> mu_offset[15,3]      -0.28    0.00 0.03     -0.35     -0.30     -0.28     -0.26
-#> mu_offset[15,4]      -0.14    0.00 0.04     -0.23     -0.16     -0.14     -0.11
-#> mu_offset[16,1]      -0.03    0.00 0.00     -0.04     -0.04     -0.03     -0.03
-#> mu_offset[16,2]      -0.11    0.00 0.01     -0.14     -0.12     -0.11     -0.10
-#> mu_offset[16,3]      -0.29    0.00 0.03     -0.35     -0.30     -0.28     -0.27
-#> mu_offset[16,4]      -0.14    0.00 0.04     -0.23     -0.16     -0.14     -0.11
-#> mu_offset[17,1]      -0.03    0.00 0.00     -0.04     -0.04     -0.03     -0.03
-#> mu_offset[17,2]      -0.11    0.00 0.01     -0.14     -0.12     -0.11     -0.10
-#> mu_offset[17,3]      -0.29    0.00 0.03     -0.36     -0.31     -0.29     -0.27
-#> mu_offset[17,4]      -0.14    0.00 0.04     -0.23     -0.16     -0.14     -0.11
-#> mu_offset[18,1]      -0.03    0.00 0.00     -0.04     -0.04     -0.03     -0.03
-#> mu_offset[18,2]      -0.11    0.00 0.01     -0.14     -0.12     -0.11     -0.10
-#> mu_offset[18,3]      -0.30    0.00 0.03     -0.36     -0.31     -0.29     -0.27
-#> mu_offset[18,4]      -0.14    0.00 0.04     -0.23     -0.16     -0.14     -0.11
-#> mu_offset[19,1]      -0.03    0.00 0.00     -0.04     -0.04     -0.03     -0.03
-#> mu_offset[19,2]      -0.12    0.00 0.01     -0.14     -0.12     -0.11     -0.11
-#> mu_offset[19,3]      -0.30    0.00 0.03     -0.37     -0.32     -0.30     -0.28
-#> mu_offset[19,4]      -0.14    0.00 0.04     -0.23     -0.17     -0.14     -0.11
-#> mu_offset[20,1]      -0.03    0.00 0.00     -0.04     -0.04     -0.03     -0.03
-#> mu_offset[20,2]      -0.12    0.00 0.01     -0.15     -0.13     -0.12     -0.11
-#> mu_offset[20,3]      -0.30    0.00 0.03     -0.37     -0.32     -0.30     -0.28
-#> mu_offset[20,4]      -0.14    0.00 0.04     -0.23     -0.17     -0.14     -0.11
-#> mu_offset[21,1]      -0.04    0.00 0.00     -0.04     -0.04     -0.03     -0.03
-#> mu_offset[21,2]      -0.12    0.00 0.01     -0.15     -0.13     -0.12     -0.11
-#> mu_offset[21,3]      -0.31    0.00 0.03     -0.38     -0.33     -0.30     -0.28
-#> mu_offset[21,4]      -0.14    0.00 0.04     -0.23     -0.17     -0.14     -0.11
-#> mu_offset[22,1]      -0.04    0.00 0.00     -0.04     -0.04     -0.03     -0.03
-#> mu_offset[22,2]      -0.12    0.00 0.01     -0.15     -0.13     -0.12     -0.11
-#> mu_offset[22,3]      -0.31    0.00 0.03     -0.38     -0.33     -0.31     -0.29
-#> mu_offset[22,4]      -0.14    0.00 0.04     -0.23     -0.17     -0.14     -0.11
-#> mu_offset[23,1]      -0.04    0.00 0.00     -0.04     -0.04     -0.04     -0.03
-#> mu_offset[23,2]      -0.12    0.00 0.01     -0.15     -0.13     -0.12     -0.11
-#> mu_offset[23,3]      -0.31    0.00 0.03     -0.38     -0.33     -0.31     -0.29
-#> mu_offset[23,4]      -0.14    0.00 0.04     -0.23     -0.17     -0.14     -0.12
-#> mu_offset[24,1]      -0.04    0.00 0.00     -0.04     -0.04     -0.04     -0.03
-#> mu_offset[24,2]      -0.12    0.00 0.01     -0.15     -0.13     -0.12     -0.11
-#> mu_offset[24,3]      -0.31    0.00 0.03     -0.38     -0.33     -0.31     -0.29
-#> mu_offset[24,4]      -0.14    0.00 0.04     -0.23     -0.17     -0.14     -0.12
-#> mu_offset[25,1]      -0.04    0.00 0.00     -0.04     -0.04     -0.04     -0.03
-#> mu_offset[25,2]      -0.12    0.00 0.01     -0.15     -0.13     -0.12     -0.11
-#> mu_offset[25,3]      -0.31    0.00 0.03     -0.38     -0.33     -0.31     -0.29
-#> mu_offset[25,4]      -0.14    0.00 0.04     -0.23     -0.17     -0.14     -0.12
-#> mu_offset[26,1]      -0.04    0.00 0.00     -0.04     -0.04     -0.04     -0.03
-#> mu_offset[26,2]      -0.12    0.00 0.01     -0.15     -0.13     -0.12     -0.11
-#> mu_offset[26,3]      -0.31    0.00 0.03     -0.38     -0.33     -0.31     -0.29
-#> mu_offset[26,4]      -0.14    0.00 0.04     -0.23     -0.17     -0.14     -0.12
-#> mu_offset[27,1]      -0.04    0.00 0.00     -0.04     -0.04     -0.03     -0.03
-#> mu_offset[27,2]      -0.12    0.00 0.01     -0.15     -0.13     -0.12     -0.11
-#> mu_offset[27,3]      -0.31    0.00 0.03     -0.38     -0.33     -0.30     -0.29
-#> mu_offset[27,4]      -0.14    0.00 0.04     -0.23     -0.17     -0.14     -0.11
-#> mu_offset[28,1]      -0.03    0.00 0.00     -0.04     -0.04     -0.03     -0.03
-#> mu_offset[28,2]      -0.12    0.00 0.01     -0.15     -0.13     -0.12     -0.11
-#> mu_offset[28,3]      -0.30    0.00 0.03     -0.37     -0.32     -0.30     -0.28
-#> mu_offset[28,4]      -0.14    0.00 0.04     -0.23     -0.17     -0.14     -0.11
-#> mu_offset[29,1]      -0.03    0.00 0.00     -0.04     -0.04     -0.03     -0.03
-#> mu_offset[29,2]      -0.11    0.00 0.01     -0.14     -0.12     -0.11     -0.11
-#> mu_offset[29,3]      -0.30    0.00 0.03     -0.37     -0.32     -0.30     -0.28
-#> mu_offset[29,4]      -0.14    0.00 0.04     -0.23     -0.16     -0.14     -0.11
-#> mu_offset[30,1]      -0.03    0.00 0.00     -0.04     -0.04     -0.03     -0.03
-#> mu_offset[30,2]      -0.11    0.00 0.01     -0.14     -0.12     -0.11     -0.10
-#> mu_offset[30,3]      -0.29    0.00 0.03     -0.36     -0.31     -0.29     -0.27
-#> mu_offset[30,4]      -0.14    0.00 0.04     -0.23     -0.16     -0.14     -0.11
-#> lp__             -76846.29    0.50 5.31 -76858.33 -76849.54 -76845.78 -76842.48
-#>                      97.5% n_eff Rhat
-#> beta_bs[1]           -1.62   760 1.01
-#> beta_bs[2]           -1.77  1069 1.00
-#> beta_bs[3]           -2.31   720 1.01
-#> beta_bs[4]           -2.94  1071 1.00
-#> beta_bs[5]           -2.42   707 1.00
-#> sigma_layer[1]        2.06    22 1.20
-#> sigma_layer[2]        0.96   181 1.01
-#> lambda_raw[1]         1.07   789 1.01
-#> lambda_raw[2]         1.10   871 1.00
-#> raw_phi_root[1]      -1.62   760 1.01
-#> raw_phi_root[2]      -1.67   824 1.01
-#> raw_phi_root[3]      -1.72   904 1.01
-#> raw_phi_root[4]      -1.77   794 1.01
-#> raw_phi_root[5]      -1.82   935 1.01
-#> raw_phi_root[6]      -1.87   934 1.01
-#> raw_phi_root[7]      -1.92   845 1.01
-#> raw_phi_root[8]      -1.98   618 1.01
-#> raw_phi_root[9]      -2.04   484 1.01
-#> raw_phi_root[10]     -2.09   390 1.02
-#> raw_phi_root[11]     -2.15   351 1.02
-#> raw_phi_root[12]     -2.21   338 1.02
-#> raw_phi_root[13]     -2.27   336 1.02
-#> raw_phi_root[14]     -2.33   346 1.02
-#> raw_phi_root[15]     -2.39   372 1.02
-#> raw_phi_root[16]     -2.45   419 1.01
-#> raw_phi_root[17]     -2.52   500 1.01
-#> raw_phi_root[18]     -2.58   553 1.01
-#> raw_phi_root[19]     -2.63   659 1.01
-#> raw_phi_root[20]     -2.68   734 1.01
-#> raw_phi_root[21]     -2.72   831 1.00
-#> raw_phi_root[22]     -2.75  1007 1.00
-#> raw_phi_root[23]     -2.77  1102 1.00
-#> raw_phi_root[24]     -2.78  1122 1.00
-#> raw_phi_root[25]     -2.78  1152 1.00
-#> raw_phi_root[26]     -2.76  1194 1.00
-#> raw_phi_root[27]     -2.72  1151 1.00
-#> raw_phi_root[28]     -2.66  1037 1.00
-#> raw_phi_root[29]     -2.56   867 1.00
-#> raw_phi_root[30]     -2.42   707 1.00
-#> mu_offset[1,1]       -0.02  1359 1.00
-#> mu_offset[1,2]       -0.07   484 1.01
-#> mu_offset[1,3]       -0.15   409 1.01
-#> mu_offset[1,4]       -0.07   447 1.02
-#> mu_offset[2,1]       -0.02  1363 1.00
-#> mu_offset[2,2]       -0.07   465 1.01
-#> mu_offset[2,3]       -0.16   393 1.01
-#> mu_offset[2,4]       -0.07   444 1.02
-#> mu_offset[3,1]       -0.02  1365 1.00
-#> mu_offset[3,2]       -0.07   451 1.01
-#> mu_offset[3,3]       -0.16   384 1.01
-#> mu_offset[3,4]       -0.07   443 1.02
-#> mu_offset[4,1]       -0.02  1366 1.00
-#> mu_offset[4,2]       -0.07   440 1.01
-#> mu_offset[4,3]       -0.17   378 1.01
-#> mu_offset[4,4]       -0.07   442 1.02
-#> mu_offset[5,1]       -0.02  1367 1.00
-#> mu_offset[5,2]       -0.07   432 1.01
-#> mu_offset[5,3]       -0.17   375 1.01
-#> mu_offset[5,4]       -0.08   442 1.02
-#> mu_offset[6,1]       -0.02  1368 1.00
-#> mu_offset[6,2]       -0.08   420 1.01
-#> mu_offset[6,3]       -0.18   373 1.01
-#> mu_offset[6,4]       -0.08   442 1.02
-#> mu_offset[7,1]       -0.02  1368 1.00
-#> mu_offset[7,2]       -0.08   411 1.01
-#> mu_offset[7,3]       -0.18   373 1.01
-#> mu_offset[7,4]       -0.08   442 1.02
-#> mu_offset[8,1]       -0.02  1368 1.00
-#> mu_offset[8,2]       -0.08   404 1.01
-#> mu_offset[8,3]       -0.19   374 1.01
-#> mu_offset[8,4]       -0.08   442 1.02
-#> mu_offset[9,1]       -0.02  1368 1.00
-#> mu_offset[9,2]       -0.08   399 1.01
-#> mu_offset[9,3]       -0.19   375 1.01
-#> mu_offset[9,4]       -0.08   442 1.02
-#> mu_offset[10,1]      -0.02  1368 1.00
-#> mu_offset[10,2]      -0.08   395 1.01
-#> mu_offset[10,3]      -0.20   377 1.01
-#> mu_offset[10,4]      -0.08   442 1.02
-#> mu_offset[11,1]      -0.02  1367 1.00
-#> mu_offset[11,2]      -0.08   391 1.01
-#> mu_offset[11,3]      -0.21   379 1.01
-#> mu_offset[11,4]      -0.08   441 1.02
-#> mu_offset[12,1]      -0.02  1366 1.00
-#> mu_offset[12,2]      -0.08   387 1.01
-#> mu_offset[12,3]      -0.21   381 1.01
-#> mu_offset[12,4]      -0.08   440 1.02
-#> mu_offset[13,1]      -0.03  1365 1.00
-#> mu_offset[13,2]      -0.09   383 1.01
-#> mu_offset[13,3]      -0.22   383 1.01
-#> mu_offset[13,4]      -0.08   439 1.02
-#> mu_offset[14,1]      -0.03  1364 1.00
-#> mu_offset[14,2]      -0.09   378 1.01
-#> mu_offset[14,3]      -0.22   385 1.01
-#> mu_offset[14,4]      -0.08   436 1.02
-#> mu_offset[15,1]      -0.03  1363 1.00
-#> mu_offset[15,2]      -0.09   373 1.01
-#> mu_offset[15,3]      -0.23   386 1.01
-#> mu_offset[15,4]      -0.08   434 1.02
-#> mu_offset[16,1]      -0.03  1362 1.00
-#> mu_offset[16,2]      -0.09   368 1.01
-#> mu_offset[16,3]      -0.23   387 1.01
-#> mu_offset[16,4]      -0.08   430 1.02
-#> mu_offset[17,1]      -0.03  1361 1.00
-#> mu_offset[17,2]      -0.09   362 1.01
-#> mu_offset[17,3]      -0.23   387 1.01
-#> mu_offset[17,4]      -0.08   426 1.02
-#> mu_offset[18,1]      -0.03  1360 1.00
-#> mu_offset[18,2]      -0.09   357 1.01
-#> mu_offset[18,3]      -0.24   387 1.01
-#> mu_offset[18,4]      -0.08   422 1.02
-#> mu_offset[19,1]      -0.03  1359 1.00
-#> mu_offset[19,2]      -0.09   352 1.01
-#> mu_offset[19,3]      -0.24   387 1.01
-#> mu_offset[19,4]      -0.08   418 1.02
-#> mu_offset[20,1]      -0.03  1358 1.00
-#> mu_offset[20,2]      -0.09   347 1.01
-#> mu_offset[20,3]      -0.24   387 1.01
-#> mu_offset[20,4]      -0.08   414 1.02
-#> mu_offset[21,1]      -0.03  1358 1.00
-#> mu_offset[21,2]      -0.09   343 1.01
-#> mu_offset[21,3]      -0.25   388 1.01
-#> mu_offset[21,4]      -0.08   411 1.02
-#> mu_offset[22,1]      -0.03  1358 1.00
-#> mu_offset[22,2]      -0.09   339 1.01
-#> mu_offset[22,3]      -0.25   389 1.01
-#> mu_offset[22,4]      -0.08   409 1.02
-#> mu_offset[23,1]      -0.03  1358 1.00
-#> mu_offset[23,2]      -0.09   336 1.01
-#> mu_offset[23,3]      -0.25   390 1.01
-#> mu_offset[23,4]      -0.08   407 1.02
-#> mu_offset[24,1]      -0.03  1358 1.00
-#> mu_offset[24,2]      -0.09   334 1.01
-#> mu_offset[24,3]      -0.25   392 1.01
-#> mu_offset[24,4]      -0.08   406 1.02
-#> mu_offset[25,1]      -0.03  1358 1.00
-#> mu_offset[25,2]      -0.09   333 1.01
-#> mu_offset[25,3]      -0.25   395 1.01
-#> mu_offset[25,4]      -0.08   406 1.02
-#> mu_offset[26,1]      -0.03  1359 1.00
-#> mu_offset[26,2]      -0.09   333 1.01
-#> mu_offset[26,3]      -0.25   399 1.01
-#> mu_offset[26,4]      -0.08   408 1.02
-#> mu_offset[27,1]      -0.03  1359 1.00
-#> mu_offset[27,2]      -0.09   334 1.01
-#> mu_offset[27,3]      -0.25   404 1.01
-#> mu_offset[27,4]      -0.08   410 1.02
-#> mu_offset[28,1]      -0.03  1360 1.00
-#> mu_offset[28,2]      -0.09   336 1.01
-#> mu_offset[28,3]      -0.25   413 1.01
-#> mu_offset[28,4]      -0.08   415 1.02
-#> mu_offset[29,1]      -0.03  1361 1.00
-#> mu_offset[29,2]      -0.09   341 1.01
-#> mu_offset[29,3]      -0.24   426 1.01
-#> mu_offset[29,4]      -0.08   422 1.02
-#> mu_offset[30,1]      -0.03  1360 1.00
-#> mu_offset[30,2]      -0.09   349 1.01
-#> mu_offset[30,3]      -0.24   447 1.01
-#> mu_offset[30,4]      -0.08   434 1.02
-#> lp__             -76837.36   111 1.04
+#>                 mean se_mean   sd  2.5%   50% 97.5% n_eff Rhat
+#> beta_bs[1]     -1.67    0.00 0.03 -1.73 -1.67 -1.60  1193 1.00
+#> beta_bs[2]     -1.87    0.00 0.05 -1.98 -1.87 -1.77  1037 1.01
+#> beta_bs[3]     -2.46    0.00 0.09 -2.64 -2.46 -2.29   982 1.00
+#> beta_bs[4]     -3.12    0.00 0.10 -3.33 -3.12 -2.92  1118 1.01
+#> beta_bs[5]     -2.55    0.00 0.09 -2.74 -2.55 -2.38  1534 1.00
+#> sigma_layer[1]  0.56    0.01 0.30  0.20  0.49  1.30   583 1.00
+#> sigma_layer[2]  0.72    0.01 0.13  0.51  0.71  1.03   305 1.01
+#> lambda_raw[1]   1.03    0.00 0.03  0.98  1.03  1.08  1046 1.01
+#> lambda_raw[2]   1.07    0.00 0.02  1.04  1.07  1.10  1022 1.01
 #> 
-#> Samples were drawn using NUTS(diag_e) at Tue Dec  8 18:18:57 2026.
+#> Samples were drawn using NUTS(diag_e) at Wed Dec  9 02:09:32 2026.
 #> For each parameter, n_eff is a crude measure of effective sample size,
 #> and Rhat is the potential scale reduction factor on split chains (at 
 #> convergence, Rhat=1).
+#> 
+#> Omitting raw_phi_root, off_layer, mu_offset, p_obs, log_lik, lp__; pass `pars = "all"` or `pars = c(...)` to display.
 ```
 
 ------------------------------------------------------------------------
@@ -536,11 +239,18 @@ posterior draws of coverage on the natural (probability) scale:
 predict_res <- predict(object = fit_sim, target = target_grid, posterior_size = 100)
 ```
 
-You can load the pre-computed prediction fixture `predict_sim`:
+You can generate predictions for `target_sim` using
+[`predict()`](https://rdrr.io/r/stats/predict.html):
 
 ``` r
 
-data("predict_sim", package = "imuGAP")
+data("target_sim", package = "imuGAP")
+predict_sim <- predict(fit_sim, target = target_sim, posterior_size = 100)
+#> Warning in subset_draws_tail(draws_array, posterior_size): predict() is using a
+#> sub-sample of 100 posterior draws and does not check whether it is adequate
+#> (chain mixing, effective sample size); verify sufficiency statistics yourself
+#> 
+#>  Elapsed Time: 0.008 seconds (Generated Quantities)
 predict_sim
 #> An imuGAP predictions object (`imugap_predict`):
 #>   Targets:   1008 target population slices across 28 locations
@@ -571,34 +281,34 @@ subset(
   print(row.names = FALSE)
 #>                     loc_id      mean      q2_5       q50     q97_5
 #>                     <char>     <num>     <num>     <num>     <num>
-#>                      State 0.8946351 0.8925955 0.8944248 0.8977817
-#>                    Scruggs 0.8976620 0.8948420 0.8978239 0.9000427
-#>                     Simone 0.8737999 0.8703366 0.8734358 0.8787324
-#>                     Watson 0.9122448 0.9097656 0.9119682 0.9159974
-#>       Chickadee Elementary 0.9151090 0.9108666 0.9148184 0.9206304
-#>           Nuthatch Academy 0.9060451 0.9019454 0.9062895 0.9098242
-#>          Blue Heron School 0.9153649 0.9094648 0.9161857 0.9199352
-#>      Flycatcher Elementary 0.9295064 0.9253698 0.9287364 0.9356968
-#>   Bluebird Learning Center 0.9265352 0.9154585 0.9269900 0.9345611
-#>            Catbird Academy 0.8943749 0.8902658 0.8942660 0.8984551
-#>           Finch Elementary 0.9012628 0.8891540 0.9008821 0.9104862
-#>             Sparrow School 0.9216028 0.9164939 0.9209905 0.9272995
-#>  Towhee Children's Academy 0.8470735 0.8383045 0.8470547 0.8547747
-#>         Warbler Elementary 0.8614970 0.8478057 0.8622466 0.8756050
-#>           Egret Elementary 0.9238309 0.9198052 0.9238293 0.9281432
-#>           Cardinal Academy 0.7105697 0.6874430 0.7106751 0.7393012
-#>             Bunting School 0.8061690 0.7908294 0.8086544 0.8184772
-#>            Tanager Academy 0.9362445 0.9288778 0.9351782 0.9437594
-#>       Oriole Youth Academy 0.8773500 0.8680091 0.8779804 0.8835338
-#>   Grosbeak Learning Center 0.6984793 0.6741735 0.6966527 0.7284255
-#>           Junco Elementary 0.8943746 0.8896275 0.8940465 0.9003281
-#>          Meadowlark School 0.8965407 0.8861296 0.8970340 0.9045736
-#>       Goldfinch Elementary 0.9133718 0.9077441 0.9128492 0.9202656
-#>        Mockingbird Academy 0.8978863 0.8917949 0.8973177 0.9055952
-#>    Kinglet Learning Center 0.9342161 0.9298471 0.9338830 0.9399232
-#>               Vireo School 0.9333107 0.9252616 0.9322058 0.9419858
-#>         Kingfisher Academy 0.8925455 0.8829126 0.8929833 0.9014285
-#>       Cormorant Elementary 0.9114412 0.9079059 0.9114791 0.9158983
+#>                      State 0.8940079 0.8907832 0.8941679 0.8969310
+#>                    Scruggs 0.8970034 0.8939307 0.8969319 0.9003074
+#>                     Simone 0.8731541 0.8683365 0.8730422 0.8783824
+#>                     Watson 0.9117171 0.9075245 0.9116770 0.9153120
+#>       Chickadee Elementary 0.9089543 0.9003977 0.9094833 0.9174278
+#>           Nuthatch Academy 0.9061930 0.9018515 0.9064959 0.9101608
+#>          Blue Heron School 0.9147722 0.9082263 0.9148792 0.9205813
+#>      Flycatcher Elementary 0.9305548 0.9224438 0.9306615 0.9372493
+#>   Bluebird Learning Center 0.9262699 0.9167084 0.9262983 0.9347834
+#>            Catbird Academy 0.8950420 0.8896678 0.8947968 0.8996156
+#>           Finch Elementary 0.8988180 0.8856018 0.8990310 0.9107243
+#>             Sparrow School 0.9222156 0.9146473 0.9221608 0.9286918
+#>  Towhee Children's Academy 0.8454037 0.8374972 0.8455044 0.8517553
+#>         Warbler Elementary 0.8603803 0.8438555 0.8615025 0.8741101
+#>           Egret Elementary 0.9217564 0.9153553 0.9217696 0.9271527
+#>           Cardinal Academy 0.6986351 0.6622681 0.6996499 0.7299611
+#>             Bunting School 0.8066969 0.7933845 0.8060293 0.8204780
+#>            Tanager Academy 0.9356521 0.9286317 0.9362545 0.9415323
+#>       Oriole Youth Academy 0.8770423 0.8707696 0.8770191 0.8842683
+#>   Grosbeak Learning Center 0.7032824 0.6665578 0.7065027 0.7359064
+#>           Junco Elementary 0.8947359 0.8889247 0.8949465 0.8999059
+#>          Meadowlark School 0.8970573 0.8862063 0.8972759 0.9067078
+#>       Goldfinch Elementary 0.9095987 0.9007702 0.9102498 0.9155249
+#>        Mockingbird Academy 0.8987596 0.8897538 0.8982862 0.9086905
+#>    Kinglet Learning Center 0.9340020 0.9284816 0.9342274 0.9397870
+#>               Vireo School 0.9341416 0.9275038 0.9344877 0.9395761
+#>         Kingfisher Academy 0.8919293 0.8798403 0.8928968 0.9013893
+#>       Cormorant Elementary 0.9114282 0.9063228 0.9113392 0.9170623
 #>                     loc_id      mean      q2_5       q50     q97_5
 #>                     <char>     <num>     <num>     <num>     <num>
 ```
@@ -673,37 +383,57 @@ summary_predict |>
 
 ------------------------------------------------------------------------
 
-#### Extracting Long-Format Draws for Custom Analysis
+### 6. Putting It All Together
 
-Use [`as.data.frame()`](https://rdrr.io/r/base/as.data.frame.html) to
-extract individual MCMC draws in a tidy, long format:
+The following block shows the complete start-to-finish analysis workflow
+in one place:
 
 ``` r
 
-draws_df <- as.data.frame(predict_sim)
-head(draws_df)
-#>    iteration chain obs_c_id loc_id   age cohort  dose weight loc_c_id coverage
-#>        <int> <int>    <int> <char> <int>  <num> <num>  <num>    <int>    <num>
-#> 1:         1     1        1  State     1     29     1      1        1        0
-#> 2:         2     1        1  State     1     29     1      1        1        0
-#> 3:         3     1        1  State     1     29     1      1        1        0
-#> 4:         4     1        1  State     1     29     1      1        1        0
-#> 5:         5     1        1  State     1     29     1      1        1        0
-#> 6:         6     1        1  State     1     29     1      1        1        0
+library(imuGAP)
+
+# 1. Load inputs - replace loading the example data with your inputs
+data("locations_sim", package = "imuGAP")
+data("observations_sim", package = "imuGAP")
+data("populations_sim", package = "imuGAP")
+
+# 2. Configure options and fit the model
+model_opts <- imugap_options(df = 5L, dose_schedule = c(1, 4))
+stan_opts <- stan_options(chains = 4L, iter = 1000L, threading = TRUE)
+fit <- sampling(
+  observations = observations_sim,
+  populations = populations_sim,
+  locations = locations_sim,
+  imugap_opts = model_opts,
+  stan_opts = stan_opts
+)
+
+# 3. Define a target grid, predict, and summarize coverage
+target <- create_target(
+  location = unique(locations_sim$loc_id),
+  age = 1:18,
+  cohort = max(populations_sim$cohort) - 18,
+  dose = c(1, 2),
+  mode = "snapshot"
+)
+preds <- predict(fit, target = target, posterior_size = 100)
+summary(preds)
 ```
 
 ------------------------------------------------------------------------
 
-## Summary and Guide to Other Vignettes
+## Further Reading
 
 To explore advanced features and deeper technical details, see the
-following companion vignettes:
+companion vignettes:
 
 - **[Included Example Datasets and Data
   Validation](https://accidda.github.io/imuGAP/articles/example_data.md)**:
   Detailed documentation of the bundled simulation fixtures,
-  surveillance stream types (ChildVaxView, SchoolVaxView, TeenVaxView),
-  canonicalization rules, and validation error diagnostics.
+  surveillance stream types (ChildVaxView, SchoolVaxView, TeenVaxView,
+  county 6th-grade surveys, and school records, including left- and
+  right-censored streams and noiseless fixtures), canonicalization
+  rules, and validation error diagnostics.
 
 - **[Flexible Location Layers in
   imuGAP](https://accidda.github.io/imuGAP/articles/user_specified_layers.md)**:
@@ -719,3 +449,15 @@ following companion vignettes:
   [`extract_imugap()`](https://accidda.github.io/imuGAP/reference/extract_imugap.md),
   and parameter recovery trace plots for $`\beta_{\text{bs}}`$,
   $`\sigma_{\text{layer}}`$, $`\delta_{\text{loc}}`$, and $`\lambda`$.
+
+- **[Model Evaluation & PSIS-LOO
+  Cross-Validation](https://accidda.github.io/imuGAP/articles/leave_some_out.md)**:
+  Shows how to compute pointwise log-likelihoods and compare models
+  using [`loo::loo()`](https://mc-stan.org/loo/reference/loo.html) and
+  Pareto-smoothed importance sampling diagnostics.
+
+- **[Numerical Approximations in
+  imuGAP](https://accidda.github.io/imuGAP/articles/numerical_approximations.md)**:
+  Documents the numerical methods used inside Stan, including
+  Camp-Paulson approximations for large-sample censored binomial CDFs
+  and Taylor guards for coinciding dose hazard rates.

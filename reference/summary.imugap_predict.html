@@ -88,8 +88,14 @@ coverage (<code>mean</code>), and the requested quantiles (e.g. <code>q2.5</code
 
     <div class="section level2">
     <h2 id="ref-examples">Examples<a class="anchor" aria-label="anchor" href="#ref-examples"></a></h2>
-    <div class="sourceCode"><pre class="sourceCode r"><code><span class="r-in"><span><span class="co"># Load example prediction object</span></span></span>
-<span class="r-in"><span><span class="fu"><a href="https://rdrr.io/r/utils/data.html" class="external-link">data</a></span><span class="op">(</span><span class="st">"predict_sim"</span>, package <span class="op">=</span> <span class="st">"imuGAP"</span><span class="op">)</span></span></span>
+    <div class="sourceCode"><pre class="sourceCode r"><code><span class="r-in"><span><span class="co"># Generate example prediction object</span></span></span>
+<span class="r-in"><span><span class="fu"><a href="https://rdrr.io/r/utils/data.html" class="external-link">data</a></span><span class="op">(</span><span class="st">"fit_sim"</span>, package <span class="op">=</span> <span class="st">"imuGAP"</span><span class="op">)</span></span></span>
+<span class="r-in"><span><span class="fu"><a href="https://rdrr.io/r/utils/data.html" class="external-link">data</a></span><span class="op">(</span><span class="st">"target_sim"</span>, package <span class="op">=</span> <span class="st">"imuGAP"</span><span class="op">)</span></span></span>
+<span class="r-in"><span><span class="va">predict_sim</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/stats/predict.html" class="external-link">predict</a></span><span class="op">(</span><span class="va">fit_sim</span>, target <span class="op">=</span> <span class="va">target_sim</span>, posterior_size <span class="op">=</span> <span class="fl">20</span><span class="op">)</span></span></span>
+<span class="r-wrn co"><span class="r-pr">#&gt;</span> <span class="warning">Warning: </span>predict() is using a sub-sample of 20 posterior draws and does not check whether it is adequate (chain mixing, effective sample size); verify sufficiency statistics yourself</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> </span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>  Elapsed Time: 0.001 seconds (Generated Quantities)</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> </span>
 <span class="r-in"><span></span></span>
 <span class="r-in"><span><span class="co"># Summarize coverage predictions</span></span></span>
 <span class="r-in"><span><span class="fu"><a href="https://rdrr.io/r/base/summary.html" class="external-link">summary</a></span><span class="op">(</span><span class="va">predict_sim</span><span class="op">)</span></span></span>
@@ -114,11 +120,11 @@ coverage (<code>mean</code>), and the requested quantiles (e.g. <code>q2.5</code
 <span class="r-out co"><span class="r-pr">#&gt;</span>    4: 0.0000000 0.0000000 0.0000000 0.0000000</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span>    5: 0.0000000 0.0000000 0.0000000 0.0000000</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span>   ---                                        </span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 1004: 0.9113635 0.8976005 0.9108428 0.9260149</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 1005: 0.9786025 0.9706923 0.9779719 0.9881142</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 1006: 0.9768273 0.9640493 0.9751685 0.9898018</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 1007: 0.9018950 0.8872678 0.9025492 0.9162551</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 1008: 0.9359864 0.9272193 0.9362292 0.9429642</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 1004: 0.9133271 0.9024935 0.9104643 0.9316561</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 1005: 0.9778692 0.9697088 0.9765711 0.9868566</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 1006: 0.9779554 0.9651240 0.9775966 0.9891534</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 1007: 0.9002987 0.8766692 0.9027916 0.9161728</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 1008: 0.9360320 0.9287527 0.9364115 0.9453197</span>
 <span class="r-in"><span></span></span>
 <span class="r-in"><span><span class="co"># Summarize with custom quantiles</span></span></span>
 <span class="r-in"><span><span class="fu"><a href="https://rdrr.io/r/base/summary.html" class="external-link">summary</a></span><span class="op">(</span><span class="va">predict_sim</span>, probs <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="fl">0.1</span>, <span class="fl">0.5</span>, <span class="fl">0.9</span><span class="op">)</span><span class="op">)</span></span></span>
@@ -143,11 +149,11 @@ coverage (<code>mean</code>), and the requested quantiles (e.g. <code>q2.5</code
 <span class="r-out co"><span class="r-pr">#&gt;</span>    4: 0.0000000 0.0000000 0.0000000 0.0000000</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span>    5: 0.0000000 0.0000000 0.0000000 0.0000000</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span>   ---                                        </span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 1004: 0.9113635 0.9021384 0.9108428 0.9216380</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 1005: 0.9786025 0.9736077 0.9779719 0.9848174</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 1006: 0.9768273 0.9694690 0.9751685 0.9877917</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 1007: 0.9018950 0.8907210 0.9025492 0.9104753</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 1008: 0.9359864 0.9312218 0.9362292 0.9407606</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 1004: 0.9133271 0.9065128 0.9104643 0.9254105</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 1005: 0.9778692 0.9731053 0.9765711 0.9854607</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 1006: 0.9779554 0.9692298 0.9775966 0.9872808</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 1007: 0.9002987 0.8876789 0.9027916 0.9108921</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 1008: 0.9360320 0.9292018 0.9364115 0.9409739</span>
 <span class="r-in"><span></span></span>
 </code></pre></div>
     </div>

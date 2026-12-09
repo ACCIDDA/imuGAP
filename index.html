@@ -80,7 +80,7 @@
 </h1>
 </div>
 <p><a href="https://CRAN.R-project.org/package=imuGAP" class="external-link"><img src="https://www.r-pkg.org/badges/version/imuGAP" alt="CRAN status"></a> <a href="https://app.codecov.io/gh/ACCIDDA/imuGAP" class="external-link"><img src="https://codecov.io/gh/ACCIDDA/imuGAP/branch/main/graph/badge.svg" alt="codecov"></a> <a href="https://doi.org/10.5281/zenodo.20562250" class="external-link"><img src="https://zenodo.org/badge/DOI/10.5281/zenodo.20562250.svg" alt="DOI"></a></p>
-<p><a href="https://accidda.github.io/imuGAP/">imuGAP</a>, which stands for “Immunity: Geographic &amp; Age-based Projection”, provides a fitting and imputation / prediction tool for a process-based model of vaccination uptake.</p>
+<p><code>imuGAP</code>, which stands for “Immunity: Geographic &amp; Age-based Projection”, provides a fitting and imputation / prediction tool for a process-based model of vaccination uptake.</p>
 <div class="section level2">
 <h2 id="installation">Installation<a class="anchor" aria-label="anchor" href="#installation"></a>
 </h2>
@@ -90,13 +90,13 @@
 <p>Or install the development version from GitHub:</p>
 <div class="sourceCode" id="cb2"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="fu">remotes</span><span class="fu">::</span><span class="fu">install_github</span><span class="op">(</span><span class="st">"ACCIDDA/imuGAP"</span><span class="op">)</span></span></code></pre></div>
-<p>Requires R &gt;= 4.1.0 and a C++ toolchain (for Stan model compilation).</p>
+<p>The development version requires R &gt;= 4.1.0 and a C++ toolchain (for Stan model compilation).</p>
 </div>
 <div class="section level2">
 <h2 id="model">Model<a class="anchor" aria-label="anchor" href="#model"></a>
 </h2>
-<p>The <a href="https://accidda.github.io/imuGAP/">imuGAP</a> sampler fits two model effects: a lifetime tendency towards vaccination and a time varying force of vaccination. To fit those effects, the model evaluates observations which may combine many populations. The model distinguishes populations by place, birth timing, and age.</p>
-<p>The model organizes places into a hierarchy, for example a state which contains counties which in turn contain cities. The effects in a particular place combine the impact of all enclosing locations.</p>
+<p>The <code>imuGAP</code> sampler fits two model effects: a lifetime tendency towards vaccination and a time varying force of vaccination. To fit those effects, the model evaluates observations which may combine many populations. The model distinguishes populations by location, birth timing, and age.</p>
+<p>The model organizes locations into a hierarchy, for example a state which contains counties which in turn contain cities. The effects in a particular location combine the impact of all enclosing locations.</p>
 </div>
 </div>
   </main><aside class="col-md-3"><div class="links">

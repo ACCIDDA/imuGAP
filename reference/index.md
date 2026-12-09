@@ -34,6 +34,9 @@
 - [`fit_sim_2layer`](https://accidda.github.io/imuGAP/reference/fit_sim_2layer.md)
   : Example Stan Fit (2 Layers)
 
+- [`fit_sim_noiseless`](https://accidda.github.io/imuGAP/reference/fit_sim_noiseless.md)
+  : Example Stan Fit (Noiseless Observations)
+
 - [`imuGAP-package`](https://accidda.github.io/imuGAP/reference/imuGAP-package.md)
   [`imuGAP`](https://accidda.github.io/imuGAP/reference/imuGAP-package.md)
   : The 'imuGAP' package.
@@ -60,20 +63,14 @@
 - [`observations_sim`](https://accidda.github.io/imuGAP/reference/observations_sim.md)
   : Example Observation Data
 
+- [`observations_sim_noiseless`](https://accidda.github.io/imuGAP/reference/observations_sim_noiseless.md)
+  : Example Simulated Observations (Noiseless)
+
 - [`populations_sim`](https://accidda.github.io/imuGAP/reference/populations_sim.md)
   : Example Population Data
 
 - [`predict(`*`<imugap_fit>`*`)`](https://accidda.github.io/imuGAP/reference/predict.imugap_fit.md)
   : Predict coverage probabilities
-
-- [`predict_sim`](https://accidda.github.io/imuGAP/reference/predict_sim.md)
-  : Example Coverage Predictions
-
-- [`predict_sim_1layer`](https://accidda.github.io/imuGAP/reference/predict_sim_1layer.md)
-  : Example Coverage Predictions (1 Layer)
-
-- [`predict_sim_2layer`](https://accidda.github.io/imuGAP/reference/predict_sim_2layer.md)
-  : Example Coverage Predictions (2 Layers)
 
 - [`print(`*`<imugap_fit>`*`)`](https://accidda.github.io/imuGAP/reference/print.imugap_fit.md)
   : Print an imuGAP model fit
@@ -94,9 +91,3 @@
 
 - [`target_sim`](https://accidda.github.io/imuGAP/reference/target_sim.md)
   : Example Prediction Target Populations
-
-- [`target_sim_1layer`](https://accidda.github.io/imuGAP/reference/target_sim_1layer.md)
-  : Example Prediction Target Populations (1 Layer)
-
-- [`target_sim_2layer`](https://accidda.github.io/imuGAP/reference/target_sim_2layer.md)
-  : Example Prediction Target Populations (2 Layers)

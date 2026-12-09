@@ -32,6 +32,7 @@ Stan model fit along with dataset and options metadata:
 ``` r
 
 data("fit_sim", package = "imuGAP")
+data("fit_sim_noiseless", package = "imuGAP")
 data("latent_params_sim", package = "imuGAP")
 data("locations_sim", package = "imuGAP")
 data("observations_sim", package = "imuGAP")
@@ -39,339 +40,29 @@ data("observations_sim", package = "imuGAP")
 fit_sim
 #> An imuGAP model fit (`imugap_fit`):
 #>   Hierarchy:    28 locations across 3 layers (root: 'State')
-#>   Observations: 841 total (775 uncensored, 0 left-censored, 66 right-censored)
+#>   Observations: 841 total (719 uncensored, 56 left-censored, 66 right-censored)
 #> 
 #> Inference for Stan model: bspline_static_zero_halley2_logit.
 #> 4 chains, each with iter=125; warmup=0; thin=1; 
 #> post-warmup draws per chain=125, total post-warmup draws=500.
 #> 
-#>                       mean se_mean   sd      2.5%       25%       50%       75%
-#> beta_bs[1]           -1.68    0.00 0.03     -1.74     -1.70     -1.68     -1.66
-#> beta_bs[2]           -1.88    0.00 0.05     -1.98     -1.91     -1.88     -1.84
-#> beta_bs[3]           -2.48    0.00 0.09     -2.64     -2.54     -2.49     -2.42
-#> beta_bs[4]           -3.13    0.00 0.10     -3.32     -3.19     -3.13     -3.07
-#> beta_bs[5]           -2.59    0.00 0.09     -2.76     -2.64     -2.59     -2.53
-#> sigma_layer[1]        0.73    0.11 0.52      0.21      0.37      0.54      0.87
-#> sigma_layer[2]        0.71    0.01 0.11      0.53      0.63      0.70      0.77
-#> lambda_raw[1]         1.02    0.00 0.03      0.97      1.00      1.02      1.03
-#> lambda_raw[2]         1.07    0.00 0.01      1.04      1.06      1.07      1.08
-#> raw_phi_root[1]      -1.68    0.00 0.03     -1.74     -1.70     -1.68     -1.66
-#> raw_phi_root[2]      -1.72    0.00 0.02     -1.77     -1.74     -1.72     -1.70
-#> raw_phi_root[3]      -1.77    0.00 0.02     -1.81     -1.78     -1.77     -1.75
-#> raw_phi_root[4]      -1.81    0.00 0.02     -1.86     -1.83     -1.82     -1.80
-#> raw_phi_root[5]      -1.86    0.00 0.02     -1.91     -1.88     -1.87     -1.85
-#> raw_phi_root[6]      -1.92    0.00 0.02     -1.96     -1.93     -1.92     -1.90
-#> raw_phi_root[7]      -1.97    0.00 0.02     -2.02     -1.99     -1.97     -1.95
-#> raw_phi_root[8]      -2.03    0.00 0.02     -2.07     -2.04     -2.03     -2.01
-#> raw_phi_root[9]      -2.08    0.00 0.02     -2.13     -2.10     -2.08     -2.07
-#> raw_phi_root[10]     -2.14    0.00 0.03     -2.19     -2.16     -2.14     -2.13
-#> raw_phi_root[11]     -2.21    0.00 0.03     -2.26     -2.22     -2.21     -2.19
-#> raw_phi_root[12]     -2.27    0.00 0.03     -2.32     -2.29     -2.27     -2.25
-#> raw_phi_root[13]     -2.33    0.00 0.03     -2.39     -2.35     -2.33     -2.31
-#> raw_phi_root[14]     -2.39    0.00 0.03     -2.46     -2.42     -2.39     -2.37
-#> raw_phi_root[15]     -2.46    0.00 0.03     -2.52     -2.48     -2.46     -2.44
-#> raw_phi_root[16]     -2.52    0.00 0.04     -2.59     -2.55     -2.52     -2.50
-#> raw_phi_root[17]     -2.59    0.00 0.04     -2.66     -2.61     -2.59     -2.56
-#> raw_phi_root[18]     -2.65    0.00 0.04     -2.73     -2.68     -2.65     -2.62
-#> raw_phi_root[19]     -2.71    0.00 0.04     -2.79     -2.74     -2.71     -2.68
-#> raw_phi_root[20]     -2.76    0.00 0.04     -2.85     -2.79     -2.76     -2.73
-#> raw_phi_root[21]     -2.81    0.00 0.05     -2.89     -2.84     -2.81     -2.77
-#> raw_phi_root[22]     -2.84    0.00 0.05     -2.93     -2.87     -2.84     -2.81
-#> raw_phi_root[23]     -2.87    0.00 0.05     -2.96     -2.90     -2.87     -2.83
-#> raw_phi_root[24]     -2.88    0.00 0.05     -2.98     -2.91     -2.88     -2.85
-#> raw_phi_root[25]     -2.88    0.00 0.05     -2.97     -2.91     -2.88     -2.84
-#> raw_phi_root[26]     -2.86    0.00 0.05     -2.96     -2.89     -2.86     -2.83
-#> raw_phi_root[27]     -2.82    0.00 0.05     -2.92     -2.85     -2.82     -2.79
-#> raw_phi_root[28]     -2.77    0.00 0.05     -2.87     -2.80     -2.77     -2.73
-#> raw_phi_root[29]     -2.69    0.00 0.07     -2.82     -2.73     -2.69     -2.64
-#> raw_phi_root[30]     -2.59    0.00 0.09     -2.76     -2.64     -2.59     -2.53
-#> mu_offset[1,1]       -0.03    0.00 0.00     -0.03     -0.03     -0.03     -0.02
-#> mu_offset[1,2]       -0.09    0.00 0.01     -0.12     -0.10     -0.09     -0.08
-#> mu_offset[1,3]       -0.20    0.00 0.03     -0.26     -0.21     -0.19     -0.18
-#> mu_offset[1,4]       -0.13    0.00 0.04     -0.21     -0.15     -0.12     -0.10
-#> mu_offset[2,1]       -0.03    0.00 0.00     -0.03     -0.03     -0.03     -0.03
-#> mu_offset[2,2]       -0.09    0.00 0.01     -0.12     -0.10     -0.09     -0.08
-#> mu_offset[2,3]       -0.20    0.00 0.03     -0.26     -0.22     -0.20     -0.19
-#> mu_offset[2,4]       -0.13    0.00 0.04     -0.21     -0.15     -0.12     -0.10
-#> mu_offset[3,1]       -0.03    0.00 0.00     -0.04     -0.03     -0.03     -0.03
-#> mu_offset[3,2]       -0.09    0.00 0.01     -0.12     -0.10     -0.09     -0.08
-#> mu_offset[3,3]       -0.21    0.00 0.03     -0.27     -0.23     -0.21     -0.19
-#> mu_offset[3,4]       -0.13    0.00 0.04     -0.21     -0.15     -0.13     -0.10
-#> mu_offset[4,1]       -0.03    0.00 0.00     -0.04     -0.03     -0.03     -0.03
-#> mu_offset[4,2]       -0.09    0.00 0.01     -0.12     -0.10     -0.09     -0.09
-#> mu_offset[4,3]       -0.22    0.00 0.03     -0.28     -0.23     -0.21     -0.20
-#> mu_offset[4,4]       -0.13    0.00 0.04     -0.21     -0.15     -0.13     -0.10
-#> mu_offset[5,1]       -0.03    0.00 0.00     -0.04     -0.03     -0.03     -0.03
-#> mu_offset[5,2]       -0.10    0.00 0.01     -0.12     -0.10     -0.09     -0.09
-#> mu_offset[5,3]       -0.22    0.00 0.03     -0.28     -0.24     -0.22     -0.20
-#> mu_offset[5,4]       -0.13    0.00 0.04     -0.22     -0.15     -0.13     -0.10
-#> mu_offset[6,1]       -0.03    0.00 0.00     -0.04     -0.03     -0.03     -0.03
-#> mu_offset[6,2]       -0.10    0.00 0.01     -0.12     -0.11     -0.10     -0.09
-#> mu_offset[6,3]       -0.23    0.00 0.03     -0.29     -0.24     -0.22     -0.21
-#> mu_offset[6,4]       -0.13    0.00 0.04     -0.22     -0.15     -0.13     -0.11
-#> mu_offset[7,1]       -0.03    0.00 0.00     -0.04     -0.03     -0.03     -0.03
-#> mu_offset[7,2]       -0.10    0.00 0.01     -0.12     -0.11     -0.10     -0.09
-#> mu_offset[7,3]       -0.23    0.00 0.03     -0.30     -0.25     -0.23     -0.21
-#> mu_offset[7,4]       -0.13    0.00 0.04     -0.22     -0.15     -0.13     -0.11
-#> mu_offset[8,1]       -0.03    0.00 0.00     -0.04     -0.03     -0.03     -0.03
-#> mu_offset[8,2]       -0.10    0.00 0.01     -0.13     -0.11     -0.10     -0.09
-#> mu_offset[8,3]       -0.24    0.00 0.03     -0.30     -0.26     -0.24     -0.22
-#> mu_offset[8,4]       -0.14    0.00 0.04     -0.22     -0.16     -0.13     -0.11
-#> mu_offset[9,1]       -0.03    0.00 0.00     -0.04     -0.03     -0.03     -0.03
-#> mu_offset[9,2]       -0.10    0.00 0.01     -0.13     -0.11     -0.10     -0.09
-#> mu_offset[9,3]       -0.25    0.00 0.03     -0.31     -0.26     -0.24     -0.23
-#> mu_offset[9,4]       -0.14    0.00 0.04     -0.22     -0.16     -0.13     -0.11
-#> mu_offset[10,1]      -0.03    0.00 0.00     -0.04     -0.03     -0.03     -0.03
-#> mu_offset[10,2]      -0.10    0.00 0.01     -0.13     -0.11     -0.10     -0.09
-#> mu_offset[10,3]      -0.25    0.00 0.03     -0.32     -0.27     -0.25     -0.23
-#> mu_offset[10,4]      -0.14    0.00 0.04     -0.22     -0.16     -0.13     -0.11
-#> mu_offset[11,1]      -0.03    0.00 0.00     -0.04     -0.03     -0.03     -0.03
-#> mu_offset[11,2]      -0.11    0.00 0.01     -0.13     -0.11     -0.10     -0.10
-#> mu_offset[11,3]      -0.26    0.00 0.03     -0.32     -0.28     -0.26     -0.24
-#> mu_offset[11,4]      -0.14    0.00 0.04     -0.22     -0.16     -0.13     -0.11
-#> mu_offset[12,1]      -0.03    0.00 0.00     -0.04     -0.03     -0.03     -0.03
-#> mu_offset[12,2]      -0.11    0.00 0.01     -0.13     -0.12     -0.11     -0.10
-#> mu_offset[12,3]      -0.26    0.00 0.03     -0.33     -0.28     -0.26     -0.24
-#> mu_offset[12,4]      -0.14    0.00 0.04     -0.22     -0.16     -0.13     -0.11
-#> mu_offset[13,1]      -0.03    0.00 0.00     -0.04     -0.04     -0.03     -0.03
-#> mu_offset[13,2]      -0.11    0.00 0.01     -0.14     -0.12     -0.11     -0.10
-#> mu_offset[13,3]      -0.27    0.00 0.03     -0.34     -0.29     -0.27     -0.25
-#> mu_offset[13,4]      -0.14    0.00 0.04     -0.23     -0.16     -0.13     -0.11
-#> mu_offset[14,1]      -0.03    0.00 0.00     -0.04     -0.04     -0.03     -0.03
-#> mu_offset[14,2]      -0.11    0.00 0.01     -0.14     -0.12     -0.11     -0.10
-#> mu_offset[14,3]      -0.28    0.00 0.03     -0.34     -0.29     -0.27     -0.26
-#> mu_offset[14,4]      -0.14    0.00 0.04     -0.23     -0.16     -0.14     -0.11
-#> mu_offset[15,1]      -0.03    0.00 0.00     -0.04     -0.04     -0.03     -0.03
-#> mu_offset[15,2]      -0.11    0.00 0.01     -0.14     -0.12     -0.11     -0.10
-#> mu_offset[15,3]      -0.28    0.00 0.03     -0.35     -0.30     -0.28     -0.26
-#> mu_offset[15,4]      -0.14    0.00 0.04     -0.23     -0.16     -0.14     -0.11
-#> mu_offset[16,1]      -0.03    0.00 0.00     -0.04     -0.04     -0.03     -0.03
-#> mu_offset[16,2]      -0.11    0.00 0.01     -0.14     -0.12     -0.11     -0.10
-#> mu_offset[16,3]      -0.29    0.00 0.03     -0.35     -0.30     -0.28     -0.27
-#> mu_offset[16,4]      -0.14    0.00 0.04     -0.23     -0.16     -0.14     -0.11
-#> mu_offset[17,1]      -0.03    0.00 0.00     -0.04     -0.04     -0.03     -0.03
-#> mu_offset[17,2]      -0.11    0.00 0.01     -0.14     -0.12     -0.11     -0.10
-#> mu_offset[17,3]      -0.29    0.00 0.03     -0.36     -0.31     -0.29     -0.27
-#> mu_offset[17,4]      -0.14    0.00 0.04     -0.23     -0.16     -0.14     -0.11
-#> mu_offset[18,1]      -0.03    0.00 0.00     -0.04     -0.04     -0.03     -0.03
-#> mu_offset[18,2]      -0.11    0.00 0.01     -0.14     -0.12     -0.11     -0.10
-#> mu_offset[18,3]      -0.30    0.00 0.03     -0.36     -0.31     -0.29     -0.27
-#> mu_offset[18,4]      -0.14    0.00 0.04     -0.23     -0.16     -0.14     -0.11
-#> mu_offset[19,1]      -0.03    0.00 0.00     -0.04     -0.04     -0.03     -0.03
-#> mu_offset[19,2]      -0.12    0.00 0.01     -0.14     -0.12     -0.11     -0.11
-#> mu_offset[19,3]      -0.30    0.00 0.03     -0.37     -0.32     -0.30     -0.28
-#> mu_offset[19,4]      -0.14    0.00 0.04     -0.23     -0.17     -0.14     -0.11
-#> mu_offset[20,1]      -0.03    0.00 0.00     -0.04     -0.04     -0.03     -0.03
-#> mu_offset[20,2]      -0.12    0.00 0.01     -0.15     -0.13     -0.12     -0.11
-#> mu_offset[20,3]      -0.30    0.00 0.03     -0.37     -0.32     -0.30     -0.28
-#> mu_offset[20,4]      -0.14    0.00 0.04     -0.23     -0.17     -0.14     -0.11
-#> mu_offset[21,1]      -0.04    0.00 0.00     -0.04     -0.04     -0.03     -0.03
-#> mu_offset[21,2]      -0.12    0.00 0.01     -0.15     -0.13     -0.12     -0.11
-#> mu_offset[21,3]      -0.31    0.00 0.03     -0.38     -0.33     -0.30     -0.28
-#> mu_offset[21,4]      -0.14    0.00 0.04     -0.23     -0.17     -0.14     -0.11
-#> mu_offset[22,1]      -0.04    0.00 0.00     -0.04     -0.04     -0.03     -0.03
-#> mu_offset[22,2]      -0.12    0.00 0.01     -0.15     -0.13     -0.12     -0.11
-#> mu_offset[22,3]      -0.31    0.00 0.03     -0.38     -0.33     -0.31     -0.29
-#> mu_offset[22,4]      -0.14    0.00 0.04     -0.23     -0.17     -0.14     -0.11
-#> mu_offset[23,1]      -0.04    0.00 0.00     -0.04     -0.04     -0.04     -0.03
-#> mu_offset[23,2]      -0.12    0.00 0.01     -0.15     -0.13     -0.12     -0.11
-#> mu_offset[23,3]      -0.31    0.00 0.03     -0.38     -0.33     -0.31     -0.29
-#> mu_offset[23,4]      -0.14    0.00 0.04     -0.23     -0.17     -0.14     -0.12
-#> mu_offset[24,1]      -0.04    0.00 0.00     -0.04     -0.04     -0.04     -0.03
-#> mu_offset[24,2]      -0.12    0.00 0.01     -0.15     -0.13     -0.12     -0.11
-#> mu_offset[24,3]      -0.31    0.00 0.03     -0.38     -0.33     -0.31     -0.29
-#> mu_offset[24,4]      -0.14    0.00 0.04     -0.23     -0.17     -0.14     -0.12
-#> mu_offset[25,1]      -0.04    0.00 0.00     -0.04     -0.04     -0.04     -0.03
-#> mu_offset[25,2]      -0.12    0.00 0.01     -0.15     -0.13     -0.12     -0.11
-#> mu_offset[25,3]      -0.31    0.00 0.03     -0.38     -0.33     -0.31     -0.29
-#> mu_offset[25,4]      -0.14    0.00 0.04     -0.23     -0.17     -0.14     -0.12
-#> mu_offset[26,1]      -0.04    0.00 0.00     -0.04     -0.04     -0.04     -0.03
-#> mu_offset[26,2]      -0.12    0.00 0.01     -0.15     -0.13     -0.12     -0.11
-#> mu_offset[26,3]      -0.31    0.00 0.03     -0.38     -0.33     -0.31     -0.29
-#> mu_offset[26,4]      -0.14    0.00 0.04     -0.23     -0.17     -0.14     -0.12
-#> mu_offset[27,1]      -0.04    0.00 0.00     -0.04     -0.04     -0.03     -0.03
-#> mu_offset[27,2]      -0.12    0.00 0.01     -0.15     -0.13     -0.12     -0.11
-#> mu_offset[27,3]      -0.31    0.00 0.03     -0.38     -0.33     -0.30     -0.29
-#> mu_offset[27,4]      -0.14    0.00 0.04     -0.23     -0.17     -0.14     -0.11
-#> mu_offset[28,1]      -0.03    0.00 0.00     -0.04     -0.04     -0.03     -0.03
-#> mu_offset[28,2]      -0.12    0.00 0.01     -0.15     -0.13     -0.12     -0.11
-#> mu_offset[28,3]      -0.30    0.00 0.03     -0.37     -0.32     -0.30     -0.28
-#> mu_offset[28,4]      -0.14    0.00 0.04     -0.23     -0.17     -0.14     -0.11
-#> mu_offset[29,1]      -0.03    0.00 0.00     -0.04     -0.04     -0.03     -0.03
-#> mu_offset[29,2]      -0.11    0.00 0.01     -0.14     -0.12     -0.11     -0.11
-#> mu_offset[29,3]      -0.30    0.00 0.03     -0.37     -0.32     -0.30     -0.28
-#> mu_offset[29,4]      -0.14    0.00 0.04     -0.23     -0.16     -0.14     -0.11
-#> mu_offset[30,1]      -0.03    0.00 0.00     -0.04     -0.04     -0.03     -0.03
-#> mu_offset[30,2]      -0.11    0.00 0.01     -0.14     -0.12     -0.11     -0.10
-#> mu_offset[30,3]      -0.29    0.00 0.03     -0.36     -0.31     -0.29     -0.27
-#> mu_offset[30,4]      -0.14    0.00 0.04     -0.23     -0.16     -0.14     -0.11
-#> lp__             -76846.29    0.50 5.31 -76858.33 -76849.54 -76845.78 -76842.48
-#>                      97.5% n_eff Rhat
-#> beta_bs[1]           -1.62   760 1.01
-#> beta_bs[2]           -1.77  1069 1.00
-#> beta_bs[3]           -2.31   720 1.01
-#> beta_bs[4]           -2.94  1071 1.00
-#> beta_bs[5]           -2.42   707 1.00
-#> sigma_layer[1]        2.06    22 1.20
-#> sigma_layer[2]        0.96   181 1.01
-#> lambda_raw[1]         1.07   789 1.01
-#> lambda_raw[2]         1.10   871 1.00
-#> raw_phi_root[1]      -1.62   760 1.01
-#> raw_phi_root[2]      -1.67   824 1.01
-#> raw_phi_root[3]      -1.72   904 1.01
-#> raw_phi_root[4]      -1.77   794 1.01
-#> raw_phi_root[5]      -1.82   935 1.01
-#> raw_phi_root[6]      -1.87   934 1.01
-#> raw_phi_root[7]      -1.92   845 1.01
-#> raw_phi_root[8]      -1.98   618 1.01
-#> raw_phi_root[9]      -2.04   484 1.01
-#> raw_phi_root[10]     -2.09   390 1.02
-#> raw_phi_root[11]     -2.15   351 1.02
-#> raw_phi_root[12]     -2.21   338 1.02
-#> raw_phi_root[13]     -2.27   336 1.02
-#> raw_phi_root[14]     -2.33   346 1.02
-#> raw_phi_root[15]     -2.39   372 1.02
-#> raw_phi_root[16]     -2.45   419 1.01
-#> raw_phi_root[17]     -2.52   500 1.01
-#> raw_phi_root[18]     -2.58   553 1.01
-#> raw_phi_root[19]     -2.63   659 1.01
-#> raw_phi_root[20]     -2.68   734 1.01
-#> raw_phi_root[21]     -2.72   831 1.00
-#> raw_phi_root[22]     -2.75  1007 1.00
-#> raw_phi_root[23]     -2.77  1102 1.00
-#> raw_phi_root[24]     -2.78  1122 1.00
-#> raw_phi_root[25]     -2.78  1152 1.00
-#> raw_phi_root[26]     -2.76  1194 1.00
-#> raw_phi_root[27]     -2.72  1151 1.00
-#> raw_phi_root[28]     -2.66  1037 1.00
-#> raw_phi_root[29]     -2.56   867 1.00
-#> raw_phi_root[30]     -2.42   707 1.00
-#> mu_offset[1,1]       -0.02  1359 1.00
-#> mu_offset[1,2]       -0.07   484 1.01
-#> mu_offset[1,3]       -0.15   409 1.01
-#> mu_offset[1,4]       -0.07   447 1.02
-#> mu_offset[2,1]       -0.02  1363 1.00
-#> mu_offset[2,2]       -0.07   465 1.01
-#> mu_offset[2,3]       -0.16   393 1.01
-#> mu_offset[2,4]       -0.07   444 1.02
-#> mu_offset[3,1]       -0.02  1365 1.00
-#> mu_offset[3,2]       -0.07   451 1.01
-#> mu_offset[3,3]       -0.16   384 1.01
-#> mu_offset[3,4]       -0.07   443 1.02
-#> mu_offset[4,1]       -0.02  1366 1.00
-#> mu_offset[4,2]       -0.07   440 1.01
-#> mu_offset[4,3]       -0.17   378 1.01
-#> mu_offset[4,4]       -0.07   442 1.02
-#> mu_offset[5,1]       -0.02  1367 1.00
-#> mu_offset[5,2]       -0.07   432 1.01
-#> mu_offset[5,3]       -0.17   375 1.01
-#> mu_offset[5,4]       -0.08   442 1.02
-#> mu_offset[6,1]       -0.02  1368 1.00
-#> mu_offset[6,2]       -0.08   420 1.01
-#> mu_offset[6,3]       -0.18   373 1.01
-#> mu_offset[6,4]       -0.08   442 1.02
-#> mu_offset[7,1]       -0.02  1368 1.00
-#> mu_offset[7,2]       -0.08   411 1.01
-#> mu_offset[7,3]       -0.18   373 1.01
-#> mu_offset[7,4]       -0.08   442 1.02
-#> mu_offset[8,1]       -0.02  1368 1.00
-#> mu_offset[8,2]       -0.08   404 1.01
-#> mu_offset[8,3]       -0.19   374 1.01
-#> mu_offset[8,4]       -0.08   442 1.02
-#> mu_offset[9,1]       -0.02  1368 1.00
-#> mu_offset[9,2]       -0.08   399 1.01
-#> mu_offset[9,3]       -0.19   375 1.01
-#> mu_offset[9,4]       -0.08   442 1.02
-#> mu_offset[10,1]      -0.02  1368 1.00
-#> mu_offset[10,2]      -0.08   395 1.01
-#> mu_offset[10,3]      -0.20   377 1.01
-#> mu_offset[10,4]      -0.08   442 1.02
-#> mu_offset[11,1]      -0.02  1367 1.00
-#> mu_offset[11,2]      -0.08   391 1.01
-#> mu_offset[11,3]      -0.21   379 1.01
-#> mu_offset[11,4]      -0.08   441 1.02
-#> mu_offset[12,1]      -0.02  1366 1.00
-#> mu_offset[12,2]      -0.08   387 1.01
-#> mu_offset[12,3]      -0.21   381 1.01
-#> mu_offset[12,4]      -0.08   440 1.02
-#> mu_offset[13,1]      -0.03  1365 1.00
-#> mu_offset[13,2]      -0.09   383 1.01
-#> mu_offset[13,3]      -0.22   383 1.01
-#> mu_offset[13,4]      -0.08   439 1.02
-#> mu_offset[14,1]      -0.03  1364 1.00
-#> mu_offset[14,2]      -0.09   378 1.01
-#> mu_offset[14,3]      -0.22   385 1.01
-#> mu_offset[14,4]      -0.08   436 1.02
-#> mu_offset[15,1]      -0.03  1363 1.00
-#> mu_offset[15,2]      -0.09   373 1.01
-#> mu_offset[15,3]      -0.23   386 1.01
-#> mu_offset[15,4]      -0.08   434 1.02
-#> mu_offset[16,1]      -0.03  1362 1.00
-#> mu_offset[16,2]      -0.09   368 1.01
-#> mu_offset[16,3]      -0.23   387 1.01
-#> mu_offset[16,4]      -0.08   430 1.02
-#> mu_offset[17,1]      -0.03  1361 1.00
-#> mu_offset[17,2]      -0.09   362 1.01
-#> mu_offset[17,3]      -0.23   387 1.01
-#> mu_offset[17,4]      -0.08   426 1.02
-#> mu_offset[18,1]      -0.03  1360 1.00
-#> mu_offset[18,2]      -0.09   357 1.01
-#> mu_offset[18,3]      -0.24   387 1.01
-#> mu_offset[18,4]      -0.08   422 1.02
-#> mu_offset[19,1]      -0.03  1359 1.00
-#> mu_offset[19,2]      -0.09   352 1.01
-#> mu_offset[19,3]      -0.24   387 1.01
-#> mu_offset[19,4]      -0.08   418 1.02
-#> mu_offset[20,1]      -0.03  1358 1.00
-#> mu_offset[20,2]      -0.09   347 1.01
-#> mu_offset[20,3]      -0.24   387 1.01
-#> mu_offset[20,4]      -0.08   414 1.02
-#> mu_offset[21,1]      -0.03  1358 1.00
-#> mu_offset[21,2]      -0.09   343 1.01
-#> mu_offset[21,3]      -0.25   388 1.01
-#> mu_offset[21,4]      -0.08   411 1.02
-#> mu_offset[22,1]      -0.03  1358 1.00
-#> mu_offset[22,2]      -0.09   339 1.01
-#> mu_offset[22,3]      -0.25   389 1.01
-#> mu_offset[22,4]      -0.08   409 1.02
-#> mu_offset[23,1]      -0.03  1358 1.00
-#> mu_offset[23,2]      -0.09   336 1.01
-#> mu_offset[23,3]      -0.25   390 1.01
-#> mu_offset[23,4]      -0.08   407 1.02
-#> mu_offset[24,1]      -0.03  1358 1.00
-#> mu_offset[24,2]      -0.09   334 1.01
-#> mu_offset[24,3]      -0.25   392 1.01
-#> mu_offset[24,4]      -0.08   406 1.02
-#> mu_offset[25,1]      -0.03  1358 1.00
-#> mu_offset[25,2]      -0.09   333 1.01
-#> mu_offset[25,3]      -0.25   395 1.01
-#> mu_offset[25,4]      -0.08   406 1.02
-#> mu_offset[26,1]      -0.03  1359 1.00
-#> mu_offset[26,2]      -0.09   333 1.01
-#> mu_offset[26,3]      -0.25   399 1.01
-#> mu_offset[26,4]      -0.08   408 1.02
-#> mu_offset[27,1]      -0.03  1359 1.00
-#> mu_offset[27,2]      -0.09   334 1.01
-#> mu_offset[27,3]      -0.25   404 1.01
-#> mu_offset[27,4]      -0.08   410 1.02
-#> mu_offset[28,1]      -0.03  1360 1.00
-#> mu_offset[28,2]      -0.09   336 1.01
-#> mu_offset[28,3]      -0.25   413 1.01
-#> mu_offset[28,4]      -0.08   415 1.02
-#> mu_offset[29,1]      -0.03  1361 1.00
-#> mu_offset[29,2]      -0.09   341 1.01
-#> mu_offset[29,3]      -0.24   426 1.01
-#> mu_offset[29,4]      -0.08   422 1.02
-#> mu_offset[30,1]      -0.03  1360 1.00
-#> mu_offset[30,2]      -0.09   349 1.01
-#> mu_offset[30,3]      -0.24   447 1.01
-#> mu_offset[30,4]      -0.08   434 1.02
-#> lp__             -76837.36   111 1.04
+#>                 mean se_mean   sd  2.5%   50% 97.5% n_eff Rhat
+#> beta_bs[1]     -1.67    0.00 0.03 -1.73 -1.67 -1.60  1193 1.00
+#> beta_bs[2]     -1.87    0.00 0.05 -1.98 -1.87 -1.77  1037 1.01
+#> beta_bs[3]     -2.46    0.00 0.09 -2.64 -2.46 -2.29   982 1.00
+#> beta_bs[4]     -3.12    0.00 0.10 -3.33 -3.12 -2.92  1118 1.01
+#> beta_bs[5]     -2.55    0.00 0.09 -2.74 -2.55 -2.38  1534 1.00
+#> sigma_layer[1]  0.56    0.01 0.30  0.20  0.49  1.30   583 1.00
+#> sigma_layer[2]  0.72    0.01 0.13  0.51  0.71  1.03   305 1.01
+#> lambda_raw[1]   1.03    0.00 0.03  0.98  1.03  1.08  1046 1.01
+#> lambda_raw[2]   1.07    0.00 0.02  1.04  1.07  1.10  1022 1.01
 #> 
-#> Samples were drawn using NUTS(diag_e) at Tue Dec  8 18:18:57 2026.
+#> Samples were drawn using NUTS(diag_e) at Wed Dec  9 02:09:32 2026.
 #> For each parameter, n_eff is a crude measure of effective sample size,
 #> and Rhat is the potential scale reduction factor on split chains (at 
 #> convergence, Rhat=1).
+#> 
+#> Omitting raw_phi_root, off_layer, mu_offset, p_obs, log_lik, lp__; pass `pars = "all"` or `pars = c(...)` to display.
 ```
 
 To extract posterior draws for specific model parameters, use
@@ -383,7 +74,7 @@ To extract posterior draws for specific model parameters, use
 beta_draws <- extract_imugap(fit_sim, pars = "beta_bs")
 str(beta_draws)
 #> List of 1
-#>  $ beta_bs: num [1:500, 1:5] -1.72 -1.69 -1.69 -1.73 -1.72 ...
+#>  $ beta_bs: num [1:500, 1:5] -1.69 -1.68 -1.63 -1.66 -1.68 ...
 #>   ..- attr(*, "dimnames")=List of 2
 #>   .. ..$ iterations: NULL
 #>   .. ..$           : NULL
@@ -392,7 +83,7 @@ str(beta_draws)
 lambda_draws <- extract_imugap(fit_sim, pars = "lambda_raw")
 str(lambda_draws)
 #> List of 1
-#>  $ lambda_raw: num [1:500, 1:2] 0.95 1.05 1.039 0.991 1.02 ...
+#>  $ lambda_raw: num [1:500, 1:2] 1.02 0.986 1.051 1.033 1.04 ...
 #>   ..- attr(*, "dimnames")=List of 2
 #>   .. ..$ iterations: NULL
 #>   .. ..$           : NULL
@@ -406,57 +97,71 @@ str(lambda_draws)
 
 The state-level baseline propensity curve is parameterized as a B-spline
 over birth cohorts with coefficients $`\beta_{\text{bs}}`$. The
-following trace plots show parameter draws across all 4 MCMC chains
-alongside within-chain medians and the true simulation parameters
-(dashed red lines):
+following trace plots compare parameter draws across all 4 MCMC chains
+for the noisy (`fit_sim`, top row) and noiseless (`fit_sim_noiseless`,
+bottom row) fits alongside within-chain medians and the true simulation
+parameters (dashed red lines):
 
 **Show plot code**
 
 ``` r
 
-beta_pars <- paste0("beta_bs[", seq_along(latent_params_sim$beta_bs), "]")
-beta_arr <- as.array(fit_sim$raw_fit, pars = beta_pars)
-beta_chain_meds <- rbindlist(lapply(beta_pars, function(p) {
-  data.table(
-    parameter = p,
-    Chain = factor(seq_len(dim(beta_arr)[2])),
-    med_val = apply(beta_arr[, , p, drop = FALSE], 2, median)
+extract_trace_dt <- function(pars, par_labels) {
+  get_one <- function(fit_obj, label) {
+    arr <- as.array(fit_obj$raw_fit, pars = pars)
+    n_iter <- dim(arr)[1]
+    n_chain <- dim(arr)[2]
+    rbindlist(lapply(seq_along(pars), function(j) {
+      p <- pars[j]
+      rbindlist(lapply(seq_len(n_chain), function(ch) {
+        data.table(
+          Iteration = seq_len(n_iter),
+          Chain = factor(ch),
+          parameter = factor(par_labels[j], levels = par_labels),
+          dataset = label,
+          value = as.numeric(arr[, ch, p])
+        )
+      }))
+    }))
+  }
+  dt <- rbind(
+    get_one(fit_sim, "Noisy"),
+    get_one(fit_sim_noiseless, "Noiseless")
   )
-}))
+  dt[, dataset := factor(dataset, levels = c("Noisy", "Noiseless"))]
+  dt
+}
 
-beta_ref <- data.frame(
-  parameter = beta_pars,
+beta_pars <- paste0("beta_bs[", seq_along(latent_params_sim$beta_bs), "]")
+beta_labs <- paste0("beta[", seq_along(latent_params_sim$beta_bs), "]")
+beta_dt <- extract_trace_dt(beta_pars, beta_labs)
+beta_meds <- beta_dt[, .(med_val = median(value)), by = .(dataset, parameter, Chain)]
+beta_ref <- data.table(
+  parameter = factor(beta_labs, levels = beta_labs),
   true_val = latent_params_sim$beta_bs,
-  label = sprintf(
-    "True~beta[%d] == %.2f",
-    seq_along(latent_params_sim$beta_bs),
-    latent_params_sim$beta_bs
-  )
+  ref_label = "True Parameter"
 )
 
-bayesplot::mcmc_trace(
-  beta_arr,
-  facet_args = list(labeller = ggplot2::as_labeller(function(x) {
-    gsub("beta_bs\\[(\\d+)\\]", "beta[\\1]", x)
-  }, default = ggplot2::label_parsed))
-) +
+ggplot(beta_dt, aes(x = Iteration, y = value, color = Chain)) +
+  geom_line(alpha = 0.55, linewidth = 0.35) +
   geom_hline(
-    data = beta_chain_meds,
+    data = beta_meds,
     aes(yintercept = med_val, color = Chain),
-    linetype = "solid", linewidth = 0.5, alpha = 0.8
+    linetype = "solid", linewidth = 0.5, alpha = 0.85
   ) +
   geom_hline(
     data = beta_ref,
-    aes(yintercept = true_val),
-    color = "firebrick", linetype = "dashed", linewidth = 0.8
+    aes(yintercept = true_val, linetype = ref_label),
+    color = "firebrick", linewidth = 0.8
   ) +
-  geom_label(
-    data = beta_ref,
-    aes(x = 100, y = true_val, label = label),
-    parse = TRUE, color = "firebrick", fill = ggplot2::alpha("white", 0.75),
-    linewidth = NA, vjust = -0.3, hjust = 0, size = 3.2
+  facet_grid(
+    dataset ~ parameter,
+    labeller = ggplot2::labeller(parameter = ggplot2::label_parsed)
   ) +
-  theme(legend.position = "none")
+  scale_linetype_manual(name = NULL, values = c("True Parameter" = "dashed")) +
+  coord_cartesian(xlim = c(1, max(beta_dt$Iteration))) +
+  labs(y = "Parameter Value") +
+  theme(legend.position = "bottom")
 ```
 
 ![](examining_fits_files/figure-html/trace-plot-beta-1.png)
@@ -475,49 +180,35 @@ $`\sigma_{\text{school}}`$ at layer 2):
 ``` r
 
 sigma_pars <- c("sigma_layer[1]", "sigma_layer[2]")
-sigma_arr <- as.array(fit_sim$raw_fit, pars = sigma_pars)
-sigma_chain_meds <- rbindlist(lapply(sigma_pars, function(p) {
-  data.table(
-    parameter = p,
-    Chain = factor(seq_len(dim(sigma_arr)[2])),
-    med_val = apply(sigma_arr[, , p, drop = FALSE], 2, median)
-  )
-}))
-
-sigma_ref <- data.frame(
-  parameter = sigma_pars,
+sigma_labs <- c("sigma[County]", "sigma[School]")
+sigma_dt <- extract_trace_dt(sigma_pars, sigma_labs)
+sigma_meds <- sigma_dt[, .(med_val = median(value)), by = .(dataset, parameter, Chain)]
+sigma_ref <- data.table(
+  parameter = factor(sigma_labs, levels = sigma_labs),
   true_val = c(latent_params_sim$sigma_cnty, latent_params_sim$sigma_sch),
-  label = sprintf(
-    "True~sigma == %.2f",
-    c(latent_params_sim$sigma_cnty, latent_params_sim$sigma_sch)
-  )
+  ref_label = "True Parameter"
 )
 
-bayesplot::mcmc_trace(
-  sigma_arr,
-  facet_args = list(labeller = ggplot2::as_labeller(c(
-    "sigma_layer[1]" = "sigma[County]",
-    "sigma_layer[2]" = "sigma[School]"
-  ), default = ggplot2::label_parsed))
-) +
+ggplot(sigma_dt, aes(x = Iteration, y = value, color = Chain)) +
+  geom_line(alpha = 0.55, linewidth = 0.35) +
   geom_hline(
-    data = sigma_chain_meds,
+    data = sigma_meds,
     aes(yintercept = med_val, color = Chain),
-    linetype = "solid", linewidth = 0.5, alpha = 0.8
+    linetype = "solid", linewidth = 0.5, alpha = 0.85
   ) +
   geom_hline(
     data = sigma_ref,
-    aes(yintercept = true_val),
-    color = "firebrick", linetype = "dashed", linewidth = 0.8
+    aes(yintercept = true_val, linetype = ref_label),
+    color = "firebrick", linewidth = 0.8
   ) +
-  geom_label(
-    data = sigma_ref,
-    aes(x = 100, y = true_val, label = label),
-    parse = TRUE, color = "firebrick", fill = ggplot2::alpha("white", 0.75),
-    linewidth = NA, vjust = -0.3, hjust = 0, size = 3.2
+  facet_grid(
+    dataset ~ parameter,
+    labeller = ggplot2::labeller(parameter = ggplot2::label_parsed)
   ) +
-  coord_cartesian(ylim = c(0, 2.5)) +
-  theme(legend.position = "none")
+  scale_linetype_manual(name = NULL, values = c("True Parameter" = "dashed")) +
+  coord_cartesian(xlim = c(1, max(sigma_dt$Iteration)), ylim = c(0, 1.8)) +
+  labs(y = "Standard Deviation") +
+  theme(legend.position = "bottom")
 ```
 
 ![](examining_fits_files/figure-html/trace-plot-sigmas-1.png)
@@ -532,10 +223,22 @@ Scruggs, Simone, and Watson counties.
 
 Indicator arrows show:
 
-- **Red arrows (left edge, iteration 0)**: Expected error direction
-  based on observational sampling noise from finite sample draws
-  ($`\Delta_{\delta} = -\overline{\Delta\text{logit}}_{\text{cov}}`$).
-- **Blue arrows (right edge, iteration 500)**: Realized difference
+- **Red arrows (left edge, iteration 1)**: Expected offset shift from
+  finite-sample binomial noise in the uncensored child school
+  observations, computed as a 1-step Fisher-scoring update ([Nelder and
+  Wedderburn 1972](#ref-nelder1972); [McCullagh and Nelder
+  1989](#ref-mccullagh1989)) centered across counties:
+  ``` math
+  \Delta \delta_c = \tilde{\Delta}_c - \frac{\sum_{c'} \mathcal{I}_{c'} \tilde{\Delta}_{c'}}{\sum_{c'} \mathcal{I}_{c'}}, \qquad \tilde{\Delta}_c = \frac{\sum_{i \in c} U_i}{\mathcal{I}_c},
+  ```
+  where
+  $`U_i = \frac{y_{\text{noisy}, i} - y_{\text{nl}, i}}{p_i (1 - p_i)} \frac{\partial p_i}{\partial \eta_i}`$,
+  $`\mathcal{I}_i = n_i \left(\frac{\partial p_i}{\partial \eta_i}\right)^2 / [p_i (1 - p_i)]`$,
+  $`\mathcal{I}_c = \sum_{i \in c} \mathcal{I}_i`$, and
+  $`\frac{\partial p_i}{\partial \eta_i} = -u_{5,2}\,\phi_i(1 - \phi_i)`$
+  maps the Binomial score onto the link-scale non-uptake propensity
+  $`\eta_i = \text{logit}(\phi_i)`$.
+- **Blue arrows (right edge, iteration 125)**: Realized difference
   between the posterior median estimate and the true latent offset.
 
 **Show plot code**
@@ -543,91 +246,101 @@ Indicator arrows show:
 ``` r
 
 loc_info <- canonicalize_locations(locations_sim)
-off_layer_arr <- as.array(fit_sim$raw_fit, pars = "off_layer")
-
 county_names <- names(latent_params_sim$off_cnty)
 non_root_locs <- loc_info$loc_id[-1]
 county_pars <- paste0("off_layer[", match(county_names, non_root_locs), "]")
-county_arr <- off_layer_arr[, , county_pars, drop = FALSE]
-county_chain_meds <- rbindlist(lapply(county_pars, function(p) {
-  data.table(
-    parameter = p,
-    Chain = factor(seq_len(dim(county_arr)[2])),
-    med_val = apply(county_arr[, , p, drop = FALSE], 2, median)
-  )
-}))
 
-obs <- copy(observations_sim)
+cnty_dt <- extract_trace_dt(county_pars, county_names)
+cnty_meds <- cnty_dt[, .(med_val = median(value)), by = .(dataset, parameter, Chain)]
+n_cnty_iter <- max(cnty_dt$Iteration)
+
+data("observations_sim_noiseless", package = "imuGAP")
+u52 <- latent_params_sim$uptake[5, 2]
 phi_st <- latent_params_sim$phi_state
-cov <- latent_params_sim$uptake
 off_cnty <- latent_params_sim$off_cnty
-censor_red <- latent_params_sim$censor_reduction
+off_sch <- latent_params_sim$off_sch
 
-obs_cnty <- obs[loc_id %in% county_names]
-obs_cnty[, mu := {
-  c_off <- unname(off_cnty[loc_id])
-  phi_c <- plogis(qlogis(phi_st[cohort]) + c_off)
-  (1 - phi_c) * cov[11, 2] * censor_red
-}, by = loc_id]
-obs_cnty[, p_adj := (positive + 0.5) / (sample_n + 1.0)]
-obs_cnty[, delta_cov := qlogis(p_adj) - qlogis(mu)]
+sch_locs <- loc_info[parent_id %in% county_names]
+sch_noise <- merge(
+  observations_sim[
+    loc_id %in% sch_locs$loc_id & is.na(censored),
+    .(obs_id, loc_id, cohort, pos_noisy = positive, n = sample_n)
+  ],
+  observations_sim_noiseless[
+    loc_id %in% sch_locs$loc_id & is.na(censored),
+    .(obs_id, pos_nl = positive)
+  ],
+  by = "obs_id"
+)
+sch_noise <- merge(sch_noise, sch_locs[, .(loc_id, county = parent_id)], by = "loc_id")
+sch_noise[, phi_i := plogis(
+  qlogis(phi_st[cohort]) + unname(off_cnty[county]) + unname(off_sch[loc_id])
+)]
+sch_noise[, `:=`(
+  p_i = (1 - phi_i) * u52,
+  dp_deta = -u52 * phi_i * (1 - phi_i)
+)]
+sch_noise[, `:=`(
+  score = (pos_noisy - pos_nl) / (p_i * (1 - p_i)) * dp_deta,
+  info = n * dp_deta^2 / (p_i * (1 - p_i))
+)]
 
-cnty_errs <- obs_cnty[, .(expected_delta_err = -mean(delta_cov)), by = .(loc_id)]
-county_post_meds <- apply(county_arr, 3, median)
+cnty_errs <- sch_noise[,
+  .(raw_err = sum(score) / sum(info), tot_info = sum(info)),
+  by = .(loc_id = county)
+]
+cnty_errs[, expected_delta_err := raw_err - weighted.mean(raw_err, tot_info)]
+cnty_post_meds <- cnty_dt[, .(post_med = median(value)), by = .(dataset, parameter)]
 
-county_ref <- data.frame(
-  parameter = county_pars,
+county_ref <- data.table(
+  parameter = factor(county_names, levels = county_names),
   loc_id = county_names,
   true_val = unname(latent_params_sim$off_cnty[county_names]),
-  post_med = unname(county_post_meds[county_pars]),
-  label = sprintf(
-    "True~delta == %.2f",
-    latent_params_sim$off_cnty[county_names]
-  )
+  ref_label = "True Parameter"
 )
 county_ref <- merge(county_ref, cnty_errs, by = "loc_id")
+county_arrows <- merge(
+  cnty_post_meds,
+  county_ref[, .(parameter, true_val, expected_delta_err)],
+  by = "parameter"
+)
+county_arrows[, `:=`(
+  red_arrow_x = 1,
+  red_arrow_yend = true_val + expected_delta_err,
+  blue_arrow_x = n_cnty_iter,
+  blue_arrow_yend = post_med
+)]
+county_red <- county_arrows[dataset == "Noisy"]
 
-county_ref$red_arrow_x <- 0
-county_ref$red_arrow_yend <- county_ref$true_val + county_ref$expected_delta_err
-county_ref$blue_arrow_x <- 500
-county_ref$blue_arrow_yend <- county_ref$post_med
-
-bayesplot::mcmc_trace(
-  county_arr,
-  facet_args = list(
-    scales = "fixed",
-    labeller = ggplot2::as_labeller(setNames(county_names, county_pars))
-  )
-) +
+ggplot(cnty_dt, aes(x = Iteration, y = value, color = Chain)) +
+  geom_line(alpha = 0.55, linewidth = 0.35) +
   geom_hline(
-    data = county_chain_meds,
+    data = cnty_meds,
     aes(yintercept = med_val, color = Chain),
-    linetype = "solid", linewidth = 0.5, alpha = 0.8
+    linetype = "solid", linewidth = 0.5, alpha = 0.85
   ) +
   geom_hline(
     data = county_ref,
-    aes(yintercept = true_val),
-    color = "firebrick", linetype = "dashed", linewidth = 0.8
-  ) +
-  geom_segment(
-    data = county_ref,
-    aes(x = red_arrow_x, xend = red_arrow_x, y = true_val, yend = red_arrow_yend),
-    arrow = arrow(length = unit(0.04, "inches"), type = "closed"),
+    aes(yintercept = true_val, linetype = ref_label),
     color = "firebrick", linewidth = 0.8
   ) +
   geom_segment(
-    data = county_ref,
+    data = county_red,
+    aes(x = red_arrow_x, xend = red_arrow_x, y = true_val, yend = red_arrow_yend),
+    arrow = arrow(length = unit(0.04, "inches"), type = "closed"),
+    color = "firebrick", linewidth = 0.8, inherit.aes = FALSE
+  ) +
+  geom_segment(
+    data = county_arrows,
     aes(x = blue_arrow_x, xend = blue_arrow_x, y = true_val, yend = blue_arrow_yend),
     arrow = arrow(length = unit(0.04, "inches"), type = "closed"),
-    color = "royalblue", linewidth = 0.8
+    color = "royalblue", linewidth = 0.8, inherit.aes = FALSE
   ) +
-  geom_label(
-    data = county_ref,
-    aes(x = 50, y = true_val, label = label),
-    parse = TRUE, color = "firebrick", fill = ggplot2::alpha("white", 0.75),
-    linewidth = NA, vjust = -0.3, hjust = 0, size = 3.2
-  ) +
-  theme(legend.position = "none")
+  facet_grid(parameter ~ dataset, scales = "free_y") +
+  scale_linetype_manual(name = NULL, values = c("True Parameter" = "dashed")) +
+  coord_cartesian(xlim = c(0, n_cnty_iter)) +
+  labs(y = "County Spatial Offset (link scale)") +
+  theme(legend.position = "bottom")
 ```
 
 ![](examining_fits_files/figure-html/trace-plot-county-offsets-1.png)
@@ -646,54 +359,154 @@ exponentiated rate scale:
 ``` r
 
 lambda_pars <- c("lambda_raw[1]", "lambda_raw[2]")
-lambda_arr <- as.array(fit_sim$raw_fit, pars = lambda_pars)
-lambda_chain_meds <- rbindlist(lapply(lambda_pars, function(p) {
-  data.table(
-    parameter = p,
-    Chain = factor(seq_len(dim(lambda_arr)[2])),
-    med_val = apply(lambda_arr[, , p, drop = FALSE], 2, median)
-  )
-}))
-
-lambda_ref <- data.frame(
-  parameter = lambda_pars,
+lambda_labs <- c("lambda[1]", "lambda[2]")
+lambda_dt <- extract_trace_dt(lambda_pars, lambda_labs)
+lambda_meds <- lambda_dt[, .(med_val = median(value)), by = .(dataset, parameter, Chain)]
+lambda_ref <- data.table(
+  parameter = factor(lambda_labs, levels = lambda_labs),
   true_val = log(latent_params_sim$lambda),
-  label = sprintf("True~lambda == %.1f", latent_params_sim$lambda)
+  ref_label = "True Parameter"
 )
+lambda_ylim <- range(c(lambda_dt$value, lambda_ref$true_val)) + c(-0.04, 0.04)
 
-bayesplot::mcmc_trace(
-  lambda_arr,
-  facet_args = list(labeller = ggplot2::as_labeller(c(
-    "lambda_raw[1]" = "lambda[1]~(Dose~1)",
-    "lambda_raw[2]" = "lambda[2]~(Dose~2)"
-  ), default = ggplot2::label_parsed))
-) +
+ggplot(lambda_dt, aes(x = Iteration, y = value, color = Chain)) +
+  geom_line(alpha = 0.55, linewidth = 0.35) +
   geom_hline(
-    data = lambda_chain_meds,
+    data = lambda_meds,
     aes(yintercept = med_val, color = Chain),
-    linetype = "solid", linewidth = 0.5, alpha = 0.8
+    linetype = "solid", linewidth = 0.5, alpha = 0.85
   ) +
   geom_hline(
     data = lambda_ref,
-    aes(yintercept = true_val),
-    color = "firebrick", linetype = "dashed", linewidth = 0.8
+    aes(yintercept = true_val, linetype = ref_label),
+    color = "firebrick", linewidth = 0.8
   ) +
-  geom_label(
-    data = lambda_ref,
-    aes(x = 100, y = true_val, label = label),
-    parse = TRUE, color = "firebrick", fill = ggplot2::alpha("white", 0.75),
-    linewidth = NA, vjust = -0.3, hjust = 0, size = 3.2
+  facet_grid(
+    dataset ~ parameter,
+    labeller = ggplot2::labeller(parameter = ggplot2::label_parsed)
   ) +
-  coord_cartesian(ylim = c(0.5, 1.5)) +
+  scale_linetype_manual(name = NULL, values = c("True Parameter" = "dashed")) +
+  coord_cartesian(xlim = c(1, max(lambda_dt$Iteration)), ylim = lambda_ylim) +
   scale_y_continuous(
     transform = "exp",
     labels = function(x) sprintf("%.2f", exp(x))
   ) +
   labs(y = "Uptake Rate (exponential scale)") +
-  theme(legend.position = "none")
+  theme(legend.position = "bottom")
 ```
 
 ![](examining_fits_files/figure-html/trace-plot-lambdas-1.png)
+
+------------------------------------------------------------------------
+
+#### Left-Censored School Offset Recovery
+
+`observations_sim` marks 4 schools with time-varying left-censored
+over-reporting (`censored = 0`). The following plot compares posterior
+`off_layer` estimates from `fit_sim` (median and 95% credible interval)
+against the true school offsets `latent_params_sim$off_sch` for those 4
+schools alongside 4 uncensored schools:
+
+**Show plot code**
+
+``` r
+
+left_sch <- unique(observations_sim[censored == 0, loc_id])
+uncens_sch <- setdiff(names(latent_params_sim$off_sch), left_sch)[1:4]
+sel_sch <- c(left_sch, uncens_sch)
+sel_pars <- paste0("off_layer[", match(sel_sch, non_root_locs), "]")
+
+sch_draws <- as.matrix(fit_sim$raw_fit, pars = sel_pars)
+sch_rec_dt <- data.table(
+  loc_id = sel_sch,
+  group = ifelse(sel_sch %in% left_sch, "Has left-censored cohorts", "Uncensored only"),
+  true_val = unname(latent_params_sim$off_sch[sel_sch]),
+  q025 = apply(sch_draws, 2, quantile, probs = 0.025),
+  q50 = apply(sch_draws, 2, median),
+  q975 = apply(sch_draws, 2, quantile, probs = 0.975)
+)
+
+ggplot(sch_rec_dt, aes(x = reorder(loc_id, true_val), color = group)) +
+  geom_linerange(aes(ymin = q025, ymax = q975), linewidth = 0.9) +
+  geom_point(aes(y = q50), size = 2.4) +
+  geom_point(aes(y = true_val), shape = 4, size = 3, stroke = 1.1, color = "firebrick") +
+  coord_flip() +
+  theme(legend.position = "bottom") +
+  labs(
+    x = NULL,
+    y = "School Spatial Offset (link scale)",
+    color = NULL
+  )
+```
+
+![](examining_fits_files/figure-html/left-censored-school-recovery-1.png)
+
+------------------------------------------------------------------------
+
+#### Noiseless vs. Noisy Fit Comparison (`fit_sim_noiseless`)
+
+You can load `fit_sim_noiseless` (fitted to `observations_sim_noiseless`
+with the same sampler settings as `fit_sim`) to compare posterior
+coverage predictions with and without binomial sampling noise against
+the ground-truth `latent_params_sim$coverage`:
+
+**Show plot code**
+
+``` r
+
+data("fit_sim_noiseless", package = "imuGAP")
+data("target_sim", package = "imuGAP")
+
+pred_noisy <- predict(fit_sim, target = target_sim, posterior_size = 100)
+```
+
+    #> 
+    #>  Elapsed Time: 0.008 seconds (Generated Quantities)
+
+**Show plot code**
+
+``` r
+
+pred_noiseless <- predict(fit_sim_noiseless, target = target_sim, posterior_size = 100)
+```
+
+    #> 
+    #>  Elapsed Time: 0.008 seconds (Generated Quantities)
+
+**Show plot code**
+
+``` r
+
+
+sum_noisy <- summary(pred_noisy)[loc_id == "State" & dose == 2]
+sum_noiseless <- summary(pred_noiseless)[loc_id == "State" & dose == 2]
+truth_state <- target_sim[, .(loc_id, age, dose, truth = latent_params_sim$coverage)][
+  loc_id == "State" & dose == 2
+]
+
+cmp_state <- rbind(
+  merge(sum_noisy, truth_state, by = c("loc_id", "age", "dose"))[, source := "Noisy (fit_sim)"],
+  merge(sum_noiseless, truth_state, by = c("loc_id", "age", "dose"))[,
+    source := "Noiseless (fit_sim_noiseless)"
+  ]
+)
+
+ggplot(cmp_state, aes(x = age)) +
+  geom_ribbon(aes(ymin = q2_5, ymax = q97_5, fill = source), alpha = 0.18) +
+  geom_line(aes(y = q50, color = source), linewidth = 0.85) +
+  geom_line(aes(y = truth, linetype = "True Coverage"), color = "firebrick", linewidth = 0.85) +
+  coord_cartesian(ylim = c(0, 1)) +
+  theme(legend.position = "bottom") +
+  labs(
+    x = "Age",
+    y = "State Coverage (Dose 2)",
+    color = NULL,
+    fill = NULL,
+    linetype = NULL
+  )
+```
+
+![](examining_fits_files/figure-html/noiseless-vs-noisy-1.png)
 
 ------------------------------------------------------------------------
 
@@ -708,3 +521,15 @@ bayesplot::mcmc_trace(
 - To learn how `imuGAP` estimates parameters across arbitrary spatial
   hierarchy resolutions, see **[Flexible Location Layers in
   imuGAP](https://accidda.github.io/imuGAP/articles/user_specified_layers.md)**.
+
+------------------------------------------------------------------------
+
+## References
+
+McCullagh, Peter, and John A. Nelder. 1989. *Generalized Linear Models*.
+2nd ed. Chapman & Hall / CRC.
+<https://doi.org/10.1007/978-1-4899-3242-6>.
+
+Nelder, John A., and Robert W. M. Wedderburn. 1972. “Generalized Linear
+Models.” *Journal of the Royal Statistical Society: Series A (General)*
+135 (3): 370–84. <https://doi.org/10.2307/2344614>.

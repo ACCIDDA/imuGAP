@@ -34,8 +34,14 @@ mean coverage (`mean`), and the requested quantiles (e.g. `q2.5`, `q50`,
 ## Examples
 
 ``` r
-# Load example prediction object
-data("predict_sim", package = "imuGAP")
+# Generate example prediction object
+data("fit_sim", package = "imuGAP")
+data("target_sim", package = "imuGAP")
+predict_sim <- predict(fit_sim, target = target_sim, posterior_size = 20)
+#> Warning: predict() is using a sub-sample of 20 posterior draws and does not check whether it is adequate (chain mixing, effective sample size); verify sufficiency statistics yourself
+#> 
+#>  Elapsed Time: 0.001 seconds (Generated Quantities)
+#> 
 
 # Summarize coverage predictions
 summary(predict_sim)
@@ -60,11 +66,11 @@ summary(predict_sim)
 #>    4: 0.0000000 0.0000000 0.0000000 0.0000000
 #>    5: 0.0000000 0.0000000 0.0000000 0.0000000
 #>   ---                                        
-#> 1004: 0.9113635 0.8976005 0.9108428 0.9260149
-#> 1005: 0.9786025 0.9706923 0.9779719 0.9881142
-#> 1006: 0.9768273 0.9640493 0.9751685 0.9898018
-#> 1007: 0.9018950 0.8872678 0.9025492 0.9162551
-#> 1008: 0.9359864 0.9272193 0.9362292 0.9429642
+#> 1004: 0.9133271 0.9024935 0.9104643 0.9316561
+#> 1005: 0.9778692 0.9697088 0.9765711 0.9868566
+#> 1006: 0.9779554 0.9651240 0.9775966 0.9891534
+#> 1007: 0.9002987 0.8766692 0.9027916 0.9161728
+#> 1008: 0.9360320 0.9287527 0.9364115 0.9453197
 
 # Summarize with custom quantiles
 summary(predict_sim, probs = c(0.1, 0.5, 0.9))
@@ -89,9 +95,9 @@ summary(predict_sim, probs = c(0.1, 0.5, 0.9))
 #>    4: 0.0000000 0.0000000 0.0000000 0.0000000
 #>    5: 0.0000000 0.0000000 0.0000000 0.0000000
 #>   ---                                        
-#> 1004: 0.9113635 0.9021384 0.9108428 0.9216380
-#> 1005: 0.9786025 0.9736077 0.9779719 0.9848174
-#> 1006: 0.9768273 0.9694690 0.9751685 0.9877917
-#> 1007: 0.9018950 0.8907210 0.9025492 0.9104753
-#> 1008: 0.9359864 0.9312218 0.9362292 0.9407606
+#> 1004: 0.9133271 0.9065128 0.9104643 0.9254105
+#> 1005: 0.9778692 0.9731053 0.9765711 0.9854607
+#> 1006: 0.9779554 0.9692298 0.9775966 0.9872808
+#> 1007: 0.9002987 0.8876789 0.9027916 0.9108921
+#> 1008: 0.9360320 0.9292018 0.9364115 0.9409739
 ```

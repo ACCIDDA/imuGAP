@@ -10,7 +10,7 @@ pipelines enforced across the repository.
 ## Code of Conduct
 
 All contributors are expected to be respectful and professional in all
-interactions — issues, pull requests, code reviews, and discussions.
+interactions: issues, pull requests, code reviews, and discussions.
 Constructive feedback is welcome; personal attacks and dismissive
 language are not.
 
@@ -45,6 +45,7 @@ across both local development and GitHub Actions CI:
 | `just check-rcpp` | Check that Rcpp export bindings in `src/` are synchronized with Stan models | `Rscript -e "Rcpp::compileAttributes()" && git diff --exit-code src/RcppExports.cpp` |
 | `just docs` | Regenerate roxygen documentation (`man/`, `R/globals.R`) | `Rscript -e "roxygen2::roxygenize()"` |
 | `just install` | Install package into local R library | `R CMD INSTALL .` |
+| `just demos [name=""]` | Reinstall, then run every demo in `demo/00Index` (or only the named one) | *(compound: install + `demo(..., ask = FALSE)`)* |
 | `just test` | Run complete unit test suite via `testthat` / `devtools` | `Rscript -e "devtools::test()"` |
 | `just test-fast` | Run tests, stopping on first failure | `Rscript -e "devtools::test(stop_on_failure = TRUE)"` |
 | `just coverage` | Measure test coverage via `covr` | `Rscript -e "covr::package_coverage()"` |
@@ -116,8 +117,8 @@ across both local development and GitHub Actions CI:
     (via `roxygen2` and `roxyglobals`) and are untracked (#53).
     Regenerate them with `just docs`.
   - Pre-computed fitted data artifacts (`data/fit_sim*.rda`,
-    `data/predict_sim*.rda`, `data/target_sim*.rda`) are untracked and
-    generated via `just data-fit`.
+    `data/target_sim*.rda`) are untracked and generated via
+    `just data-fit`.
   - Diagram assets (`vignettes/figures/*.svg`,
     `vignettes/figures/*.pdf`, `vignettes/figures/*.png`) are generated
     from Mermaid `.mmd` files via `just diagrams`.
@@ -363,6 +364,53 @@ ends up being in the package data (`data-raw/DATASET.R` or
 or `R CMD INSTALL .`) before re-rendering vignettes or rebuilding the
 site with updated data (or use `just site-full`).
 
+### 9. Demos
+
+The `demo/` directory holds runnable worked examples, run with
+`demo("<name>", package = "imuGAP")`. Demos complement vignettes: use
+them for examples that depend on packages `imuGAP` only suggests (such
+as `ggplot2`), or that define reusable helper functions you want users
+to copy and adapt rather than call from the package API.
+
+- **Index**: List every script in `demo/00Index` as
+  `<name> <one-line description>`. `R CMD check` warns about unindexed
+  demos.
+
+- **Dependencies**: Declare every package a demo uses in `DESCRIPTION`.
+  `R CMD check` scans demos for undeclared dependencies, and listing a
+  package in `Suggests` is enough. Do not add a package to `Imports`
+  only to support a demo. Guard each `Suggests`-only package at the top
+  of the script, so users without it get a clear message:
+
+  ``` r
+
+  if (!requireNamespace("ggplot2", quietly = TRUE)) {
+    stop(
+      "This demo requires the 'ggplot2' package; ",
+      "install it with install.packages(\"ggplot2\").",
+      call. = FALSE
+    )
+  }
+  ```
+
+- **Verification**: `R CMD check` and CRAN never run demos, so breakage
+  is silent. [`demo()`](https://rdrr.io/r/utils/demo.html) runs the copy
+  in the installed package library, so use `just demos` (or
+  `just demos <name>`), which reinstalls the package and runs each demo
+  with `ask = FALSE`, before opening a PR.
+
+- **Data and run time**: Use bundled datasets via
+  `data(..., package = "imuGAP")`. Keep demos fast (under about a
+  minute). Prefer [`predict()`](https://rdrr.io/r/stats/predict.html) on
+  a target sized to what the demo shows over adding precomputed objects
+  to `data/`.
+
+- **Style**: Demos are linted and formatted like package code
+  (`just format`, `just lint`). Start each script with a comment block
+  giving its purpose and how to run it. Document any functions it
+  defines with `#'` comments; `roxygen2` ignores `demo/`, so these
+  produce no `.Rd` files.
+
 ------------------------------------------------------------------------
 
 ## Unit Testing Stan Include Components
@@ -420,8 +468,8 @@ following these guidelines:
     skip model recompilation (~20–25s per model) when the tested Stan
     files have not changed.
   - During **full checks** (`R CMD check`, `_R_CHECK_PACKAGE_NAME_`, or
-    `CI`), caching is completely bypassed — tests run unconditionally
-    and do not read or write the local cache.
+    `CI`), caching is completely bypassed; tests run unconditionally and
+    do not read or write the local cache.
 
 ### 2. Stan Include Coverage Mapping
 

@@ -421,11 +421,11 @@ data("observations_sim")
 observations_sim
 #>      cohort parent_id               loc_id positive sample_n age_min  dose
 #>       <int>    <char>               <char>    <num>    <int>   <int> <int>
-#>   1:      1   Scruggs Chickadee Elementary      136      155       5     2
-#>   2:      2   Scruggs Chickadee Elementary      126      152       5     2
-#>   3:      3   Scruggs Chickadee Elementary      134      156       5     2
-#>   4:      4   Scruggs Chickadee Elementary      129      155       5     2
-#>   5:      5   Scruggs Chickadee Elementary      143      155       5     2
+#>   1:      1   Scruggs Chickadee Elementary      142      155       5     2
+#>   2:      2   Scruggs Chickadee Elementary      132      152       5     2
+#>   3:      3   Scruggs Chickadee Elementary      140      156       5     2
+#>   4:      4   Scruggs Chickadee Elementary      136      155       5     2
+#>   5:      5   Scruggs Chickadee Elementary      147      155       5     2
 #>  ---                                                                      
 #> 837:     18     State               Watson      167      184      11     2
 #> 838:     19     State               Watson      202      220      11     2
@@ -434,11 +434,11 @@ observations_sim
 #> 841:     22     State               Watson      178      201      11     2
 #>      censored age_max obs_id cohort_min
 #>         <num>   <int>  <int>      <int>
-#>   1:       NA      NA      1          1
-#>   2:       NA      NA      2          2
-#>   3:       NA      NA      3          3
-#>   4:       NA      NA      4          4
-#>   5:       NA      NA      5          5
+#>   1:        0      NA      1          1
+#>   2:        0      NA      2          2
+#>   3:        0      NA      3          3
+#>   4:        0      NA      4          4
+#>   5:        0      NA      5          5
 #>  ---                                   
 #> 837:        1      NA    837         18
 #> 838:        1      NA    838         19
@@ -449,11 +449,11 @@ canonicalize_observations(observations_sim)
 #> Key: <censored, obs_id>
 #>      obs_c_id positive sample_n censored obs_id
 #>         <int>    <int>    <int>    <num>  <int>
-#>   1:        1      136      155       NA      1
-#>   2:        2      126      152       NA      2
-#>   3:        3      134      156       NA      3
-#>   4:        4      129      155       NA      4
-#>   5:        5      143      155       NA      5
+#>   1:        1      135      151       NA     15
+#>   2:        2      128      146       NA     16
+#>   3:        3      123      141       NA     17
+#>   4:        4      130      139       NA     18
+#>   5:        5      126      138       NA     19
 #>  ---                                           
 #> 837:      837      167      184        1    837
 #> 838:      838      202      220        1    838
@@ -465,11 +465,11 @@ data("populations_sim"); data("locations_sim"); data("observations_sim")
 populations_sim
 #>      obs_id               loc_id cohort   age  dose weight
 #>       <int>               <char>  <int> <int> <int>  <num>
-#>   1:      1 Chickadee Elementary      1     5     2      1
-#>   2:      2 Chickadee Elementary      2     5     2      1
-#>   3:      3 Chickadee Elementary      3     5     2      1
-#>   4:      4 Chickadee Elementary      4     5     2      1
-#>   5:      5 Chickadee Elementary      5     5     2      1
+#>   1:     15 Chickadee Elementary     15     5     2      1
+#>   2:     16 Chickadee Elementary     16     5     2      1
+#>   3:     17 Chickadee Elementary     17     5     2      1
+#>   4:     18 Chickadee Elementary     18     5     2      1
+#>   5:     19 Chickadee Elementary     19     5     2      1
 #>  ---                                                      
 #> 897:    837               Watson     18    11     2      1
 #> 898:    838               Watson     19    11     2      1
@@ -480,11 +480,11 @@ canonicalize_populations(populations_sim, observations_sim, locations_sim)
 #> Key: <obs_c_id, loc_c_id, cohort, age, dose>
 #>      obs_id               loc_id cohort   age  dose weight obs_c_id loc_c_id
 #>       <int>               <char>  <int> <int> <int>  <num>    <int>    <int>
-#>   1:      1 Chickadee Elementary      1     5     2      1        1        8
-#>   2:      2 Chickadee Elementary      2     5     2      1        2        8
-#>   3:      3 Chickadee Elementary      3     5     2      1        3        8
-#>   4:      4 Chickadee Elementary      4     5     2      1        4        8
-#>   5:      5 Chickadee Elementary      5     5     2      1        5        8
+#>   1:     15 Chickadee Elementary     15     5     2      1        1        8
+#>   2:     16 Chickadee Elementary     16     5     2      1        2        8
+#>   3:     17 Chickadee Elementary     17     5     2      1        3        8
+#>   4:     18 Chickadee Elementary     18     5     2      1        4        8
+#>   5:     19 Chickadee Elementary     19     5     2      1        5        8
 #>  ---                                                                        
 #> 897:    837               Watson     18    11     2      1      837        4
 #> 898:    838               Watson     19    11     2      1      838        4

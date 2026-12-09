@@ -6,7 +6,7 @@ example datasets (`locations_sim`, `populations_sim`,
 
 ## Format
 
-A list with 9 components:
+A list with 11 components:
 
 - `beta_bs`, a numeric vector of length 5 containing the true
   state-level B-spline coefficients for baseline non-uptake propensity
@@ -30,8 +30,14 @@ A list with 9 components:
 - `off_cnty`, a numeric vector of length 3 containing county-level
   random offsets.
 
-- `censor_reduction`, a number representing the censoring offset
-  multiplier applied to censored observations (0.95).
+- `censor_reduction`, a number representing the right-censoring
+  multiplier applied to county 6th-grade observations (0.95).
+
+- `over_report`, a number representing the left-censoring over-reporting
+  fraction applied to selected school observations (0.3).
+
+- `uptake`, a matrix of cumulative dose uptake proportions by age and
+  dose.
 
 - `coverage`, a numeric vector of the true/background coverage for each
   row of `target_sim`, computed from the latent parameters above.

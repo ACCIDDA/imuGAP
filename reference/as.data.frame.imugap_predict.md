@@ -38,8 +38,14 @@ metadata columns, and `coverage`.
 ## Examples
 
 ``` r
-# Load example prediction object
-data("predict_sim", package = "imuGAP")
+# Generate example prediction object
+data("fit_sim", package = "imuGAP")
+data("target_sim", package = "imuGAP")
+predict_sim <- predict(fit_sim, target = target_sim, posterior_size = 20)
+#> Warning: predict() is using a sub-sample of 20 posterior draws and does not check whether it is adequate (chain mixing, effective sample size); verify sufficiency statistics yourself
+#> 
+#>  Elapsed Time: 0.001 seconds (Generated Quantities)
+#> 
 
 # Convert predictions to a data.frame/data.table
 df <- as.data.frame(predict_sim)
@@ -51,5 +57,5 @@ head(df)
 #> 3:         3     1        1  State     1     29     1      1        1        0
 #> 4:         4     1        1  State     1     29     1      1        1        0
 #> 5:         5     1        1  State     1     29     1      1        1        0
-#> 6:         6     1        1  State     1     29     1      1        1        0
+#> 6:         1     2        1  State     1     29     1      1        1        0
 ```

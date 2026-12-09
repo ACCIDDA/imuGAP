@@ -2,12 +2,12 @@
 
 ## Overview of the Synthetic Simulation Universe
 
-`imuGAP` provides four bundled datasets (`locations_sim`,
-`observations_sim`, `populations_sim`, and `target_sim`) alongside
-latent parameter fixtures (`latent_params_sim`, `fit_sim`,
-`predict_sim`) that reflect an underlying vaccination process model and
-surveillance streams across a multi-resolution hierarchical population
-structure.
+`imuGAP` provides bundled input and target datasets (`locations_sim`,
+`observations_sim`, `observations_sim_noiseless`, `populations_sim`, and
+`target_sim`) alongside latent parameter and fit fixtures
+(`latent_params_sim`, `fit_sim`, `fit_sim_noiseless`) that reflect an
+underlying vaccination process model and surveillance streams across a
+multi-resolution hierarchical population structure.
 
 In this scenario:
 
@@ -26,7 +26,9 @@ In this scenario:
   - **County Sixth-Grade Surveys**: Right-censored dose 2 coverage at
     age 11 across all 3 counties.
   - **School Kindergarten Entry Records**: Annual kindergarten entry
-    surveys for dose 2 at age 5 across all 24 individual schools.
+    surveys for dose 2 at age 5 across all 24 individual schools,
+    including 4 schools with time-varying left-censored over-reporting
+    (`censored = 0`).
 
 ------------------------------------------------------------------------
 
@@ -60,24 +62,20 @@ You can validate and canonicalize the location tree using
 ``` r
 
 canonical_locations <- canonicalize_locations(locations_sim)
-head(canonical_locations)
+local({
+  op <- options(width = 100)
+  on.exit(options(op))
+  print(head(canonical_locations))
+})
 #> Key: <layer, parent_id, loc_id>
-#>                      loc_id population parent_id layer loc_c_id loc_cp_id
-#>                      <char>      <num>    <char> <int>    <int>     <int>
-#> 1:                    State 2895.13333      <NA>     1        1        NA
-#> 2:                  Scruggs 1527.70000     State     2        2         1
-#> 3:                   Simone  746.63333     State     2        3         1
-#> 4:                   Watson  620.80000     State     2        4         1
-#> 5:        Blue Heron School  115.43333   Scruggs     3        5         2
-#> 6: Bluebird Learning Center   49.63333   Scruggs     3        6         2
-#>    layer_bound
-#>          <int>
-#> 1:           1
-#> 2:           1
-#> 3:           1
-#> 4:           1
-#> 5:           1
-#> 6:           1
+#>                      loc_id population parent_id layer loc_c_id loc_cp_id layer_bound
+#>                      <char>      <num>    <char> <int>    <int>     <int>       <int>
+#> 1:                    State 2895.13333      <NA>     1        1        NA           1
+#> 2:                  Scruggs 1527.70000     State     2        2         1           1
+#> 3:                   Simone  746.63333     State     2        3         1           1
+#> 4:                   Watson  620.80000     State     2        4         1           1
+#> 5:        Blue Heron School  115.43333   Scruggs     3        5         2           1
+#> 6: Bluebird Learning Center   49.63333   Scruggs     3        6         2           1
 ```
 
 [`canonicalize_locations()`](https://accidda.github.io/imuGAP/reference/canonicalize.md)
@@ -100,7 +98,8 @@ The `observations_sim` dataset contains the binomial survey outcomes:
 - `loc_id`: Location identifier matching a node in `locations_sim`.
 - `positive`: Count of vaccinated individuals.
 - `sample_n`: Total sample size ($`N`$).
-- `censored`: `1` for right-censored observations, `NA` for uncensored
+- `censored`: `0` for left-censored observations (upper bound), `1` for
+  right-censored observations (lower bound), and `NA` for uncensored
   observations.
 
 ``` r
@@ -109,12 +108,12 @@ data("observations_sim", package = "imuGAP")
 head(observations_sim[, .(obs_id, loc_id, positive, sample_n, censored)])
 #>    obs_id               loc_id positive sample_n censored
 #>     <int>               <char>    <num>    <int>    <num>
-#> 1:      1 Chickadee Elementary      136      155       NA
-#> 2:      2 Chickadee Elementary      126      152       NA
-#> 3:      3 Chickadee Elementary      134      156       NA
-#> 4:      4 Chickadee Elementary      129      155       NA
-#> 5:      5 Chickadee Elementary      143      155       NA
-#> 6:      6 Chickadee Elementary      140      158       NA
+#> 1:      1 Chickadee Elementary      142      155        0
+#> 2:      2 Chickadee Elementary      132      152        0
+#> 3:      3 Chickadee Elementary      140      156        0
+#> 4:      4 Chickadee Elementary      136      155        0
+#> 5:      5 Chickadee Elementary      147      155        0
+#> 6:      6 Chickadee Elementary      146      158        0
 ```
 
 Canonicalizing observations with
@@ -129,12 +128,12 @@ head(canonical_observations)
 #> Key: <censored, obs_id>
 #>    obs_c_id positive sample_n censored obs_id
 #>       <int>    <int>    <int>    <num>  <int>
-#> 1:        1      136      155       NA      1
-#> 2:        2      126      152       NA      2
-#> 3:        3      134      156       NA      3
-#> 4:        4      129      155       NA      4
-#> 5:        5      143      155       NA      5
-#> 6:        6      140      158       NA      6
+#> 1:        1      135      151       NA     15
+#> 2:        2      128      146       NA     16
+#> 3:        3      123      141       NA     17
+#> 4:        4      130      139       NA     18
+#> 5:        5      126      138       NA     19
+#> 6:        6      125      138       NA     20
 ```
 
 ------------------------------------------------------------------------
@@ -142,7 +141,7 @@ head(canonical_observations)
 #### Observation Metadata & Populations (`populations_sim`)
 
 The `populations` table provides essential metadata for all
-observations—defining the discrete location, age, cohort, and dose
+observations, defining the discrete location, age, cohort, and dose
 associated with each survey outcome. Every record in `observations`
 receives one or more entries in `populations`:
 
@@ -161,12 +160,12 @@ data("populations_sim", package = "imuGAP")
 head(populations_sim)
 #>    obs_id               loc_id cohort   age  dose weight
 #>     <int>               <char>  <int> <int> <int>  <num>
-#> 1:      1 Chickadee Elementary      1     5     2      1
-#> 2:      2 Chickadee Elementary      2     5     2      1
-#> 3:      3 Chickadee Elementary      3     5     2      1
-#> 4:      4 Chickadee Elementary      4     5     2      1
-#> 5:      5 Chickadee Elementary      5     5     2      1
-#> 6:      6 Chickadee Elementary      6     5     2      1
+#> 1:     15 Chickadee Elementary     15     5     2      1
+#> 2:     16 Chickadee Elementary     16     5     2      1
+#> 3:     17 Chickadee Elementary     17     5     2      1
+#> 4:     18 Chickadee Elementary     18     5     2      1
+#> 5:     19 Chickadee Elementary     19     5     2      1
+#> 6:     20 Chickadee Elementary     20     5     2      1
 ```
 
 For single-cohort kindergarten surveys, `obs_id` has a 1:1 mapping with
@@ -203,24 +202,20 @@ You can validate and canonicalize populations using
 canonical_populations <- canonicalize_populations(
   populations_sim, observations_sim, locations_sim
 )
-head(canonical_populations)
+local({
+  op <- options(width = 100)
+  on.exit(options(op))
+  print(head(canonical_populations))
+})
 #> Key: <obs_c_id, loc_c_id, cohort, age, dose>
-#>    obs_id               loc_id cohort   age  dose weight obs_c_id loc_c_id
-#>     <int>               <char>  <int> <int> <int>  <num>    <int>    <int>
-#> 1:      1 Chickadee Elementary      1     5     2      1        1        8
-#> 2:      2 Chickadee Elementary      2     5     2      1        2        8
-#> 3:      3 Chickadee Elementary      3     5     2      1        3        8
-#> 4:      4 Chickadee Elementary      4     5     2      1        4        8
-#> 5:      5 Chickadee Elementary      5     5     2      1        5        8
-#> 6:      6 Chickadee Elementary      6     5     2      1        6        8
-#>    range_start
-#>          <int>
-#> 1:           1
-#> 2:           2
-#> 3:           3
-#> 4:           4
-#> 5:           5
-#> 6:           6
+#>    obs_id               loc_id cohort   age  dose weight obs_c_id loc_c_id range_start
+#>     <int>               <char>  <int> <int> <int>  <num>    <int>    <int>       <int>
+#> 1:     15 Chickadee Elementary     15     5     2      1        1        8           1
+#> 2:     16 Chickadee Elementary     16     5     2      1        2        8           2
+#> 3:     17 Chickadee Elementary     17     5     2      1        3        8           3
+#> 4:     18 Chickadee Elementary     18     5     2      1        4        8           4
+#> 5:     19 Chickadee Elementary     19     5     2      1        5        8           5
+#> 6:     20 Chickadee Elementary     20     5     2      1        6        8           6
 ```
 
 ------------------------------------------------------------------------
@@ -284,27 +279,38 @@ parameters (`latent_params_sim`).
 ``` r
 
 data("latent_params_sim", package = "imuGAP")
+data("observations_sim_noiseless", package = "imuGAP")
 
-state_obs <- copy(observations_sim[loc_id == "State"])
-state_obs[, source := factor(
-  fcase(
-    dose == 1 & age_min == 2, "ChildVaxView (Dose 1, Age 2)",
-    dose == 1 & age_min == 3, "ChildVaxView (Dose 1, Age 3)",
-    age_min == 5, "SchoolVaxView (Dose 2, Age 5)",
-    default = "TeenVaxView (Dose 2, Ages 14-18)"
-  ),
-  levels = c(
-    "ChildVaxView (Dose 1, Age 2)",
-    "ChildVaxView (Dose 1, Age 3)",
-    "SchoolVaxView (Dose 2, Age 5)",
-    "TeenVaxView (Dose 2, Ages 14-18)"
-  )
-)]
-state_obs[, obs_prop := positive / sample_n]
+prep_state_obs <- function(obs_dt) {
+  out <- copy(obs_dt[loc_id == "State"])
+  out[, source := factor(
+    fcase(
+      dose == 1 & age_min == 2, "ChildVaxView (Dose 1, Age 2)",
+      dose == 1 & age_min == 3, "ChildVaxView (Dose 1, Age 3)",
+      age_min == 5, "SchoolVaxView (Dose 2, Age 5)",
+      default = "TeenVaxView (Dose 2, Ages 14-18)"
+    ),
+    levels = c(
+      "ChildVaxView (Dose 1, Age 2)",
+      "ChildVaxView (Dose 1, Age 3)",
+      "SchoolVaxView (Dose 2, Age 5)",
+      "TeenVaxView (Dose 2, Ages 14-18)"
+    )
+  )]
+  out[, obs_prop := positive / sample_n]
+  out
+}
+
+state_obs <- prep_state_obs(observations_sim)
+state_obs_nl <- prep_state_obs(observations_sim_noiseless)
 
 single_cohort_obs <- state_obs[is.na(age_max) | age_max == age_min + 1L]
 multi_cohort_obs <- copy(state_obs[!is.na(age_max) & age_max > age_min + 1L])
 multi_cohort_obs[, cohort_max := cohort_min + (age_max - 1L) - age_min]
+
+single_cohort_obs_nl <- state_obs_nl[is.na(age_max) | age_max == age_min + 1L]
+multi_cohort_obs_nl <- copy(state_obs_nl[!is.na(age_max) & age_max > age_min + 1L])
+multi_cohort_obs_nl[, cohort_max := cohort_min + (age_max - 1L) - age_min]
 
 latent_state <- data.table(
   cohort_min = seq_along(latent_params_sim$phi_state),
@@ -355,6 +361,16 @@ ggplot() +
     linetype = "dashed", linewidth = 0.7, alpha = 0.4
   ) +
   geom_segment(
+    data = multi_cohort_obs_nl,
+    aes(x = cohort_min, xend = cohort_max, y = obs_prop, yend = obs_prop, color = source),
+    linewidth = 1.1, alpha = 0.4
+  ) +
+  geom_point(
+    data = single_cohort_obs_nl,
+    aes(x = cohort_min, y = obs_prop, color = source, shape = source),
+    size = 2.4, alpha = 0.4
+  ) +
+  geom_segment(
     data = multi_cohort_obs,
     aes(x = cohort_min, xend = cohort_max, y = obs_prop, yend = obs_prop, color = source),
     linewidth = 1.1, alpha = 0.95
@@ -365,7 +381,7 @@ ggplot() +
     size = 2.4, alpha = 0.95
   ) +
   scale_x_continuous(breaks = seq(0, 30, by = 5), minor_breaks = seq(1, 30, by = 1)) +
-  coord_cartesian(xlim = c(0, 30), ylim = c(0.4, 1.0)) +
+  coord_cartesian(xlim = c(0, 30), ylim = c(0.75, 1.0)) +
   scale_linetype_manual(
     name = NULL,
     values = c("True Lifetime Uptake Propensity (1 - phi)" = "dashed")
@@ -436,6 +452,8 @@ right-censored surveillance streams:
 county_names <- names(latent_params_sim$off_cnty)
 county_obs <- copy(observations_sim[loc_id %in% county_names])
 county_obs[, obs_prop := positive / sample_n]
+county_obs_nl <- copy(observations_sim_noiseless[loc_id %in% county_names])
+county_obs_nl[, obs_prop := positive / sample_n]
 
 max_obs_cohort <- max(county_obs$cohort_min)
 n_cohorts <- length(latent_params_sim$phi_state)
@@ -460,9 +478,14 @@ county_latent_unobs <- county_latent[cohort_min >= max_obs_cohort]
 
 ggplot() +
   geom_point(
+    data = county_obs_nl,
+    aes(x = cohort_min, y = obs_prop),
+    color = "steelblue", size = 2, alpha = 0.35
+  ) +
+  geom_point(
     data = county_obs,
     aes(x = cohort_min, y = obs_prop),
-    color = "steelblue", size = 2, alpha = 0.85
+    color = "steelblue", size = 2, alpha = 0.9
   ) +
   geom_line(
     data = county_latent_obs,
@@ -535,16 +558,19 @@ ggplot() +
 #### School Kindergarten Enrollment Records
 
 The following plot illustrates school-level kindergarten entry records
-(dose 2 at age 5) across all elementary schools grouped by county,
-comparing empirical survey counts against the underlying school-specific
-latent coverage curves:
+(dose 2 at age 5) across the uncensored elementary schools grouped by
+county (the four schools with left-censored observations are shown
+separately below), comparing empirical survey counts against the
+underlying school-specific latent coverage curves:
 
 **Show plot code**
 
 ``` r
 
 canonical_locations <- canonicalize_locations(locations_sim)
+left_sch_names <- unique(observations_sim[censored == 0, loc_id])
 sch_locs <- canonical_locations[layer == 3]
+uncens_sch_locs <- sch_locs[!(loc_id %in% left_sch_names)]
 
 n_cohorts <- length(latent_params_sim$phi_state)
 off_c <- latent_params_sim$off_cnty
@@ -561,13 +587,17 @@ school_latent <- rbindlist(lapply(seq_len(nrow(sch_locs)), function(i) {
   data.table(loc_id = sch, county_id = cnty, cohort_min = cohorts, latent_cov = cov_true)
 }))
 
-sch_obs <- copy(observations_sim[loc_id %in% sch_locs$loc_id])
+sch_obs <- copy(observations_sim[loc_id %in% uncens_sch_locs$loc_id])
 sch_obs[, obs_prop := positive / sample_n]
-sch_obs <- merge(sch_obs, sch_locs[, .(loc_id, county_id = parent_id)], by = "loc_id")
+sch_obs <- merge(sch_obs, uncens_sch_locs[, .(loc_id, county_id = parent_id)], by = "loc_id")
 
 max_obs_cohort <- max(sch_obs$cohort_min)
-school_latent_obs <- school_latent[cohort_min <= max_obs_cohort]
-school_latent_unobs <- school_latent[cohort_min >= max_obs_cohort]
+school_latent_obs <- school_latent[
+  loc_id %in% uncens_sch_locs$loc_id & cohort_min <= max_obs_cohort
+]
+school_latent_unobs <- school_latent[
+  loc_id %in% uncens_sch_locs$loc_id & cohort_min >= max_obs_cohort
+]
 
 ggplot() +
   geom_point(
@@ -612,6 +642,112 @@ ggplot() +
 ```
 
 ![](example_data_files/figure-html/synthetic-school-viz-1.png)
+
+------------------------------------------------------------------------
+
+#### School-Level Left-Censored Surveillance
+
+Administrative school-entry records can also suffer from
+**over-reporting**, for example when unvaccinated or unverified students
+are inadvertently counted as compliant. In that case, the observed
+proportion acts as an **upper bound** on true coverage (true coverage
+$`\le`$ observed proportion), which you mark with `censored = 0`.
+
+In `observations_sim`, four schools experience over-reporting
+parameterized by `latent_params_sim$over_report` (0.3), inflating
+reported probabilities via
+$`p_{\text{reported}} = p + \text{over\_report} \cdot (1 - p)`$:
+
+- **Early left-censored, later fixed**: `Chickadee Elementary` and
+  `Egret Elementary` report left-censored counts (`censored = 0`) for
+  cohorts 1–14 and switch to uncensored reporting (`NA`) for cohorts
+  15–28.
+- **Initially uncensored, later left-censored**: `Cardinal Academy` and
+  `Goldfinch Elementary` report uncensored counts for cohorts 1–14 and
+  switch to left-censored reporting (`censored = 0`) for cohorts 15–28.
+
+The following plot contrasts the observed proportions against both the
+true latent coverage and the over-reported expectation curve for those
+four schools:
+
+**Show plot code**
+
+``` r
+
+left_sch_names <- unique(observations_sim[censored == 0, loc_id])
+left_obs <- copy(observations_sim[loc_id %in% left_sch_names])
+left_obs[, obs_prop := positive / sample_n]
+left_obs[, status := fifelse(is.na(censored), "Uncensored (NA)", "Left-censored (0)")]
+
+over_rep <- latent_params_sim$over_report
+left_latent <- school_latent[loc_id %in% left_sch_names & cohort_min <= max_obs_cohort]
+left_latent[, over_cov := latent_cov + over_rep * (1 - latent_cov)]
+
+ggplot() +
+  geom_line(
+    data = left_latent,
+    aes(x = cohort_min, y = latent_cov, color = "True Latent Coverage"),
+    linewidth = 0.85
+  ) +
+  geom_line(
+    data = left_latent,
+    aes(x = cohort_min, y = over_cov, color = "Over-reported Expectation"),
+    linetype = "dashed", linewidth = 0.85
+  ) +
+  geom_point(
+    data = left_obs,
+    aes(x = cohort_min, y = obs_prop, shape = status),
+    color = "steelblue", size = 2, alpha = 0.9
+  ) +
+  facet_wrap(~loc_id) +
+  scale_x_continuous(breaks = seq(0, 30, by = 5)) +
+  coord_cartesian(xlim = c(0, 30), ylim = c(0.6, 1.0)) +
+  scale_color_manual(
+    name = NULL,
+    values = c(
+      "True Latent Coverage" = "firebrick",
+      "Over-reported Expectation" = "darkorange"
+    )
+  ) +
+  scale_shape_manual(
+    name = NULL,
+    values = c("Uncensored (NA)" = 16, "Left-censored (0)" = 1)
+  ) +
+  theme(legend.position = "bottom") +
+  labs(
+    x = "Birth Cohort Index",
+    y = "Kindergarten Entry Coverage (Dose 2, Age 5)"
+  )
+```
+
+![](example_data_files/figure-html/synthetic-left-censored-viz-1.png)
+
+------------------------------------------------------------------------
+
+#### Noiseless Observations (`observations_sim_noiseless`)
+
+For illustrative purposes in the vignettes (specifically to separate
+structural, censoring, and numerical approximation behavior from
+binomial sampling noise), `imuGAP` also bundles
+`observations_sim_noiseless`. It shares the exact same `locations_sim`,
+`populations_sim`, `latent_params_sim`, and censoring indicators as
+`observations_sim`, with every binomial count `positive` set to its
+rounded expected value (`round(sample_n * p)`). You can also load it for
+your own reference or testing:
+
+``` r
+
+data("observations_sim_noiseless", package = "imuGAP")
+head(observations_sim_noiseless[, .(obs_id, loc_id, positive, sample_n, censored)])
+#>    obs_id               loc_id positive sample_n censored
+#>     <int>               <char>    <num>    <int>    <num>
+#> 1:      1 Chickadee Elementary      141      155        0
+#> 2:      2 Chickadee Elementary      138      152        0
+#> 3:      3 Chickadee Elementary      142      156        0
+#> 4:      4 Chickadee Elementary      142      155        0
+#> 5:      5 Chickadee Elementary      142      155        0
+#> 6:      6 Chickadee Elementary      145      158        0
+```
 
 ------------------------------------------------------------------------
 

@@ -60,7 +60,7 @@ example datasets (<code>locations_sim</code>, <code>populations_sim</code>, <cod
 
     <div class="section level2">
     <h2 id="format">Format<a class="anchor" aria-label="anchor" href="#format"></a></h2>
-    <p>A list with 9 components:</p><ul><li><p><code>beta_bs</code>, a numeric vector of length 5 containing the true state-level
+    <p>A list with 11 components:</p><ul><li><p><code>beta_bs</code>, a numeric vector of length 5 containing the true state-level
 B-spline coefficients for baseline non-uptake propensity (<code>phi_state</code>).</p></li>
 <li><p><code>phi_state</code>, a numeric vector of length 30 representing the state-specific
 baseline vaccine uptake propensity over cohorts.</p></li>
@@ -70,8 +70,11 @@ for vaccine doses 1 and 2 respectively.</p></li>
 <li><p><code>sigma_cnty</code>, a number, the standard deviation of county-level random effects.</p></li>
 <li><p><code>off_sch</code>, a numeric vector of length 24 containing school-level random offsets.</p></li>
 <li><p><code>off_cnty</code>, a numeric vector of length 3 containing county-level random offsets.</p></li>
-<li><p><code>censor_reduction</code>, a number representing the censoring offset
-multiplier applied to censored observations (0.95).</p></li>
+<li><p><code>censor_reduction</code>, a number representing the right-censoring multiplier
+applied to county 6th-grade observations (0.95).</p></li>
+<li><p><code>over_report</code>, a number representing the left-censoring over-reporting
+fraction applied to selected school observations (0.3).</p></li>
+<li><p><code>uptake</code>, a matrix of cumulative dose uptake proportions by age and dose.</p></li>
 <li><p><code>coverage</code>, a numeric vector of the true/background coverage for each row
 of <code>target_sim</code>, computed from the latent parameters above.</p></li>
 </ul></div>

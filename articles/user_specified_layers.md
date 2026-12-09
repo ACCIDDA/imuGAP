@@ -128,157 +128,28 @@ data("fit_sim_1layer", package = "imuGAP")
 fit_sim_2layer
 #> An imuGAP model fit (`imugap_fit`):
 #>   Hierarchy:    4 locations across 2 layers (root: 'State')
-#>   Observations: 841 total (775 uncensored, 0 left-censored, 66 right-censored)
+#>   Observations: 841 total (719 uncensored, 56 left-censored, 66 right-censored)
 #> 
 #> Inference for Stan model: bspline_static_zero_halley2_logit.
 #> 4 chains, each with iter=125; warmup=0; thin=1; 
 #> post-warmup draws per chain=125, total post-warmup draws=500.
 #> 
-#>                       mean se_mean   sd      2.5%       25%       50%       75%
-#> beta_bs[1]           -1.70    0.00 0.04     -1.77     -1.72     -1.70     -1.67
-#> beta_bs[2]           -1.91    0.00 0.05     -2.01     -1.94     -1.91     -1.88
-#> beta_bs[3]           -2.49    0.00 0.09     -2.67     -2.55     -2.49     -2.43
-#> beta_bs[4]           -3.23    0.00 0.11     -3.45     -3.29     -3.22     -3.15
-#> beta_bs[5]           -2.62    0.00 0.09     -2.80     -2.68     -2.62     -2.56
-#> sigma_layer[1]        0.57    0.01 0.30      0.19      0.34      0.49      0.71
-#> lambda_raw[1]         1.00    0.00 0.03      0.95      0.98      1.00      1.02
-#> lambda_raw[2]         1.05    0.00 0.02      1.02      1.04      1.05      1.06
-#> raw_phi_root[1]      -1.70    0.00 0.04     -1.77     -1.72     -1.70     -1.67
-#> raw_phi_root[2]      -1.74    0.00 0.03     -1.80     -1.76     -1.74     -1.72
-#> raw_phi_root[3]      -1.79    0.00 0.02     -1.84     -1.81     -1.79     -1.77
-#> raw_phi_root[4]      -1.84    0.00 0.02     -1.89     -1.86     -1.84     -1.82
-#> raw_phi_root[5]      -1.89    0.00 0.02     -1.94     -1.91     -1.89     -1.87
-#> raw_phi_root[6]      -1.94    0.00 0.03     -1.99     -1.96     -1.94     -1.93
-#> raw_phi_root[7]      -2.00    0.00 0.03     -2.05     -2.02     -2.00     -1.98
-#> raw_phi_root[8]      -2.06    0.00 0.03     -2.11     -2.07     -2.06     -2.04
-#> raw_phi_root[9]      -2.11    0.00 0.03     -2.17     -2.13     -2.11     -2.10
-#> raw_phi_root[10]     -2.17    0.00 0.03     -2.23     -2.19     -2.17     -2.16
-#> raw_phi_root[11]     -2.24    0.00 0.03     -2.29     -2.25     -2.23     -2.22
-#> raw_phi_root[12]     -2.30    0.00 0.03     -2.36     -2.32     -2.30     -2.28
-#> raw_phi_root[13]     -2.36    0.00 0.03     -2.43     -2.39     -2.36     -2.34
-#> raw_phi_root[14]     -2.43    0.00 0.04     -2.50     -2.45     -2.43     -2.41
-#> raw_phi_root[15]     -2.50    0.00 0.04     -2.57     -2.52     -2.49     -2.47
-#> raw_phi_root[16]     -2.56    0.00 0.04     -2.64     -2.59     -2.56     -2.54
-#> raw_phi_root[17]     -2.63    0.00 0.04     -2.72     -2.66     -2.63     -2.60
-#> raw_phi_root[18]     -2.70    0.00 0.04     -2.79     -2.73     -2.70     -2.67
-#> raw_phi_root[19]     -2.76    0.00 0.05     -2.86     -2.79     -2.76     -2.73
-#> raw_phi_root[20]     -2.82    0.00 0.05     -2.92     -2.85     -2.82     -2.78
-#> raw_phi_root[21]     -2.86    0.00 0.05     -2.98     -2.90     -2.86     -2.83
-#> raw_phi_root[22]     -2.90    0.00 0.06     -3.03     -2.94     -2.90     -2.87
-#> raw_phi_root[23]     -2.93    0.00 0.06     -3.06     -2.97     -2.93     -2.89
-#> raw_phi_root[24]     -2.94    0.00 0.06     -3.07     -2.98     -2.94     -2.91
-#> raw_phi_root[25]     -2.94    0.00 0.06     -3.06     -2.98     -2.94     -2.90
-#> raw_phi_root[26]     -2.92    0.00 0.06     -3.04     -2.95     -2.92     -2.88
-#> raw_phi_root[27]     -2.88    0.00 0.06     -3.00     -2.92     -2.88     -2.84
-#> raw_phi_root[28]     -2.82    0.00 0.06     -2.94     -2.86     -2.82     -2.78
-#> raw_phi_root[29]     -2.73    0.00 0.07     -2.88     -2.78     -2.73     -2.68
-#> raw_phi_root[30]     -2.62    0.00 0.09     -2.80     -2.68     -2.62     -2.56
-#> mu_offset[1,1]       -0.03    0.00 0.00     -0.04     -0.03     -0.03     -0.03
-#> mu_offset[2,1]       -0.03    0.00 0.00     -0.04     -0.03     -0.03     -0.03
-#> mu_offset[3,1]       -0.03    0.00 0.00     -0.04     -0.03     -0.03     -0.03
-#> mu_offset[4,1]       -0.03    0.00 0.00     -0.04     -0.03     -0.03     -0.03
-#> mu_offset[5,1]       -0.03    0.00 0.00     -0.04     -0.03     -0.03     -0.03
-#> mu_offset[6,1]       -0.03    0.00 0.00     -0.04     -0.03     -0.03     -0.03
-#> mu_offset[7,1]       -0.03    0.00 0.00     -0.04     -0.03     -0.03     -0.03
-#> mu_offset[8,1]       -0.03    0.00 0.00     -0.04     -0.03     -0.03     -0.03
-#> mu_offset[9,1]       -0.03    0.00 0.00     -0.04     -0.04     -0.03     -0.03
-#> mu_offset[10,1]      -0.03    0.00 0.00     -0.04     -0.04     -0.03     -0.03
-#> mu_offset[11,1]      -0.03    0.00 0.00     -0.04     -0.04     -0.03     -0.03
-#> mu_offset[12,1]      -0.03    0.00 0.00     -0.04     -0.04     -0.03     -0.03
-#> mu_offset[13,1]      -0.03    0.00 0.00     -0.04     -0.04     -0.03     -0.03
-#> mu_offset[14,1]      -0.04    0.00 0.00     -0.04     -0.04     -0.03     -0.03
-#> mu_offset[15,1]      -0.04    0.00 0.00     -0.05     -0.04     -0.04     -0.03
-#> mu_offset[16,1]      -0.04    0.00 0.00     -0.05     -0.04     -0.04     -0.03
-#> mu_offset[17,1]      -0.04    0.00 0.00     -0.05     -0.04     -0.04     -0.03
-#> mu_offset[18,1]      -0.04    0.00 0.00     -0.05     -0.04     -0.04     -0.03
-#> mu_offset[19,1]      -0.04    0.00 0.00     -0.05     -0.04     -0.04     -0.03
-#> mu_offset[20,1]      -0.04    0.00 0.00     -0.05     -0.04     -0.04     -0.03
-#> mu_offset[21,1]      -0.04    0.00 0.00     -0.05     -0.04     -0.04     -0.03
-#> mu_offset[22,1]      -0.04    0.00 0.00     -0.05     -0.04     -0.04     -0.03
-#> mu_offset[23,1]      -0.04    0.00 0.00     -0.05     -0.04     -0.04     -0.03
-#> mu_offset[24,1]      -0.04    0.00 0.00     -0.05     -0.04     -0.04     -0.03
-#> mu_offset[25,1]      -0.04    0.00 0.00     -0.05     -0.04     -0.04     -0.03
-#> mu_offset[26,1]      -0.04    0.00 0.00     -0.05     -0.04     -0.04     -0.03
-#> mu_offset[27,1]      -0.04    0.00 0.00     -0.05     -0.04     -0.04     -0.03
-#> mu_offset[28,1]      -0.04    0.00 0.00     -0.05     -0.04     -0.04     -0.03
-#> mu_offset[29,1]      -0.04    0.00 0.00     -0.05     -0.04     -0.04     -0.03
-#> mu_offset[30,1]      -0.04    0.00 0.00     -0.05     -0.04     -0.04     -0.03
-#> lp__             -77690.76    0.10 2.50 -77696.61 -77692.13 -77690.46 -77688.99
-#>                      97.5% n_eff Rhat
-#> beta_bs[1]           -1.63   924 1.00
-#> beta_bs[2]           -1.80   726 1.00
-#> beta_bs[3]           -2.32   843 1.00
-#> beta_bs[4]           -3.02   648 1.01
-#> beta_bs[5]           -2.44   970 1.00
-#> sigma_layer[1]        1.30   451 1.00
-#> lambda_raw[1]         1.05  1112 1.00
-#> lambda_raw[2]         1.08   795 1.00
-#> raw_phi_root[1]      -1.63   924 1.00
-#> raw_phi_root[2]      -1.69   915 1.00
-#> raw_phi_root[3]      -1.74   870 1.00
-#> raw_phi_root[4]      -1.79   794 1.00
-#> raw_phi_root[5]      -1.84   790 1.00
-#> raw_phi_root[6]      -1.89   818 1.00
-#> raw_phi_root[7]      -1.95   876 1.00
-#> raw_phi_root[8]      -2.01   954 1.00
-#> raw_phi_root[9]      -2.06  1010 1.00
-#> raw_phi_root[10]     -2.12  1016 1.00
-#> raw_phi_root[11]     -2.18  1004 1.00
-#> raw_phi_root[12]     -2.24   983 1.00
-#> raw_phi_root[13]     -2.30   959 1.00
-#> raw_phi_root[14]     -2.36   937 1.00
-#> raw_phi_root[15]     -2.42   918 1.00
-#> raw_phi_root[16]     -2.48   900 1.00
-#> raw_phi_root[17]     -2.55   880 1.00
-#> raw_phi_root[18]     -2.61   857 1.00
-#> raw_phi_root[19]     -2.67   822 1.00
-#> raw_phi_root[20]     -2.72   786 1.00
-#> raw_phi_root[21]     -2.76   751 1.00
-#> raw_phi_root[22]     -2.80   721 1.01
-#> raw_phi_root[23]     -2.82   703 1.01
-#> raw_phi_root[24]     -2.83   696 1.01
-#> raw_phi_root[25]     -2.83   705 1.00
-#> raw_phi_root[26]     -2.81   743 1.00
-#> raw_phi_root[27]     -2.78   829 1.00
-#> raw_phi_root[28]     -2.70   940 1.00
-#> raw_phi_root[29]     -2.60   999 1.00
-#> raw_phi_root[30]     -2.44   970 1.00
-#> mu_offset[1,1]       -0.02  1339 1.00
-#> mu_offset[2,1]       -0.02  1350 1.00
-#> mu_offset[3,1]       -0.02  1359 1.00
-#> mu_offset[4,1]       -0.02  1365 1.00
-#> mu_offset[5,1]       -0.02  1371 1.00
-#> mu_offset[6,1]       -0.02  1375 1.00
-#> mu_offset[7,1]       -0.02  1379 1.00
-#> mu_offset[8,1]       -0.03  1382 1.00
-#> mu_offset[9,1]       -0.03  1384 1.00
-#> mu_offset[10,1]      -0.03  1384 1.00
-#> mu_offset[11,1]      -0.03  1385 1.00
-#> mu_offset[12,1]      -0.03  1384 1.00
-#> mu_offset[13,1]      -0.03  1383 1.00
-#> mu_offset[14,1]      -0.03  1382 1.00
-#> mu_offset[15,1]      -0.03  1380 1.00
-#> mu_offset[16,1]      -0.03  1378 1.00
-#> mu_offset[17,1]      -0.03  1376 1.00
-#> mu_offset[18,1]      -0.03  1374 1.00
-#> mu_offset[19,1]      -0.03  1373 1.00
-#> mu_offset[20,1]      -0.03  1372 1.00
-#> mu_offset[21,1]      -0.03  1371 1.00
-#> mu_offset[22,1]      -0.03  1370 1.00
-#> mu_offset[23,1]      -0.03  1370 1.00
-#> mu_offset[24,1]      -0.03  1370 1.00
-#> mu_offset[25,1]      -0.03  1371 1.00
-#> mu_offset[26,1]      -0.03  1372 1.00
-#> mu_offset[27,1]      -0.03  1375 1.00
-#> mu_offset[28,1]      -0.03  1378 1.00
-#> mu_offset[29,1]      -0.03  1382 1.00
-#> mu_offset[30,1]      -0.03  1388 1.00
-#> lp__             -77686.95   592 1.00
+#>                 mean se_mean   sd  2.5%   50% 97.5% n_eff Rhat
+#> beta_bs[1]     -1.68    0.00 0.03 -1.74 -1.68 -1.62   970 1.00
+#> beta_bs[2]     -1.88    0.00 0.06 -2.00 -1.88 -1.77   284 1.01
+#> beta_bs[3]     -2.50    0.00 0.09 -2.68 -2.51 -2.33   831 1.00
+#> beta_bs[4]     -3.36    0.01 0.12 -3.60 -3.35 -3.13   481 1.00
+#> beta_bs[5]     -2.63    0.00 0.10 -2.83 -2.63 -2.44  1040 1.00
+#> sigma_layer[1]  0.68    0.03 0.35  0.24  0.59  1.60   150 1.03
+#> lambda_raw[1]   0.99    0.00 0.03  0.94  0.99  1.04   973 1.00
+#> lambda_raw[2]   1.03    0.00 0.02  1.00  1.03  1.06   738 1.00
 #> 
-#> Samples were drawn using NUTS(diag_e) at Tue Dec  8 18:19:13 2026.
+#> Samples were drawn using NUTS(diag_e) at Wed Dec  9 02:09:51 2026.
 #> For each parameter, n_eff is a crude measure of effective sample size,
 #> and Rhat is the potential scale reduction factor on split chains (at 
 #> convergence, Rhat=1).
+#> 
+#> Omitting raw_phi_root, off_layer, mu_offset, p_obs, log_lik, lp__; pass `pars = "all"` or `pars = c(...)` to display.
 ```
 
 ### 3. Using the Fits to Predict Coverage
@@ -294,26 +165,69 @@ to match each location resolution:
 data("target_sim", package = "imuGAP")
 
 # 3-Layer Prediction (State, County, School)
-target_3layer <- target_sim[loc_id %in% locs_3layer$loc_id]
+target_3layer <- target_sim
 predict_3layer <- predict(object = fit_3layer, target = target_3layer, posterior_size = 100)
 
 # 2-Layer Prediction (State and County)
-target_2layer <- target_sim[loc_id %in% locs_2layer$loc_id]
+target_2layer <- target_sim[
+  loc_id %in% locs_2layer$loc_id,
+  .(loc_id, age, cohort, dose)
+]
 predict_2layer <- predict(object = fit_2layer, target = target_2layer, posterior_size = 100)
 
 # 1-Layer Prediction (State only)
-target_1layer <- target_sim[loc_id %in% locs_1layer$loc_id]
+target_1layer <- target_sim[
+  loc_id %in% locs_1layer$loc_id,
+  .(loc_id, age, cohort, dose)
+]
 predict_1layer <- predict(object = fit_1layer, target = target_1layer, posterior_size = 100)
 ```
 
-If you are working along through this vignette, you can simply load the
-pre-computed prediction results bundled with `imuGAP` package data:
+If you are working along through this vignette, you can generate
+predictions for all three hierarchies directly from `fit_sim`,
+`fit_sim_2layer`, and `fit_sim_1layer` (filtering `target_sim` to each
+hierarchy):
 
 ``` r
 
-data("predict_sim", package = "imuGAP")
-data("predict_sim_2layer", package = "imuGAP")
-data("predict_sim_1layer", package = "imuGAP")
+data("target_sim", package = "imuGAP")
+
+predict_sim <- predict(
+  object = fit_sim,
+  target = target_sim,
+  posterior_size = 100
+)
+#> Warning in subset_draws_tail(draws_array, posterior_size): predict() is using a
+#> sub-sample of 100 posterior draws and does not check whether it is adequate
+#> (chain mixing, effective sample size); verify sufficiency statistics yourself
+#> 
+#>  Elapsed Time: 0.008 seconds (Generated Quantities)
+predict_sim_2layer <- predict(
+  object = fit_sim_2layer,
+  target = target_sim[
+    loc_id %in% locs_2layer$loc_id,
+    .(loc_id, age, cohort, dose)
+  ],
+  posterior_size = 100
+)
+#> Warning in subset_draws_tail(draws_array, posterior_size): predict() is using a
+#> sub-sample of 100 posterior draws and does not check whether it is adequate
+#> (chain mixing, effective sample size); verify sufficiency statistics yourself
+#> 
+#>  Elapsed Time: 0.002 seconds (Generated Quantities)
+predict_sim_1layer <- predict(
+  object = fit_sim_1layer,
+  target = target_sim[
+    loc_id %in% locs_1layer$loc_id,
+    .(loc_id, age, cohort, dose)
+  ],
+  posterior_size = 100
+)
+#> Warning in subset_draws_tail(draws_array, posterior_size): predict() is using a
+#> sub-sample of 100 posterior draws and does not check whether it is adequate
+#> (chain mixing, effective sample size); verify sufficiency statistics yourself
+#> 
+#>  Elapsed Time: 0 seconds (Generated Quantities)
 
 predict_sim_2layer
 #> An imuGAP predictions object (`imugap_predict`):

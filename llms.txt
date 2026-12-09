@@ -5,9 +5,9 @@ status](https://www.r-pkg.org/badges/version/imuGAP)](https://CRAN.R-project.org
 [![codecov](https://codecov.io/gh/ACCIDDA/imuGAP/branch/main/graph/badge.svg)](https://app.codecov.io/gh/ACCIDDA/imuGAP)
 [![DOI](https://zenodo.org/badge/DOI/10.5281/zenodo.20562250.svg)](https://doi.org/10.5281/zenodo.20562250)
 
-[imuGAP](https://accidda.github.io/imuGAP/), which stands for “Immunity:
-Geographic & Age-based Projection”, provides a fitting and imputation /
-prediction tool for a process-based model of vaccination uptake.
+`imuGAP`, which stands for “Immunity: Geographic & Age-based
+Projection”, provides a fitting and imputation / prediction tool for a
+process-based model of vaccination uptake.
 
 ## Installation
 
@@ -25,19 +25,20 @@ Or install the development version from GitHub:
 remotes::install_github("ACCIDDA/imuGAP")
 ```
 
-Requires R \>= 4.1.0 and a C++ toolchain (for Stan model compilation).
+The development version requires R \>= 4.1.0 and a C++ toolchain (for
+Stan model compilation).
 
 ## Model
 
-The [imuGAP](https://accidda.github.io/imuGAP/) sampler fits two model
-effects: a lifetime tendency towards vaccination and a time varying
-force of vaccination. To fit those effects, the model evaluates
-observations which may combine many populations. The model distinguishes
-populations by place, birth timing, and age.
+The `imuGAP` sampler fits two model effects: a lifetime tendency towards
+vaccination and a time varying force of vaccination. To fit those
+effects, the model evaluates observations which may combine many
+populations. The model distinguishes populations by location, birth
+timing, and age.
 
-The model organizes places into a hierarchy, for example a state which
-contains counties which in turn contain cities. The effects in a
-particular place combine the impact of all enclosing locations.
+The model organizes locations into a hierarchy, for example a state
+which contains counties which in turn contain cities. The effects in a
+particular location combine the impact of all enclosing locations.
 
 # Package index
 
@@ -75,6 +76,9 @@ particular place combine the impact of all enclosing locations.
 - [`fit_sim_2layer`](https://accidda.github.io/imuGAP/reference/fit_sim_2layer.md)
   : Example Stan Fit (2 Layers)
 
+- [`fit_sim_noiseless`](https://accidda.github.io/imuGAP/reference/fit_sim_noiseless.md)
+  : Example Stan Fit (Noiseless Observations)
+
 - [`imuGAP-package`](https://accidda.github.io/imuGAP/reference/imuGAP-package.md)
   [`imuGAP`](https://accidda.github.io/imuGAP/reference/imuGAP-package.md)
   : The 'imuGAP' package.
@@ -101,20 +105,14 @@ particular place combine the impact of all enclosing locations.
 - [`observations_sim`](https://accidda.github.io/imuGAP/reference/observations_sim.md)
   : Example Observation Data
 
+- [`observations_sim_noiseless`](https://accidda.github.io/imuGAP/reference/observations_sim_noiseless.md)
+  : Example Simulated Observations (Noiseless)
+
 - [`populations_sim`](https://accidda.github.io/imuGAP/reference/populations_sim.md)
   : Example Population Data
 
 - [`predict(`*`<imugap_fit>`*`)`](https://accidda.github.io/imuGAP/reference/predict.imugap_fit.md)
   : Predict coverage probabilities
-
-- [`predict_sim`](https://accidda.github.io/imuGAP/reference/predict_sim.md)
-  : Example Coverage Predictions
-
-- [`predict_sim_1layer`](https://accidda.github.io/imuGAP/reference/predict_sim_1layer.md)
-  : Example Coverage Predictions (1 Layer)
-
-- [`predict_sim_2layer`](https://accidda.github.io/imuGAP/reference/predict_sim_2layer.md)
-  : Example Coverage Predictions (2 Layers)
 
 - [`print(`*`<imugap_fit>`*`)`](https://accidda.github.io/imuGAP/reference/print.imugap_fit.md)
   : Print an imuGAP model fit
@@ -135,12 +133,6 @@ particular place combine the impact of all enclosing locations.
 
 - [`target_sim`](https://accidda.github.io/imuGAP/reference/target_sim.md)
   : Example Prediction Target Populations
-
-- [`target_sim_1layer`](https://accidda.github.io/imuGAP/reference/target_sim_1layer.md)
-  : Example Prediction Target Populations (1 Layer)
-
-- [`target_sim_2layer`](https://accidda.github.io/imuGAP/reference/target_sim_2layer.md)
-  : Example Prediction Target Populations (2 Layers)
 
 # Articles
 

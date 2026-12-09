@@ -24,6 +24,7 @@
 <url><loc>https://accidda.github.io/imuGAP/reference/fit_sim.html</loc></url>
 <url><loc>https://accidda.github.io/imuGAP/reference/fit_sim_1layer.html</loc></url>
 <url><loc>https://accidda.github.io/imuGAP/reference/fit_sim_2layer.html</loc></url>
+<url><loc>https://accidda.github.io/imuGAP/reference/fit_sim_noiseless.html</loc></url>
 <url><loc>https://accidda.github.io/imuGAP/reference/imuGAP-package.html</loc></url>
 <url><loc>https://accidda.github.io/imuGAP/reference/imugap_options.html</loc></url>
 <url><loc>https://accidda.github.io/imuGAP/reference/index.html</loc></url>
@@ -32,11 +33,9 @@
 <url><loc>https://accidda.github.io/imuGAP/reference/log_lik.imugap_fit.html</loc></url>
 <url><loc>https://accidda.github.io/imuGAP/reference/loo.imugap_fit.html</loc></url>
 <url><loc>https://accidda.github.io/imuGAP/reference/observations_sim.html</loc></url>
+<url><loc>https://accidda.github.io/imuGAP/reference/observations_sim_noiseless.html</loc></url>
 <url><loc>https://accidda.github.io/imuGAP/reference/populations_sim.html</loc></url>
 <url><loc>https://accidda.github.io/imuGAP/reference/predict.imugap_fit.html</loc></url>
-<url><loc>https://accidda.github.io/imuGAP/reference/predict_sim.html</loc></url>
-<url><loc>https://accidda.github.io/imuGAP/reference/predict_sim_1layer.html</loc></url>
-<url><loc>https://accidda.github.io/imuGAP/reference/predict_sim_2layer.html</loc></url>
 <url><loc>https://accidda.github.io/imuGAP/reference/print.imugap_fit.html</loc></url>
 <url><loc>https://accidda.github.io/imuGAP/reference/print.imugap_predict.html</loc></url>
 <url><loc>https://accidda.github.io/imuGAP/reference/reexports.html</loc></url>
@@ -44,7 +43,5 @@
 <url><loc>https://accidda.github.io/imuGAP/reference/subset.imugap_predict.html</loc></url>
 <url><loc>https://accidda.github.io/imuGAP/reference/summary.imugap_predict.html</loc></url>
 <url><loc>https://accidda.github.io/imuGAP/reference/target_sim.html</loc></url>
-<url><loc>https://accidda.github.io/imuGAP/reference/target_sim_1layer.html</loc></url>
-<url><loc>https://accidda.github.io/imuGAP/reference/target_sim_2layer.html</loc></url>
 </urlset>
 
