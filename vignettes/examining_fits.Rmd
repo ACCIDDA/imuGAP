@@ -1,6 +1,8 @@
 ---
 title: "Fit Inspection and Stan Diagnostics"
 output: rmarkdown::html_vignette
+bibliography: references.bib
+link-citations: true
 vignette: >
   %\VignetteIndexEntry{Fit Inspection and Stan Diagnostics}
   %\VignetteEngine{knitr::rmarkdown}
@@ -102,6 +104,7 @@ dataset and options metadata:
 
 ```{r load-fit}
 data("fit_sim", package = "imuGAP")
+data("fit_sim_noiseless", package = "imuGAP")
 data("latent_params_sim", package = "imuGAP")
 data("locations_sim", package = "imuGAP")
 data("observations_sim", package = "imuGAP")
@@ -127,52 +130,65 @@ str(lambda_draws)
 
 ### State-Level Cohort Uptake: Basis Spline Coefficients ($\beta_{\text{bs}}$)
 
-The state-level baseline propensity curve is parameterized as a B-spline over birth cohorts with coefficients $\beta_{\text{bs}}$. The following trace plots show parameter draws across all 4 MCMC chains alongside within-chain medians and the true simulation parameters (dashed red lines):
+The state-level baseline propensity curve is parameterized as a B-spline over birth cohorts with coefficients $\beta_{\text{bs}}$. The following trace plots compare parameter draws across all 4 MCMC chains for the noisy (`fit_sim`, top row) and noiseless (`fit_sim_noiseless`, bottom row) fits alongside within-chain medians and the true simulation parameters (dashed red lines):
 
-```{r trace-plot-beta, fold = TRUE, code_summary = "Show plot code"}
+```{r trace-plot-beta, fold = TRUE, code_summary = "Show plot code", fig.width = 8, fig.height = 4.5}
+extract_trace_dt <- function(pars, par_labels) {
+  get_one <- function(fit_obj, label) {
+    arr <- as.array(fit_obj$raw_fit, pars = pars)
+    n_iter <- dim(arr)[1]
+    n_chain <- dim(arr)[2]
+    rbindlist(lapply(seq_along(pars), function(j) {
+      p <- pars[j]
+      rbindlist(lapply(seq_len(n_chain), function(ch) {
+        data.table(
+          Iteration = seq_len(n_iter),
+          Chain = factor(ch),
+          parameter = factor(par_labels[j], levels = par_labels),
+          dataset = label,
+          value = as.numeric(arr[, ch, p])
+        )
+      }))
+    }))
+  }
+  dt <- rbind(
+    get_one(fit_sim, "Noisy"),
+    get_one(fit_sim_noiseless, "Noiseless")
+  )
+  dt[, dataset := factor(dataset, levels = c("Noisy", "Noiseless"))]
+  dt
+}
+
 beta_pars <- paste0("beta_bs[", seq_along(latent_params_sim$beta_bs), "]")
-beta_arr <- as.array(fit_sim$raw_fit, pars = beta_pars)
-beta_chain_meds <- rbindlist(lapply(beta_pars, function(p) {
-  data.table(
-    parameter = p,
-    Chain = factor(seq_len(dim(beta_arr)[2])),
-    med_val = apply(beta_arr[, , p, drop = FALSE], 2, median)
-  )
-}))
-
-beta_ref <- data.frame(
-  parameter = beta_pars,
+beta_labs <- paste0("beta[", seq_along(latent_params_sim$beta_bs), "]")
+beta_dt <- extract_trace_dt(beta_pars, beta_labs)
+beta_meds <- beta_dt[, .(med_val = median(value)), by = .(dataset, parameter, Chain)]
+beta_ref <- data.table(
+  parameter = factor(beta_labs, levels = beta_labs),
   true_val = latent_params_sim$beta_bs,
-  label = sprintf(
-    "True~beta[%d] == %.2f",
-    seq_along(latent_params_sim$beta_bs),
-    latent_params_sim$beta_bs
-  )
+  ref_label = "True Parameter"
 )
 
-bayesplot::mcmc_trace(
-  beta_arr,
-  facet_args = list(labeller = ggplot2::as_labeller(function(x) {
-    gsub("beta_bs\\[(\\d+)\\]", "beta[\\1]", x)
-  }, default = ggplot2::label_parsed))
-) +
+ggplot(beta_dt, aes(x = Iteration, y = value, color = Chain)) +
+  geom_line(alpha = 0.55, linewidth = 0.35) +
   geom_hline(
-    data = beta_chain_meds,
+    data = beta_meds,
     aes(yintercept = med_val, color = Chain),
-    linetype = "solid", linewidth = 0.5, alpha = 0.8
+    linetype = "solid", linewidth = 0.5, alpha = 0.85
   ) +
   geom_hline(
     data = beta_ref,
-    aes(yintercept = true_val),
-    color = "firebrick", linetype = "dashed", linewidth = 0.8
+    aes(yintercept = true_val, linetype = ref_label),
+    color = "firebrick", linewidth = 0.8
   ) +
-  geom_label(
-    data = beta_ref,
-    aes(x = 100, y = true_val, label = label),
-    parse = TRUE, color = "firebrick", fill = ggplot2::alpha("white", 0.75),
-    linewidth = NA, vjust = -0.3, hjust = 0, size = 3.2
+  facet_grid(
+    dataset ~ parameter,
+    labeller = ggplot2::labeller(parameter = ggplot2::label_parsed)
   ) +
-  theme(legend.position = "none")
+  scale_linetype_manual(name = NULL, values = c("True Parameter" = "dashed")) +
+  coord_cartesian(xlim = c(1, max(beta_dt$Iteration))) +
+  labs(y = "Parameter Value") +
+  theme(legend.position = "bottom")
 ```
 
 ---
@@ -181,51 +197,37 @@ bayesplot::mcmc_trace(
 
 In multi-layer models, `sigma_layer` captures the standard deviation of location random offsets at each level of the tree (e.g. $\sigma_{\text{county}}$ at layer 1 and $\sigma_{\text{school}}$ at layer 2):
 
-```{r trace-plot-sigmas, fold = TRUE, code_summary = "Show plot code"}
+```{r trace-plot-sigmas, fold = TRUE, code_summary = "Show plot code", fig.width = 7, fig.height = 4.5}
 sigma_pars <- c("sigma_layer[1]", "sigma_layer[2]")
-sigma_arr <- as.array(fit_sim$raw_fit, pars = sigma_pars)
-sigma_chain_meds <- rbindlist(lapply(sigma_pars, function(p) {
-  data.table(
-    parameter = p,
-    Chain = factor(seq_len(dim(sigma_arr)[2])),
-    med_val = apply(sigma_arr[, , p, drop = FALSE], 2, median)
-  )
-}))
-
-sigma_ref <- data.frame(
-  parameter = sigma_pars,
+sigma_labs <- c("sigma[County]", "sigma[School]")
+sigma_dt <- extract_trace_dt(sigma_pars, sigma_labs)
+sigma_meds <- sigma_dt[, .(med_val = median(value)), by = .(dataset, parameter, Chain)]
+sigma_ref <- data.table(
+  parameter = factor(sigma_labs, levels = sigma_labs),
   true_val = c(latent_params_sim$sigma_cnty, latent_params_sim$sigma_sch),
-  label = sprintf(
-    "True~sigma == %.2f",
-    c(latent_params_sim$sigma_cnty, latent_params_sim$sigma_sch)
-  )
+  ref_label = "True Parameter"
 )
 
-bayesplot::mcmc_trace(
-  sigma_arr,
-  facet_args = list(labeller = ggplot2::as_labeller(c(
-    "sigma_layer[1]" = "sigma[County]",
-    "sigma_layer[2]" = "sigma[School]"
-  ), default = ggplot2::label_parsed))
-) +
+ggplot(sigma_dt, aes(x = Iteration, y = value, color = Chain)) +
+  geom_line(alpha = 0.55, linewidth = 0.35) +
   geom_hline(
-    data = sigma_chain_meds,
+    data = sigma_meds,
     aes(yintercept = med_val, color = Chain),
-    linetype = "solid", linewidth = 0.5, alpha = 0.8
+    linetype = "solid", linewidth = 0.5, alpha = 0.85
   ) +
   geom_hline(
     data = sigma_ref,
-    aes(yintercept = true_val),
-    color = "firebrick", linetype = "dashed", linewidth = 0.8
+    aes(yintercept = true_val, linetype = ref_label),
+    color = "firebrick", linewidth = 0.8
   ) +
-  geom_label(
-    data = sigma_ref,
-    aes(x = 100, y = true_val, label = label),
-    parse = TRUE, color = "firebrick", fill = ggplot2::alpha("white", 0.75),
-    linewidth = NA, vjust = -0.3, hjust = 0, size = 3.2
+  facet_grid(
+    dataset ~ parameter,
+    labeller = ggplot2::labeller(parameter = ggplot2::label_parsed)
   ) +
-  coord_cartesian(ylim = c(0, 2.5)) +
-  theme(legend.position = "none")
+  scale_linetype_manual(name = NULL, values = c("True Parameter" = "dashed")) +
+  coord_cartesian(xlim = c(1, max(sigma_dt$Iteration)), ylim = c(0, 1.8)) +
+  labs(y = "Standard Deviation") +
+  theme(legend.position = "bottom")
 ```
 
 ---
@@ -236,96 +238,108 @@ Location offsets represent deviation in vaccination propensity from the parent r
 
 Indicator arrows show:
 
-- **Red arrows (left edge, iteration 0)**: Expected error direction based on observational sampling noise from finite sample draws ($\Delta_{\delta} = -\overline{\Delta\text{logit}}_{\text{cov}}$).
-- **Blue arrows (right edge, iteration 500)**: Realized difference between the posterior median estimate and the true latent offset.
+- **Red arrows (left edge, iteration 1)**: Expected offset shift from finite-sample binomial noise in the uncensored child school observations, computed as a 1-step Fisher-scoring update [@nelder1972; @mccullagh1989] centered across counties:
+  $$\Delta \delta_c = \tilde{\Delta}_c - \frac{\sum_{c'} \mathcal{I}_{c'} \tilde{\Delta}_{c'}}{\sum_{c'} \mathcal{I}_{c'}}, \qquad \tilde{\Delta}_c = \frac{\sum_{i \in c} U_i}{\mathcal{I}_c},$$
+  where $U_i = \frac{y_{\text{noisy}, i} - y_{\text{nl}, i}}{p_i (1 - p_i)} \frac{\partial p_i}{\partial \eta_i}$, $\mathcal{I}_i = n_i \left(\frac{\partial p_i}{\partial \eta_i}\right)^2 / [p_i (1 - p_i)]$, $\mathcal{I}_c = \sum_{i \in c} \mathcal{I}_i$, and $\frac{\partial p_i}{\partial \eta_i} = -u_{5,2}\,\phi_i(1 - \phi_i)$ maps the Binomial score onto the link-scale non-uptake propensity $\eta_i = \text{logit}(\phi_i)$.
+- **Blue arrows (right edge, iteration `r fit_sim$raw_fit@sim$iter`)**: Realized difference between the posterior median estimate and the true latent offset.
 
-```{r trace-plot-county-offsets, fold = TRUE, code_summary = "Show plot code"}
+```{r trace-plot-county-offsets, fold = TRUE, code_summary = "Show plot code", fig.width = 7.5, fig.height = 5.5}
 loc_info <- canonicalize_locations(locations_sim)
-off_layer_arr <- as.array(fit_sim$raw_fit, pars = "off_layer")
-
 county_names <- names(latent_params_sim$off_cnty)
 non_root_locs <- loc_info$loc_id[-1]
 county_pars <- paste0("off_layer[", match(county_names, non_root_locs), "]")
-county_arr <- off_layer_arr[, , county_pars, drop = FALSE]
-county_chain_meds <- rbindlist(lapply(county_pars, function(p) {
-  data.table(
-    parameter = p,
-    Chain = factor(seq_len(dim(county_arr)[2])),
-    med_val = apply(county_arr[, , p, drop = FALSE], 2, median)
-  )
-}))
 
-obs <- copy(observations_sim)
+cnty_dt <- extract_trace_dt(county_pars, county_names)
+cnty_meds <- cnty_dt[, .(med_val = median(value)), by = .(dataset, parameter, Chain)]
+n_cnty_iter <- max(cnty_dt$Iteration)
+
+data("observations_sim_noiseless", package = "imuGAP")
+u52 <- latent_params_sim$uptake[5, 2]
 phi_st <- latent_params_sim$phi_state
-cov <- latent_params_sim$uptake
 off_cnty <- latent_params_sim$off_cnty
-censor_red <- latent_params_sim$censor_reduction
+off_sch <- latent_params_sim$off_sch
 
-obs_cnty <- obs[loc_id %in% county_names]
-obs_cnty[, mu := {
-  c_off <- unname(off_cnty[loc_id])
-  phi_c <- plogis(qlogis(phi_st[cohort]) + c_off)
-  (1 - phi_c) * cov[11, 2] * censor_red
-}, by = loc_id]
-obs_cnty[, p_adj := (positive + 0.5) / (sample_n + 1.0)]
-obs_cnty[, delta_cov := qlogis(p_adj) - qlogis(mu)]
+sch_locs <- loc_info[parent_id %in% county_names]
+sch_noise <- merge(
+  observations_sim[
+    loc_id %in% sch_locs$loc_id & is.na(censored),
+    .(obs_id, loc_id, cohort, pos_noisy = positive, n = sample_n)
+  ],
+  observations_sim_noiseless[
+    loc_id %in% sch_locs$loc_id & is.na(censored),
+    .(obs_id, pos_nl = positive)
+  ],
+  by = "obs_id"
+)
+sch_noise <- merge(sch_noise, sch_locs[, .(loc_id, county = parent_id)], by = "loc_id")
+sch_noise[, phi_i := plogis(
+  qlogis(phi_st[cohort]) + unname(off_cnty[county]) + unname(off_sch[loc_id])
+)]
+sch_noise[, `:=`(
+  p_i = (1 - phi_i) * u52,
+  dp_deta = -u52 * phi_i * (1 - phi_i)
+)]
+sch_noise[, `:=`(
+  score = (pos_noisy - pos_nl) / (p_i * (1 - p_i)) * dp_deta,
+  info = n * dp_deta^2 / (p_i * (1 - p_i))
+)]
 
-cnty_errs <- obs_cnty[, .(expected_delta_err = -mean(delta_cov)), by = .(loc_id)]
-county_post_meds <- apply(county_arr, 3, median)
+cnty_errs <- sch_noise[,
+  .(raw_err = sum(score) / sum(info), tot_info = sum(info)),
+  by = .(loc_id = county)
+]
+cnty_errs[, expected_delta_err := raw_err - weighted.mean(raw_err, tot_info)]
+cnty_post_meds <- cnty_dt[, .(post_med = median(value)), by = .(dataset, parameter)]
 
-county_ref <- data.frame(
-  parameter = county_pars,
+county_ref <- data.table(
+  parameter = factor(county_names, levels = county_names),
   loc_id = county_names,
   true_val = unname(latent_params_sim$off_cnty[county_names]),
-  post_med = unname(county_post_meds[county_pars]),
-  label = sprintf(
-    "True~delta == %.2f",
-    latent_params_sim$off_cnty[county_names]
-  )
+  ref_label = "True Parameter"
 )
 county_ref <- merge(county_ref, cnty_errs, by = "loc_id")
+county_arrows <- merge(
+  cnty_post_meds,
+  county_ref[, .(parameter, true_val, expected_delta_err)],
+  by = "parameter"
+)
+county_arrows[, `:=`(
+  red_arrow_x = 1,
+  red_arrow_yend = true_val + expected_delta_err,
+  blue_arrow_x = n_cnty_iter,
+  blue_arrow_yend = post_med
+)]
+county_red <- county_arrows[dataset == "Noisy"]
 
-county_ref$red_arrow_x <- 0
-county_ref$red_arrow_yend <- county_ref$true_val + county_ref$expected_delta_err
-county_ref$blue_arrow_x <- 500
-county_ref$blue_arrow_yend <- county_ref$post_med
-
-bayesplot::mcmc_trace(
-  county_arr,
-  facet_args = list(
-    scales = "fixed",
-    labeller = ggplot2::as_labeller(setNames(county_names, county_pars))
-  )
-) +
+ggplot(cnty_dt, aes(x = Iteration, y = value, color = Chain)) +
+  geom_line(alpha = 0.55, linewidth = 0.35) +
   geom_hline(
-    data = county_chain_meds,
+    data = cnty_meds,
     aes(yintercept = med_val, color = Chain),
-    linetype = "solid", linewidth = 0.5, alpha = 0.8
+    linetype = "solid", linewidth = 0.5, alpha = 0.85
   ) +
   geom_hline(
     data = county_ref,
-    aes(yintercept = true_val),
-    color = "firebrick", linetype = "dashed", linewidth = 0.8
-  ) +
-  geom_segment(
-    data = county_ref,
-    aes(x = red_arrow_x, xend = red_arrow_x, y = true_val, yend = red_arrow_yend),
-    arrow = arrow(length = unit(0.04, "inches"), type = "closed"),
+    aes(yintercept = true_val, linetype = ref_label),
     color = "firebrick", linewidth = 0.8
   ) +
   geom_segment(
-    data = county_ref,
+    data = county_red,
+    aes(x = red_arrow_x, xend = red_arrow_x, y = true_val, yend = red_arrow_yend),
+    arrow = arrow(length = unit(0.04, "inches"), type = "closed"),
+    color = "firebrick", linewidth = 0.8, inherit.aes = FALSE
+  ) +
+  geom_segment(
+    data = county_arrows,
     aes(x = blue_arrow_x, xend = blue_arrow_x, y = true_val, yend = blue_arrow_yend),
     arrow = arrow(length = unit(0.04, "inches"), type = "closed"),
-    color = "royalblue", linewidth = 0.8
+    color = "royalblue", linewidth = 0.8, inherit.aes = FALSE
   ) +
-  geom_label(
-    data = county_ref,
-    aes(x = 50, y = true_val, label = label),
-    parse = TRUE, color = "firebrick", fill = ggplot2::alpha("white", 0.75),
-    linewidth = NA, vjust = -0.3, hjust = 0, size = 3.2
-  ) +
-  theme(legend.position = "none")
+  facet_grid(parameter ~ dataset, scales = "free_y") +
+  scale_linetype_manual(name = NULL, values = c("True Parameter" = "dashed")) +
+  coord_cartesian(xlim = c(0, n_cnty_iter)) +
+  labs(y = "County Spatial Offset (link scale)") +
+  theme(legend.position = "bottom")
 ```
 
 ---
@@ -334,53 +348,123 @@ bayesplot::mcmc_trace(
 
 The unconstrained rate parameters $\lambda_{\text{raw}}$ govern the speed at which eligible individuals receive vaccine doses once reaching age eligibility. The following trace plots show posterior draws on the exponentiated rate scale:
 
-```{r trace-plot-lambdas, fold = TRUE, code_summary = "Show plot code"}
+```{r trace-plot-lambdas, fold = TRUE, code_summary = "Show plot code", fig.width = 7, fig.height = 4.5}
 lambda_pars <- c("lambda_raw[1]", "lambda_raw[2]")
-lambda_arr <- as.array(fit_sim$raw_fit, pars = lambda_pars)
-lambda_chain_meds <- rbindlist(lapply(lambda_pars, function(p) {
-  data.table(
-    parameter = p,
-    Chain = factor(seq_len(dim(lambda_arr)[2])),
-    med_val = apply(lambda_arr[, , p, drop = FALSE], 2, median)
-  )
-}))
-
-lambda_ref <- data.frame(
-  parameter = lambda_pars,
+lambda_labs <- c("lambda[1]", "lambda[2]")
+lambda_dt <- extract_trace_dt(lambda_pars, lambda_labs)
+lambda_meds <- lambda_dt[, .(med_val = median(value)), by = .(dataset, parameter, Chain)]
+lambda_ref <- data.table(
+  parameter = factor(lambda_labs, levels = lambda_labs),
   true_val = log(latent_params_sim$lambda),
-  label = sprintf("True~lambda == %.1f", latent_params_sim$lambda)
+  ref_label = "True Parameter"
 )
+lambda_ylim <- range(c(lambda_dt$value, lambda_ref$true_val)) + c(-0.04, 0.04)
 
-bayesplot::mcmc_trace(
-  lambda_arr,
-  facet_args = list(labeller = ggplot2::as_labeller(c(
-    "lambda_raw[1]" = "lambda[1]~(Dose~1)",
-    "lambda_raw[2]" = "lambda[2]~(Dose~2)"
-  ), default = ggplot2::label_parsed))
-) +
+ggplot(lambda_dt, aes(x = Iteration, y = value, color = Chain)) +
+  geom_line(alpha = 0.55, linewidth = 0.35) +
   geom_hline(
-    data = lambda_chain_meds,
+    data = lambda_meds,
     aes(yintercept = med_val, color = Chain),
-    linetype = "solid", linewidth = 0.5, alpha = 0.8
+    linetype = "solid", linewidth = 0.5, alpha = 0.85
   ) +
   geom_hline(
     data = lambda_ref,
-    aes(yintercept = true_val),
-    color = "firebrick", linetype = "dashed", linewidth = 0.8
+    aes(yintercept = true_val, linetype = ref_label),
+    color = "firebrick", linewidth = 0.8
   ) +
-  geom_label(
-    data = lambda_ref,
-    aes(x = 100, y = true_val, label = label),
-    parse = TRUE, color = "firebrick", fill = ggplot2::alpha("white", 0.75),
-    linewidth = NA, vjust = -0.3, hjust = 0, size = 3.2
+  facet_grid(
+    dataset ~ parameter,
+    labeller = ggplot2::labeller(parameter = ggplot2::label_parsed)
   ) +
-  coord_cartesian(ylim = c(0.5, 1.5)) +
+  scale_linetype_manual(name = NULL, values = c("True Parameter" = "dashed")) +
+  coord_cartesian(xlim = c(1, max(lambda_dt$Iteration)), ylim = lambda_ylim) +
   scale_y_continuous(
     transform = "exp",
     labels = function(x) sprintf("%.2f", exp(x))
   ) +
   labs(y = "Uptake Rate (exponential scale)") +
-  theme(legend.position = "none")
+  theme(legend.position = "bottom")
+```
+
+---
+
+### Left-Censored School Offset Recovery
+
+`observations_sim` marks 4 schools with time-varying left-censored over-reporting
+(`censored = 0`). The following plot compares posterior `off_layer` estimates from
+`fit_sim` (median and 95% credible interval) against the true school offsets
+`latent_params_sim$off_sch` for those 4 schools alongside 4 uncensored schools:
+
+```{r left-censored-school-recovery, fold = TRUE, code_summary = "Show plot code"}
+left_sch <- unique(observations_sim[censored == 0, loc_id])
+uncens_sch <- setdiff(names(latent_params_sim$off_sch), left_sch)[1:4]
+sel_sch <- c(left_sch, uncens_sch)
+sel_pars <- paste0("off_layer[", match(sel_sch, non_root_locs), "]")
+
+sch_draws <- as.matrix(fit_sim$raw_fit, pars = sel_pars)
+sch_rec_dt <- data.table(
+  loc_id = sel_sch,
+  group = ifelse(sel_sch %in% left_sch, "Has left-censored cohorts", "Uncensored only"),
+  true_val = unname(latent_params_sim$off_sch[sel_sch]),
+  q025 = apply(sch_draws, 2, quantile, probs = 0.025),
+  q50 = apply(sch_draws, 2, median),
+  q975 = apply(sch_draws, 2, quantile, probs = 0.975)
+)
+
+ggplot(sch_rec_dt, aes(x = reorder(loc_id, true_val), color = group)) +
+  geom_linerange(aes(ymin = q025, ymax = q975), linewidth = 0.9) +
+  geom_point(aes(y = q50), size = 2.4) +
+  geom_point(aes(y = true_val), shape = 4, size = 3, stroke = 1.1, color = "firebrick") +
+  coord_flip() +
+  theme(legend.position = "bottom") +
+  labs(
+    x = NULL,
+    y = "School Spatial Offset (link scale)",
+    color = NULL
+  )
+```
+
+---
+
+### Noiseless vs. Noisy Fit Comparison (`fit_sim_noiseless`)
+
+You can load `fit_sim_noiseless` (fitted to `observations_sim_noiseless` with the same
+sampler settings as `fit_sim`) to compare posterior coverage predictions with and without
+binomial sampling noise against the ground-truth `latent_params_sim$coverage`:
+
+```{r noiseless-vs-noisy, fold = TRUE, code_summary = "Show plot code", warning = FALSE}
+data("fit_sim_noiseless", package = "imuGAP")
+data("target_sim", package = "imuGAP")
+
+pred_noisy <- predict(fit_sim, target = target_sim, posterior_size = 100)
+pred_noiseless <- predict(fit_sim_noiseless, target = target_sim, posterior_size = 100)
+
+sum_noisy <- summary(pred_noisy)[loc_id == "State" & dose == 2]
+sum_noiseless <- summary(pred_noiseless)[loc_id == "State" & dose == 2]
+truth_state <- target_sim[, .(loc_id, age, dose, truth = latent_params_sim$coverage)][
+  loc_id == "State" & dose == 2
+]
+
+cmp_state <- rbind(
+  merge(sum_noisy, truth_state, by = c("loc_id", "age", "dose"))[, source := "Noisy (fit_sim)"],
+  merge(sum_noiseless, truth_state, by = c("loc_id", "age", "dose"))[,
+    source := "Noiseless (fit_sim_noiseless)"
+  ]
+)
+
+ggplot(cmp_state, aes(x = age)) +
+  geom_ribbon(aes(ymin = q2_5, ymax = q97_5, fill = source), alpha = 0.18) +
+  geom_line(aes(y = q50, color = source), linewidth = 0.85) +
+  geom_line(aes(y = truth, linetype = "True Coverage"), color = "firebrick", linewidth = 0.85) +
+  coord_cartesian(ylim = c(0, 1)) +
+  theme(legend.position = "bottom") +
+  labs(
+    x = "Age",
+    y = "State Coverage (Dose 2)",
+    color = NULL,
+    fill = NULL,
+    linetype = NULL
+  )
 ```
 
 ---
@@ -390,3 +474,7 @@ bayesplot::mcmc_trace(
 - For an overview of estimating the underlying process model and predicting coverage, see **[Getting Started with imuGAP](imuGAP.html)**.
 - To explore input data preparation and surveillance streams, see **[Included Example Datasets and Data Validation](example_data.html)**.
 - To learn how `imuGAP` estimates parameters across arbitrary spatial hierarchy resolutions, see **[Flexible Location Layers in imuGAP](user_specified_layers.html)**.
+
+---
+
+# References

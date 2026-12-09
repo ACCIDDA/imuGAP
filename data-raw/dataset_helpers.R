@@ -27,7 +27,8 @@ get_simulation_setup <- function(
   seed = 93254,
   sigma_sch = 0.8,
   sigma_cnty = 0.4,
-  other_vax_reduction = 0.95
+  other_vax_reduction = 0.95,
+  over_report = 0.3
 ) {
   set.seed(seed)
 
@@ -250,6 +251,7 @@ get_simulation_setup <- function(
     nsch_base = nsch_base,
     nsch_matrix = nsch_matrix,
     other_vax_reduction = other_vax_reduction,
+    over_report = over_report,
     bsp = bsp,
     beta_bs = beta_bs,
     phi_st_target = phi_st_target,
@@ -397,7 +399,8 @@ simulate_observations_from_latent <- function(
   setup,
   latent,
   obs_seed = 93254,
-  uncensored = FALSE
+  uncensored = FALSE,
+  noiseless = FALSE
 ) {
   set.seed(obs_seed)
 
@@ -407,6 +410,10 @@ simulate_observations_from_latent <- function(
   cnty_prob_matrix <- latent$cnty_prob_matrix
   schl_prob_matrix <- latent$schl_prob_matrix
   other_vax_reduction <- if (uncensored) 1.0 else setup$other_vax_reduction
+  over_report <- if (uncensored) 0.0 else setup$over_report
+  sim_binom <- function(u, n, p) {
+    if (noiseless) as.integer(round(n * p)) else qbinom(u, n, p)
+  }
   study_ages <- setup$study_ages
   tvv_cohorts <- setup$tvv_cohorts
   skv_cohorts <- setup$skv_cohorts
@@ -431,9 +438,13 @@ simulate_observations_from_latent <- function(
   p_36 <- pmin(pmax((1 - phi_st) * cov[3, 1], 0), 1)
   p_36_cond <- pmin(pmax((p_36 - p_24) / (1 - p_24), 0), 1)
 
-  at_24 <- qbinom(u_cvv_24, n_cvv, p_24)
-  rem_n <- pmax(n_cvv - at_24, 0L)
-  at_36 <- at_24 + qbinom(u_cvv_36, rem_n, p_36_cond)
+  at_24 <- sim_binom(u_cvv_24, n_cvv, p_24)
+  if (noiseless) {
+    at_36 <- pmax(sim_binom(u_cvv_36, n_cvv, p_36), at_24)
+  } else {
+    rem_n <- pmax(n_cvv - at_24, 0L)
+    at_36 <- at_24 + qbinom(u_cvv_36, rem_n, p_36_cond)
+  }
 
   sim_child <- rbind(
     data.table(
@@ -472,28 +483,50 @@ simulate_observations_from_latent <- function(
     phi_slice <- tvv_cohorts[i] + max(study_ages) - study_ages
     p_slice <- pmin(pmax((1 - phi_st[phi_slice]) * cov[study_ages, 2], 0), 1)
 
-    sim_teen$positive[i] <- sum(qbinom(u_slice, n_teen_per_age, p_slice))
+    sim_teen$positive[i] <- if (noiseless) {
+      as.integer(round(sum(n_teen_per_age * p_slice)))
+    } else {
+      sum(qbinom(u_slice, n_teen_per_age, p_slice))
+    }
   }
   sim_teen$dose <- 2L
 
   # 3. School kindergarten entry data using pre-drawn uniform quantiles
+  # Two schools start with left-censored over-reporting (cohorts 1..14) then
+  # fix reporting (cohorts 15..28); two others start uncensored (cohorts 1..14)
+  # then switch to left-censored over-reporting (cohorts 15..28).
+  early_censored_sch <- c(1L, 11L)
+  late_censored_sch <- c(12L, 19L)
+  censor_switch_cohort <- 14L
+
   kg_sim_full <- list()
   for (s in seq_len(tot_sch)) {
     nsch <- nsch_matrix[skv_cohorts, s]
     u_vector <- setup$u_sch_matrix[, s]
-    p_vector <- pmin(
+    p_raw <- pmin(
       pmax((1 - schl_prob_matrix[skv_cohorts, s]) * cov[sch_start, 2L], 0),
       1
     )
+    is_left <- if (uncensored) {
+      rep(FALSE, length(skv_cohorts))
+    } else if (s %in% early_censored_sch) {
+      skv_cohorts <= censor_switch_cohort
+    } else if (s %in% late_censored_sch) {
+      skv_cohorts > censor_switch_cohort
+    } else {
+      rep(FALSE, length(skv_cohorts))
+    }
+    p_vector <- ifelse(is_left, p_raw + over_report * (1 - p_raw), p_raw)
 
     kg_sim_full[[s]] <- data.table(
       cohort = skv_cohorts,
       parent_id = cnty_ids[s],
       loc_id = school_names[s],
-      positive = qbinom(u_vector, nsch, p_vector),
+      positive = sim_binom(u_vector, nsch, p_vector),
       sample_n = nsch,
       age_min = sch_start,
-      dose = 2L
+      dose = 2L,
+      censored = ifelse(is_left, 0.0, NA_real_)
     )
   }
   kg_sim <- rbindlist(kg_sim_full)
@@ -508,7 +541,7 @@ simulate_observations_from_latent <- function(
     loc_id = "State",
     parent_id = NA_character_,
     sample_n = n_skv_state,
-    positive = qbinom(
+    positive = sim_binom(
       setup$u_sch_agg_pos[skv_cohorts],
       n_skv_state,
       p_skv_state
@@ -538,7 +571,7 @@ simulate_observations_from_latent <- function(
       parent_id = "State",
       cohort = grade6_cohorts,
       age_min = grade6_start,
-      positive = qbinom(u_vector, ncnty, p_vector),
+      positive = sim_binom(u_vector, ncnty, p_vector),
       sample_n = ncnty,
       dose = 2L,
       censored = if (uncensored) NA_real_ else 1.0
@@ -599,6 +632,7 @@ simulate_observations_from_latent <- function(
     off_sch = latent$delta_sch,
     off_cnty = latent$delta_cnty,
     censor_reduction = other_vax_reduction,
+    over_report = over_report,
     uptake = cov,
     county_names = county_names,
     school_names = school_names,
@@ -635,248 +669,7 @@ simulate_observations_from_latent <- function(
     off_sch = latent$delta_sch,
     off_cnty = latent$delta_cnty,
     censor_reduction = other_vax_reduction,
-    uptake = cov,
-    coverage = coverage
-  )
-
-  list(
-    latent = latent,
-    observations_sim = observations_sim,
-    populations_sim = populations_sim,
-    locations_sim = locations_sim,
-    latent_params_sim = latent_params_sim,
-    sim_internals = sim_internals,
-    target_sim = target_grid
-  )
-}
-
-#' Simulate observations with minimum noise (expected values) from setup and latent objects
-simulate_observations_from_latent_min_noise <- function(
-  setup,
-  latent,
-  uncensored = TRUE
-) {
-  n_cohort <- setup$n_cohort
-  cov <- setup$cov
-  phi_st <- latent$phi_st
-  cnty_prob_matrix <- latent$cnty_prob_matrix
-  schl_prob_matrix <- latent$schl_prob_matrix
-  other_vax_reduction <- if (uncensored) 1.0 else setup$other_vax_reduction
-  study_ages <- setup$study_ages
-  tvv_cohorts <- setup$tvv_cohorts
-  skv_cohorts <- setup$skv_cohorts
-  sch_start <- setup$sch_start
-  tot_sch <- setup$tot_sch
-  school_names <- setup$school_names
-  county_names <- setup$county_names
-  nsch_base <- setup$nsch_base
-  nsch_matrix <- setup$nsch_matrix
-  ncty_base <- setup$ncty_base
-  grade6_start <- setup$grade6_start
-  grade6_cohorts <- setup$grade6_cohorts
-  cnty_ids <- setup$cnty_ids
-
-  # 1. ChildVaxView using expected values
-  n_cvv <- setup$n_cvv
-  p_24 <- pmin(pmax((1 - phi_st) * cov[2, 1], 0), 1)
-  p_36 <- pmin(pmax((1 - phi_st) * cov[3, 1], 0), 1)
-
-  at_24 <- as.integer(round(n_cvv * p_24))
-  at_36 <- as.integer(round(n_cvv * p_36))
-
-  sim_child <- rbind(
-    data.table(
-      loc_id = "State",
-      parent_id = NA_character_,
-      cohort = seq_len(n_cohort),
-      age_min = 2L,
-      positive = at_24,
-      sample_n = n_cvv
-    ),
-    data.table(
-      loc_id = "State",
-      parent_id = NA_character_,
-      cohort = seq_len(n_cohort),
-      age_min = 3L,
-      positive = at_36,
-      sample_n = n_cvv
-    )
-  )[, dose := 1L][, censored := NA_real_]
-
-  # 2. TeenVaxView using expected values and equal cohort sample sizes
-  n_teen_per_age <- 50L
-  total_teen_samp <- n_teen_per_age * length(study_ages)
-  sim_teen <- data.table(
-    loc_id = "State",
-    parent_id = NA_character_,
-    cohort = tvv_cohorts,
-    positive = numeric(length(tvv_cohorts)),
-    sample_n = total_teen_samp,
-    age_min = min(study_ages),
-    age_max = max(study_ages) + 1L
-  )
-
-  for (i in seq_len(nrow(sim_teen))) {
-    phi_slice <- tvv_cohorts[i] + max(study_ages) - study_ages
-    p_slice <- pmin(pmax((1 - phi_st[phi_slice]) * cov[study_ages, 2], 0), 1)
-
-    sim_teen$positive[i] <- as.integer(round(sum(n_teen_per_age * p_slice)))
-  }
-  sim_teen$dose <- 2L
-
-  # 3. School kindergarten entry data using expected values
-  kg_sim_full <- list()
-  for (s in seq_len(tot_sch)) {
-    nsch <- nsch_matrix[skv_cohorts, s]
-    p_vector <- pmin(
-      pmax((1 - schl_prob_matrix[skv_cohorts, s]) * cov[sch_start, 2L], 0),
-      1
-    )
-
-    kg_sim_full[[s]] <- data.table(
-      cohort = skv_cohorts,
-      parent_id = cnty_ids[s],
-      loc_id = school_names[s],
-      positive = as.integer(round(nsch * p_vector)),
-      sample_n = nsch,
-      age_min = sch_start,
-      dose = 2L
-    )
-  }
-  kg_sim <- rbindlist(kg_sim_full)
-
-  # 4. SchoolVaxView (State-level kindergarten entry) directly from state-level parameter
-  n_skv_state <- as.integer(round(mean(colSums(nsch_matrix)) * 0.9))
-  p_skv_state <- pmin(
-    pmax((1 - phi_st[skv_cohorts]) * cov[sch_start, 2L], 0),
-    1
-  )
-  sim_school <- data.table(
-    loc_id = "State",
-    parent_id = NA_character_,
-    sample_n = n_skv_state,
-    positive = as.integer(round(n_skv_state * p_skv_state)),
-    cohort = skv_cohorts,
-    age_min = sch_start,
-    dose = 2L
-  )
-
-  # 5. County-level 6th grade survey (age 11, dose 2) using expected values
-  sim_county_full <- list()
-  for (c in seq_along(county_names)) {
-    ncnty <- setup$n_grade6_matrix[, c]
-    p_vector <- pmin(
-      pmax(
-        (1 - cnty_prob_matrix[grade6_cohorts, c]) *
-          cov[grade6_start, 2L] *
-          other_vax_reduction,
-        0
-      ),
-      1
-    )
-
-    sim_county_full[[c]] <- data.table(
-      loc_id = county_names[c],
-      parent_id = "State",
-      cohort = grade6_cohorts,
-      age_min = grade6_start,
-      positive = as.integer(round(ncnty * p_vector)),
-      sample_n = ncnty,
-      dose = 2L,
-      censored = if (uncensored) NA_real_ else 1.0
-    )
-  }
-  sim_county <- rbindlist(sim_county_full)
-
-  vv_sim <- rbindlist(
-    list(sim_child, sim_school, sim_teen, sim_county),
-    use.names = TRUE,
-    fill = TRUE
-  )
-
-  observations_sim <- rbindlist(
-    list(kg_sim, vv_sim),
-    use.names = TRUE,
-    fill = TRUE
-  )
-  observations_sim$obs_id <- seq_len(nrow(observations_sim))
-  observations_sim$cohort_min <- observations_sim$cohort
-
-  obs_for_pop <- copy(observations_sim)
-  populations_sim <- imuGAP:::create_observation_populations(
-    obs_for_pop,
-    mode = "snapshot"
-  )
-
-  school_pops <- data.table(
-    loc_id = school_names,
-    population = as.numeric(nsch_base)
-  )
-  county_pops <- data.table(
-    loc_id = county_names,
-    population = as.numeric(ncty_base)
-  )
-  state_pop <- data.table(
-    loc_id = "State",
-    population = as.numeric(sum(ncty_base))
-  )
-  pop_dt <- rbind(state_pop, county_pops, school_pops)
-
-  locs_raw <- unique(rbindlist(
-    list(
-      data.table(loc_id = "State", parent_id = NA_character_),
-      data.table(loc_id = county_names, parent_id = "State"),
-      data.table(loc_id = school_names, parent_id = cnty_ids)
-    ),
-    use.names = TRUE,
-    fill = TRUE
-  ))
-  locations_sim <- pop_dt[locs_raw, on = "loc_id"]
-
-  sim_internals <- list(
-    phi_st = phi_st,
-    lambda = setup$lambda,
-    sigma_sch = setup$sigma_sch,
-    sigma_cnty = setup$sigma_cnty,
-    off_sch = latent$delta_sch,
-    off_cnty = latent$delta_cnty,
-    censor_reduction = other_vax_reduction,
-    uptake = cov,
-    county_names = county_names,
-    school_names = school_names,
-    cnty_ids = cnty_ids
-  )
-
-  target_grid <- imuGAP:::create_target(
-    location = unique(locations_sim$loc_id),
-    age = 1:18,
-    cohort = max(populations_sim$cohort) - 18,
-    dose = c(1, 2),
-    mode = "snapshot"
-  )
-
-  coverage <- target_grid[,
-    (1 -
-      fcase(
-        loc_id == "State"                                            ,
-        phi_st[cohort]                                               ,
-        loc_id %in% county_names                                     ,
-        cnty_prob_matrix[cbind(cohort, match(loc_id, county_names))] ,
-        loc_id %in% school_names                                     ,
-        schl_prob_matrix[cbind(cohort, match(loc_id, school_names))]
-      )) *
-      cov[cbind(age, dose)]
-  ]
-
-  latent_params_sim <- list(
-    beta_bs = setup$beta_bs,
-    phi_state = phi_st,
-    lambda = setup$lambda,
-    sigma_sch = setup$sigma_sch,
-    sigma_cnty = setup$sigma_cnty,
-    off_sch = latent$delta_sch,
-    off_cnty = latent$delta_cnty,
-    censor_reduction = other_vax_reduction,
+    over_report = over_report,
     uptake = cov,
     coverage = coverage
   )

@@ -127,6 +127,21 @@ spell: bootstrap-namespace
 install: bootstrap-namespace docs
 	R CMD INSTALL .
 
+[doc('Install imuGAP, then run every demo in demo/00Index (or only the named one)')]
+demos name="": install
+	#!/usr/bin/env Rscript
+	grDevices::pdf(NULL)
+	items <- utils::demo(package = "{{ PKG }}")$results[, "Item"]
+	target <- "{{ name }}"
+	if (nzchar(target)) {
+	  if (!target %in% items) stop("no demo named '", target, "'")
+	  items <- target
+	}
+	for (item in items) {
+	  message("== Running demo '", item, "' ==")
+	  utils::demo(item, package = "{{ PKG }}", character.only = TRUE, ask = FALSE, echo = FALSE)
+	}
+
 [doc('Remove development version of imuGAP')]
 remove:
 	R CMD REMOVE {{ PKG }}
@@ -142,7 +157,7 @@ data-inputs:
 	Rscript data-raw/DATASET.R
 
 [group('data')]
-[doc('Regenerate the fitted-data artifacts (fit_sim/target_sim/predict_sim) from tracked inputs; needs a Stan toolchain')]
+[doc('Regenerate the fitted-data artifacts (fit_sim*/target_sim) from tracked inputs; needs a Stan toolchain')]
 data-fit:
 	Rscript data-raw/fit_data.R
 

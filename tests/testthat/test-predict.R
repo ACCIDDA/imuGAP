@@ -126,7 +126,11 @@ test_that("predict throws informative compatibility errors", {
 })
 
 test_that("subset.imugap_predict subsets draws and metadata correctly", {
-  data("predict_sim", package = "imuGAP")
+  data("fit_sim", package = "imuGAP")
+  data("target_sim", package = "imuGAP")
+  predict_sim <- suppressWarnings(
+    predict(fit_sim, target = target_sim, posterior_size = 100)
+  )
 
   # Original dimensions: 25 iterations, 4 chains, 1008 variables
   orig_dims <- dim(predict_sim$draws)
@@ -164,7 +168,11 @@ test_that("subset.imugap_predict subsets draws and metadata correctly", {
 })
 
 test_that("as.data.frame.imugap_predict works correctly", {
-  data("predict_sim", package = "imuGAP")
+  data("fit_sim", package = "imuGAP")
+  data("target_sim", package = "imuGAP")
+  predict_sim <- suppressWarnings(
+    predict(fit_sim, target = target_sim, posterior_size = 100)
+  )
 
   # Full object
   df_full <- as.data.frame(predict_sim)
@@ -265,7 +273,11 @@ test_that("predict() accommodates cmdstanr (CmdStanMCMC) fits", {
 })
 
 test_that("predict S3 methods validate input classes and arguments", {
-  data("predict_sim", package = "imuGAP")
+  data("fit_sim", package = "imuGAP")
+  data("target_sim", package = "imuGAP")
+  predict_sim <- suppressWarnings(
+    predict(fit_sim, target = target_sim, posterior_size = 100)
+  )
 
   # 1. predict.imugap_fit class check
   expect_error(
