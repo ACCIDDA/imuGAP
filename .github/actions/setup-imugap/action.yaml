@@ -88,12 +88,7 @@ runs:
 
     - name: Configure parallel compilation
       shell: bash
-      run: |
-        if [ "${{ runner.os }}" = "macOS" ]; then
-          echo "MAKEFLAGS=-j3" >> "$GITHUB_ENV"
-        else
-          echo "MAKEFLAGS=-j4" >> "$GITHUB_ENV"
-        fi
+      run: echo "MAKEFLAGS=-j2" >> "$GITHUB_ENV"
 
     - name: Setup R
       uses: r-lib/actions/setup-r@v2
