@@ -129,7 +129,13 @@ runs:
       if: inputs.cache-stan == 'true'
       uses: actions/cache@v5
       with:
-        path: src/
+        # build output only: restoring tracked files (Makevars*, RcppExports.cpp)
+        # from an older cache via restore-keys would overwrite the checkout
+        path: |
+          src/*.o
+          src/*.so
+          src/*.dll
+          src/stanExports_*
         key: ${{ runner.os }}-r${{ inputs.r-version }}-stan-${{ hashFiles('inst/stan/**/*.stan', 'src/**/*.stan') }}
         restore-keys: |
           ${{ runner.os }}-r${{ inputs.r-version }}-stan-
@@ -153,7 +159,7 @@ runs:
           data/fit_sim_1layer.rda
           data/fit_sim_2layer.rda
           data/fit_sim_noiseless.rda
-        key: imugap-fit-data-${{ hashFiles('R/**', 'inst/stan/**', 'src/**', 'data-raw/**', 'data/observations_sim*.rda', 'data/populations_sim.rda', 'data/locations_sim.rda', 'data/latent_params_sim.rda') }}
+        key: imugap-fit-data-${{ hashFiles('R/**', 'inst/stan/**', 'src/Makevars*', 'src/RcppExports.cpp', 'data-raw/**', 'data/observations_sim*.rda', 'data/populations_sim.rda', 'data/locations_sim.rda', 'data/latent_params_sim.rda') }}
 
     - name: Generate fitted data artifacts
       if: inputs.generate-data == 'true' && steps.cache-fit-data.outputs.cache-hit != 'true'

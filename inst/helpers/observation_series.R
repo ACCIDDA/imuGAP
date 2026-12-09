@@ -59,10 +59,17 @@ observation_series <- function(populations) {
 #'   `cohort`, `age`, and `dose`, plus `series`, `cohort_ref` (the replicated
 #'   observation's earliest cohort), and `series_weight` (the observation
 #'   weight of the row). One block of rows per series and `cohort_ref`, for
-#'   every `cohort_ref` from the series' first to last observed cohort.
+#'   every `cohort_ref` from the series' first to last observed cohort. Each
+#'   block copies every populations row of the series' first observation, so
+#'   repeated components are kept and the block's weights are that
+#'   observation's weights.
 create_series_target <- function(populations) {
   rows <- series_rows(populations)
-  pattern <- unique(rows[, .(series, loc_id, offset, age, dose, weight)])
+  # all components of one representative observation per series
+  pattern <- rows[
+    rows[, .I[obs_c_id == obs_c_id[1L]], by = series]$V1,
+    .(series, loc_id, offset, age, dose, weight)
+  ]
   ranges <- rows[,
     .(cohort_ref = seq(min(cohort_ref), max(cohort_ref))),
     by = series
