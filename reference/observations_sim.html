@@ -57,13 +57,20 @@
 
     <div class="section level2">
     <h2 id="format">Format<a class="anchor" aria-label="anchor" href="#format"></a></h2>
-    <p>A <code>[data.table()]</code> with 698 rows and 4+ columns:</p><ul><li><p><code>obs_id</code>, a number, the observation id (primary key)</p></li>
+    <p>A <code>[data.table()]</code> with 841 rows and 4+ columns:</p><ul><li><p><code>obs_id</code>, a number, the observation id (primary key)</p></li>
 <li><p><code>positive</code>, a number, how many individuals had the vaccine</p></li>
 <li><p><code>sample_n</code>, a number, the number of individuals in the observations</p></li>
 <li><p><code>censored</code>, a number: <code>NA</code> if uncensored; 0 if left censored (true
 coverage between 0 and observed, an upper bound); 1 if right
 censored (true coverage between observed and 1, a lower
 bound). See <code><a href="canonicalize.html">canonicalize_observations()</a></code>.</p></li>
+<li><p><code>source</code>, a factor, the data stream each observation comes from:
+<code>'childvaxview_A2'</code> and <code>'childvaxview_A3'</code> (state-wide surveys at ages 2
+and 3), <code>'schoolvaxview'</code> (state-wide kindergarten entry), <code>'teenvaxview'</code>
+(state-wide survey of ages 14 to 18), <code>'county_grade6'</code> (county 6th grade
+entry, right-censored), and <code>'school_kentry'</code> (school kindergarten entry
+records, some left-censored). <code><a href="https://mc-stan.org/rstan/reference/stanmodel-method-sampling.html" class="external-link">sampling()</a></code> ignores it;
+<code>canonicalize_observations(drop_extra = FALSE)</code> keeps it.</p></li>
 <li><p>... assorted other columns that are irrelevant to use as observations arg</p></li>
 </ul></div>
 

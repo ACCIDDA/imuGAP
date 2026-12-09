@@ -135,16 +135,16 @@ fit_sim_2layer
 #> post-warmup draws per chain=125, total post-warmup draws=500.
 #> 
 #>                 mean se_mean   sd  2.5%   50% 97.5% n_eff Rhat
-#> beta_bs[1]     -1.68    0.00 0.03 -1.74 -1.68 -1.62   970 1.00
-#> beta_bs[2]     -1.88    0.00 0.06 -2.00 -1.88 -1.77   284 1.01
-#> beta_bs[3]     -2.50    0.00 0.09 -2.68 -2.51 -2.33   831 1.00
-#> beta_bs[4]     -3.36    0.01 0.12 -3.60 -3.35 -3.13   481 1.00
-#> beta_bs[5]     -2.63    0.00 0.10 -2.83 -2.63 -2.44  1040 1.00
-#> sigma_layer[1]  0.68    0.03 0.35  0.24  0.59  1.60   150 1.03
-#> lambda_raw[1]   0.99    0.00 0.03  0.94  0.99  1.04   973 1.00
-#> lambda_raw[2]   1.03    0.00 0.02  1.00  1.03  1.06   738 1.00
+#> beta_bs[1]     -1.68    0.00 0.03 -1.74 -1.68 -1.61   406 1.01
+#> beta_bs[2]     -1.89    0.00 0.06 -1.99 -1.88 -1.78   927 1.00
+#> beta_bs[3]     -2.50    0.00 0.09 -2.68 -2.50 -2.32   701 1.01
+#> beta_bs[4]     -3.36    0.00 0.12 -3.61 -3.35 -3.14   753 1.00
+#> beta_bs[5]     -2.63    0.00 0.10 -2.81 -2.62 -2.44   694 1.01
+#> sigma_layer[1]  0.75    0.06 0.47  0.23  0.60  2.11    67 1.07
+#> lambda_raw[1]   0.99    0.00 0.03  0.94  0.99  1.04   841 1.00
+#> lambda_raw[2]   1.03    0.00 0.01  1.00  1.03  1.05   441 1.01
 #> 
-#> Samples were drawn using NUTS(diag_e) at Wed Dec  9 02:09:51 2026.
+#> Samples were drawn using NUTS(diag_e) at Wed Dec  9 19:36:11 2026.
 #> For each parameter, n_eff is a crude measure of effective sample size,
 #> and Rhat is the potential scale reduction factor on split chains (at 
 #> convergence, Rhat=1).
@@ -156,13 +156,21 @@ fit_sim_2layer
 
 Predicting coverage from fitted models involves providing a target grid
 for the desired locations, ages, cohorts, and doses, and then calling
-[`predict()`](https://rdrr.io/r/stats/predict.html). You can load the
-example target dataset bundled with `imuGAP` package data and filter it
-to match each location resolution:
+[`predict()`](https://rdrr.io/r/stats/predict.html). You can build a
+snapshot target grid with
+[`create_target()`](https://accidda.github.io/imuGAP/reference/create_target.md)
+and filter it to match each location resolution:
 
 ``` r
 
-data("target_sim", package = "imuGAP")
+# Snapshot of ages 2 to 18, for the cohorts reaching age 18 at the last observed cohort
+target_sim <- create_target(
+  location = locs_3layer$loc_id,
+  age = 2:18,
+  cohort = max(populations_sim$cohort) - 18,
+  dose = c(1, 2),
+  mode = "snapshot"
+)
 
 # 3-Layer Prediction (State, County, School)
 target_3layer <- target_sim
@@ -185,12 +193,18 @@ predict_1layer <- predict(object = fit_1layer, target = target_1layer, posterior
 
 If you are working along through this vignette, you can generate
 predictions for all three hierarchies directly from `fit_sim`,
-`fit_sim_2layer`, and `fit_sim_1layer` (filtering `target_sim` to each
-hierarchy):
+`fit_sim_2layer`, and `fit_sim_1layer` (filtering the same target grid
+to each hierarchy):
 
 ``` r
 
-data("target_sim", package = "imuGAP")
+target_sim <- create_target(
+  location = locs_3layer$loc_id,
+  age = 2:18,
+  cohort = max(populations_sim$cohort) - 18,
+  dose = c(1, 2),
+  mode = "snapshot"
+)
 
 predict_sim <- predict(
   object = fit_sim,
@@ -201,7 +215,7 @@ predict_sim <- predict(
 #> sub-sample of 100 posterior draws and does not check whether it is adequate
 #> (chain mixing, effective sample size); verify sufficiency statistics yourself
 #> 
-#>  Elapsed Time: 0.008 seconds (Generated Quantities)
+#>  Elapsed Time: 0.012 seconds (Generated Quantities)
 predict_sim_2layer <- predict(
   object = fit_sim_2layer,
   target = target_sim[
@@ -214,7 +228,7 @@ predict_sim_2layer <- predict(
 #> sub-sample of 100 posterior draws and does not check whether it is adequate
 #> (chain mixing, effective sample size); verify sufficiency statistics yourself
 #> 
-#>  Elapsed Time: 0.002 seconds (Generated Quantities)
+#>  Elapsed Time: 0.003 seconds (Generated Quantities)
 predict_sim_1layer <- predict(
   object = fit_sim_1layer,
   target = target_sim[
@@ -231,7 +245,7 @@ predict_sim_1layer <- predict(
 
 predict_sim_2layer
 #> An imuGAP predictions object (`imugap_predict`):
-#>   Targets:   144 target population slices across 4 locations
+#>   Targets:   136 target population slices across 4 locations
 #>   Posterior: 100 draws (4 chains x 25 iterations)
 #> 
 #> Use summary() to compute quantiles or as.data.frame() to convert to a long table.
@@ -292,14 +306,11 @@ h_levels_3 <- c(
 )
 state_cov_pred[, hierarchy := factor(hierarchy, levels = h_levels_3)]
 
-state_idx <- predict_sim$target[
-  loc_id == state_name & dose == 2 & age > 4,
-  which = TRUE
+true_state_df <- latent_params_sim$coverage[
+  predict_sim$target[loc_id == state_name & dose == 2 & age > 4],
+  on = .(loc_id, cohort, age, dose),
+  .(age, coverage)
 ]
-true_state_df <- data.table(
-  age = predict_sim$target[state_idx, age],
-  coverage = latent_params_sim$coverage[state_idx]
-)
 
 true_state_faceted <- rbindlist(lapply(h_levels_3, function(h) {
   df <- copy(true_state_df)
@@ -378,18 +389,11 @@ county_cov_pred[, loc_id := factor(
   levels = c("Simone", "Watson", "Scruggs")
 )]
 
-county_idx <- predict_sim$target[
-  loc_id %in% counties & dose == 2 & age > 4,
-  which = TRUE
+true_county_df <- latent_params_sim$coverage[
+  predict_sim$target[loc_id %in% counties & dose == 2 & age > 4],
+  on = .(loc_id, cohort, age, dose),
+  .(loc_id = factor(loc_id, levels = c("Simone", "Watson", "Scruggs")), age, coverage)
 ]
-true_county_df <- data.table(
-  loc_id = factor(
-    predict_sim$target[county_idx, loc_id],
-    levels = c("Simone", "Watson", "Scruggs")
-  ),
-  age = predict_sim$target[county_idx, age],
-  coverage = latent_params_sim$coverage[county_idx]
-)
 
 true_county_faceted <- rbindlist(lapply(h_levels_county, function(h) {
   df <- copy(true_county_df)

@@ -78,6 +78,14 @@
 <li>
 <code><a href="../reference/canonicalize.html">canonicalize_locations()</a></code> now rejects <code>NA</code> in <code>loc_id</code>, and <code><a href="../reference/canonicalize.html">canonicalize_observations()</a></code> accepts an all-<code>NA</code> logical <code>censored</code> column (as <code><a href="https://rdrr.io/r/utils/read.table.html" class="external-link">read.csv()</a></code> gives) as none censored. An <code>NA</code> in a subset-checked column is reported as a missing value, not as “missing NA”.</li>
 </ul></li>
+<li>
+<strong>Example Data</strong>:
+<ul><li>
+<code>latent_params_sim$coverage</code> is now a <code>data.table</code> of true coverage for every location, birth cohort, age (2 to 18), and dose, with <code>loc_id</code>, <code>cohort</code>, <code>age</code>, <code>dose</code>, and <code>coverage</code> columns, instead of a vector aligned with the rows of <code>target_sim</code>.</li>
+<li>Removed the <code>target_sim</code> dataset; build prediction targets with <code><a href="../reference/create_target.html">create_target()</a></code>.</li>
+<li>
+<code>observations_sim</code> and <code>observations_sim_noiseless</code> gain a <code>source</code> factor column naming the data stream of each observation (e.g. <code>'childvaxview_A2'</code>, <code>'teenvaxview'</code>, <code>'school_kentry'</code>).</li>
+</ul></li>
 </ul></div>
 <div class="section level3">
 <h3 id="engineering-changes-0-3-0">Engineering Changes<a class="anchor" aria-label="anchor" href="#engineering-changes-0-3-0"></a></h3>

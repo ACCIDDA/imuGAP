@@ -88,6 +88,3 @@
 
 - [`summary(`*`<imugap_predict>`*`)`](https://accidda.github.io/imuGAP/reference/summary.imugap_predict.md)
   : Summarize coverage predictions
-
-- [`target_sim`](https://accidda.github.io/imuGAP/reference/target_sim.md)
-  : Example Prediction Target Populations

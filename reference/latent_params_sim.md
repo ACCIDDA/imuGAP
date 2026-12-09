@@ -39,5 +39,19 @@ A list with 11 components:
 - `uptake`, a matrix of cumulative dose uptake proportions by age and
   dose.
 
-- `coverage`, a numeric vector of the true/background coverage for each
-  row of `target_sim`, computed from the latent parameters above.
+- `coverage`, a `[data.table()]` of true coverage, a convenience
+  transformation of the latent parameters into probability space, with
+  one row per location, birth cohort (1 to 30), age (2 to 18), and dose
+  (1 or 2), and columns:
+
+  - `loc_id`, a string, the location ID (as in `locations_sim`)
+
+  - `cohort`, an integer, the birth cohort
+
+  - `age`, an integer, the age
+
+  - `dose`, an integer, the vaccine dose
+
+  - `coverage`, a number, the probability of having received at least
+    `dose` doses by `age`: one minus the location's non-uptake
+    propensity for `cohort`, times `uptake` for `age` and `dose`

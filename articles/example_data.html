@@ -88,11 +88,11 @@
 <div class="section level2">
 <h2 id="overview-of-the-synthetic-simulation-universe">Overview of the Synthetic Simulation Universe<a class="anchor" aria-label="anchor" href="#overview-of-the-synthetic-simulation-universe"></a>
 </h2>
-<p><code>imuGAP</code> provides bundled input and target datasets
+<p><code>imuGAP</code> provides bundled input datasets
 (<code>locations_sim</code>, <code>observations_sim</code>,
-<code>observations_sim_noiseless</code>, <code>populations_sim</code>,
-and <code>target_sim</code>) alongside latent parameter and fit fixtures
-(<code>latent_params_sim</code>, <code>fit_sim</code>,
+<code>observations_sim_noiseless</code>, and
+<code>populations_sim</code>) alongside latent parameter and fit
+fixtures (<code>latent_params_sim</code>, <code>fit_sim</code>,
 <code>fit_sim_noiseless</code>) that reflect an underlying vaccination
 process model and surveillance streams across a multi-resolution
 hierarchical population structure.</p>
@@ -108,22 +108,27 @@ dose 1 recommended at age 1 and dose 2 eligible at age 4).</li>
 streams:
 <ul>
 <li>
-<strong>ChildVaxView / NIS-Child</strong>: State-level single-cohort
-point estimates at ages 2 and 3 for dose 1.</li>
+<strong>ChildVaxView / NIS-Child</strong>
+(<code>'childvaxview_A2'</code>, <code>'childvaxview_A3'</code>):
+State-level single-cohort point estimates at ages 2 and 3 for dose
+1.</li>
 <li>
-<strong>SchoolVaxView</strong>: State-level kindergarten entry
-surveys (dose 2 at age 5).</li>
+<strong>SchoolVaxView</strong> (<code>'schoolvaxview'</code>):
+State-level kindergarten entry surveys (dose 2 at age 5).</li>
 <li>
-<strong>TeenVaxView</strong>: State-level multi-cohort
-cross-sectional survey snapshots spanning ages 14 to 18 (dose 2).</li>
+<strong>TeenVaxView</strong> (<code>'teenvaxview'</code>):
+State-level multi-cohort cross-sectional survey snapshots spanning ages
+14 to 18 (dose 2).</li>
 <li>
-<strong>County Sixth-Grade Surveys</strong>: Right-censored dose 2
-coverage at age 11 across all 3 counties.</li>
+<strong>County Sixth-Grade Surveys</strong>
+(<code>'county_grade6'</code>): Right-censored dose 2 coverage at age 11
+across all 3 counties.</li>
 <li>
-<strong>School Kindergarten Entry Records</strong>: Annual
-kindergarten entry surveys for dose 2 at age 5 across all 24 individual
-schools, including 4 schools with time-varying left-censored
-over-reporting (<code>censored = 0</code>).</li>
+<strong>School Kindergarten Entry Records</strong>
+(<code>'school_kentry'</code>): Annual kindergarten entry surveys for
+dose 2 at age 5 across all 24 individual schools, including 4 schools
+with time-varying left-censored over-reporting
+(<code>censored = 0</code>).</li>
 </ul>
 </li>
 </ul>
@@ -205,18 +210,31 @@ survey outcomes:</p>
 <code>censored</code>: <code>0</code> for left-censored observations
 (upper bound), <code>1</code> for right-censored observations (lower
 bound), and <code>NA</code> for uncensored observations.</li>
+<li>
+<code>source</code>: A factor naming the surveillance stream each
+observation comes from (labeled in the scenario list above).
+<code>imuGAP</code> does not use it for estimation.</li>
 </ul>
 <div class="sourceCode" id="cb3"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="fu"><a href="https://rdrr.io/r/utils/data.html" class="external-link">data</a></span><span class="op">(</span><span class="st">"observations_sim"</span>, package <span class="op">=</span> <span class="st">"imuGAP"</span><span class="op">)</span></span>
-<span><span class="fu"><a href="https://rdrr.io/r/utils/head.html" class="external-link">head</a></span><span class="op">(</span><span class="va">observations_sim</span><span class="op">[</span>, <span class="fu">.</span><span class="op">(</span><span class="va">obs_id</span>, <span class="va">loc_id</span>, <span class="va">positive</span>, <span class="va">sample_n</span>, <span class="va">censored</span><span class="op">)</span><span class="op">]</span><span class="op">)</span></span>
-<span><span class="co">#&gt;    obs_id               loc_id positive sample_n censored</span></span>
-<span><span class="co">#&gt;     &lt;int&gt;               &lt;char&gt;    &lt;num&gt;    &lt;int&gt;    &lt;num&gt;</span></span>
-<span><span class="co">#&gt; 1:      1 Chickadee Elementary      142      155        0</span></span>
-<span><span class="co">#&gt; 2:      2 Chickadee Elementary      132      152        0</span></span>
-<span><span class="co">#&gt; 3:      3 Chickadee Elementary      140      156        0</span></span>
-<span><span class="co">#&gt; 4:      4 Chickadee Elementary      136      155        0</span></span>
-<span><span class="co">#&gt; 5:      5 Chickadee Elementary      147      155        0</span></span>
-<span><span class="co">#&gt; 6:      6 Chickadee Elementary      146      158        0</span></span></code></pre></div>
+<span><span class="fu"><a href="https://rdrr.io/r/utils/head.html" class="external-link">head</a></span><span class="op">(</span><span class="va">observations_sim</span><span class="op">[</span>, <span class="fu">.</span><span class="op">(</span><span class="va">obs_id</span>, <span class="va">loc_id</span>, <span class="va">positive</span>, <span class="va">sample_n</span>, <span class="va">censored</span>, <span class="va">source</span><span class="op">)</span><span class="op">]</span><span class="op">)</span></span>
+<span><span class="co">#&gt;    obs_id               loc_id positive sample_n censored        source</span></span>
+<span><span class="co">#&gt;     &lt;int&gt;               &lt;char&gt;    &lt;num&gt;    &lt;int&gt;    &lt;num&gt;        &lt;fctr&gt;</span></span>
+<span><span class="co">#&gt; 1:      1 Chickadee Elementary      142      155        0 school_kentry</span></span>
+<span><span class="co">#&gt; 2:      2 Chickadee Elementary      132      152        0 school_kentry</span></span>
+<span><span class="co">#&gt; 3:      3 Chickadee Elementary      140      156        0 school_kentry</span></span>
+<span><span class="co">#&gt; 4:      4 Chickadee Elementary      136      155        0 school_kentry</span></span>
+<span><span class="co">#&gt; 5:      5 Chickadee Elementary      147      155        0 school_kentry</span></span>
+<span><span class="co">#&gt; 6:      6 Chickadee Elementary      146      158        0 school_kentry</span></span>
+<span><span class="va">observations_sim</span><span class="op">[</span>, <span class="va">.N</span>, by <span class="op">=</span> <span class="va">source</span><span class="op">]</span></span>
+<span><span class="co">#&gt;             source     N</span></span>
+<span><span class="co">#&gt;             &lt;fctr&gt; &lt;int&gt;</span></span>
+<span><span class="co">#&gt; 1:   school_kentry   672</span></span>
+<span><span class="co">#&gt; 2: childvaxview_A2    30</span></span>
+<span><span class="co">#&gt; 3: childvaxview_A3    30</span></span>
+<span><span class="co">#&gt; 4:   schoolvaxview    28</span></span>
+<span><span class="co">#&gt; 5:     teenvaxview    15</span></span>
+<span><span class="co">#&gt; 6:   county_grade6    66</span></span></code></pre></div>
 <p>Canonicalizing observations with
 <code><a href="../reference/canonicalize.html">canonicalize_observations()</a></code> assigns continuous 1-based
 indices <code>obs_c_id</code>, sorting uncensored records before
@@ -233,6 +251,19 @@ censored records for efficient block execution in Stan:</p>
 <span><span class="co">#&gt; 4:        4      130      139       NA     18</span></span>
 <span><span class="co">#&gt; 5:        5      126      138       NA     19</span></span>
 <span><span class="co">#&gt; 6:        6      125      138       NA     20</span></span></code></pre></div>
+<p>By default, canonicalization drops columns that estimation does not
+use. To keep identifiers such as <code>source</code> alongside each
+observation, set <code>drop_extra = FALSE</code>:</p>
+<div class="sourceCode" id="cb5"><pre class="downlit sourceCode r">
+<code class="sourceCode R"><span><span class="fu"><a href="../reference/canonicalize.html">canonicalize_observations</a></span><span class="op">(</span><span class="va">observations_sim</span>, drop_extra <span class="op">=</span> <span class="cn">FALSE</span><span class="op">)</span><span class="op">[</span>, <span class="va">.N</span>, by <span class="op">=</span> <span class="va">source</span><span class="op">]</span></span>
+<span><span class="co">#&gt;             source     N</span></span>
+<span><span class="co">#&gt;             &lt;fctr&gt; &lt;int&gt;</span></span>
+<span><span class="co">#&gt; 1:   school_kentry   672</span></span>
+<span><span class="co">#&gt; 2: childvaxview_A2    30</span></span>
+<span><span class="co">#&gt; 3: childvaxview_A3    30</span></span>
+<span><span class="co">#&gt; 4:   schoolvaxview    28</span></span>
+<span><span class="co">#&gt; 5:     teenvaxview    15</span></span>
+<span><span class="co">#&gt; 6:   county_grade6    66</span></span></code></pre></div>
 <hr>
 </div>
 <div class="section level4">
@@ -258,7 +289,7 @@ mixture using multiple rows sharing the same <code>obs_id</code>, each
 assigned a fractional weight (e.g. equal weights or demographic
 population shares summing to 1.0).</li>
 </ul>
-<div class="sourceCode" id="cb5"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb6"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="fu"><a href="https://rdrr.io/r/utils/data.html" class="external-link">data</a></span><span class="op">(</span><span class="st">"populations_sim"</span>, package <span class="op">=</span> <span class="st">"imuGAP"</span><span class="op">)</span></span>
 <span><span class="fu"><a href="https://rdrr.io/r/utils/head.html" class="external-link">head</a></span><span class="op">(</span><span class="va">populations_sim</span><span class="op">)</span></span>
 <span><span class="co">#&gt;    obs_id               loc_id cohort   age  dose weight</span></span>
@@ -273,7 +304,7 @@ population shares summing to 1.0).</li>
 mapping with <code>weight = 1.0</code>. For multi-age surveys (such as
 TeenVaxView at <code>obs_id == 761</code>), multiple rows describe the
 mixture across ages:</p>
-<div class="sourceCode" id="cb6"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb7"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="co"># TeenVaxView-style observation spanning ages 14 to 18</span></span>
 <span><span class="va">observations_sim</span><span class="op">[</span></span>
 <span>  <span class="va">obs_id</span> <span class="op">==</span> <span class="fl">761</span>,</span>
@@ -294,7 +325,7 @@ mixture across ages:</p>
 <span><span class="co">#&gt; 5:    761  State      1    18     2    0.2</span></span></code></pre></div>
 <p>You can validate and canonicalize populations using
 <code><a href="../reference/canonicalize.html">canonicalize_populations()</a></code>:</p>
-<div class="sourceCode" id="cb7"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb8"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">canonical_populations</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/canonicalize.html">canonicalize_populations</a></span><span class="op">(</span></span>
 <span>  <span class="va">populations_sim</span>, <span class="va">observations_sim</span>, <span class="va">locations_sim</span></span>
 <span><span class="op">)</span></span>
@@ -326,7 +357,7 @@ safeguard model fitting against corrupted or incompatible inputs:</p>
 <p>If an observation has <code>positive &gt; sample_n</code>,
 <code><a href="../reference/canonicalize.html">canonicalize_observations()</a></code> raises an informative
 error:</p>
-<div class="sourceCode" id="cb8"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb9"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">invalid_obs</span> <span class="op">&lt;-</span> <span class="fu">copy</span><span class="op">(</span><span class="va">observations_sim</span><span class="op">[</span>, <span class="fu">.</span><span class="op">(</span><span class="va">obs_id</span>, <span class="va">loc_id</span>, <span class="va">positive</span>, <span class="va">sample_n</span>, <span class="va">censored</span><span class="op">)</span><span class="op">]</span><span class="op">)</span></span>
 <span><span class="va">invalid_obs</span><span class="op">[</span><span class="fl">1</span>, <span class="va">positive</span> <span class="op">:=</span> <span class="va">sample_n</span> <span class="op">+</span> <span class="fl">10</span><span class="op">]</span></span>
 <span></span>
@@ -341,7 +372,7 @@ error:</p>
 </h4>
 <p>If duplicate location IDs exist, or single-child chains are
 introduced, <code><a href="../reference/canonicalize.html">canonicalize_locations()</a></code> rejects the tree:</p>
-<div class="sourceCode" id="cb9"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb10"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">invalid_locs</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/cbind.html" class="external-link">rbind</a></span><span class="op">(</span></span>
 <span>  <span class="va">locations_sim</span>,</span>
 <span>  <span class="fu"><a href="https://rdrr.io/r/base/data.frame.html" class="external-link">data.frame</a></span><span class="op">(</span>loc_id <span class="op">=</span> <span class="st">"Scruggs"</span>, parent_id <span class="op">=</span> <span class="st">"State"</span><span class="op">)</span>,</span>
@@ -367,144 +398,42 @@ parameters (<code>latent_params_sim</code>).</p>
 </h4>
 <div class="chunk-plot-first">
 <details><summary><b>Show plot code</b>
-</summary><div class="sourceCode" id="cb10"><pre class="downlit sourceCode r">
-<code class="sourceCode R"><span><span class="fu"><a href="https://rdrr.io/r/utils/data.html" class="external-link">data</a></span><span class="op">(</span><span class="st">"latent_params_sim"</span>, package <span class="op">=</span> <span class="st">"imuGAP"</span><span class="op">)</span></span>
-<span><span class="fu"><a href="https://rdrr.io/r/utils/data.html" class="external-link">data</a></span><span class="op">(</span><span class="st">"observations_sim_noiseless"</span>, package <span class="op">=</span> <span class="st">"imuGAP"</span><span class="op">)</span></span>
-<span></span>
-<span><span class="va">prep_state_obs</span> <span class="op">&lt;-</span> <span class="kw">function</span><span class="op">(</span><span class="va">obs_dt</span><span class="op">)</span> <span class="op">{</span></span>
-<span>  <span class="va">out</span> <span class="op">&lt;-</span> <span class="fu">copy</span><span class="op">(</span><span class="va">obs_dt</span><span class="op">[</span><span class="va">loc_id</span> <span class="op">==</span> <span class="st">"State"</span><span class="op">]</span><span class="op">)</span></span>
-<span>  <span class="va">out</span><span class="op">[</span>, <span class="va">source</span> <span class="op">:=</span> <span class="fu"><a href="https://rdrr.io/r/base/factor.html" class="external-link">factor</a></span><span class="op">(</span></span>
-<span>    <span class="fu">fcase</span><span class="op">(</span></span>
-<span>      <span class="va">dose</span> <span class="op">==</span> <span class="fl">1</span> <span class="op">&amp;</span> <span class="va">age_min</span> <span class="op">==</span> <span class="fl">2</span>, <span class="st">"ChildVaxView (Dose 1, Age 2)"</span>,</span>
-<span>      <span class="va">dose</span> <span class="op">==</span> <span class="fl">1</span> <span class="op">&amp;</span> <span class="va">age_min</span> <span class="op">==</span> <span class="fl">3</span>, <span class="st">"ChildVaxView (Dose 1, Age 3)"</span>,</span>
-<span>      <span class="va">age_min</span> <span class="op">==</span> <span class="fl">5</span>, <span class="st">"SchoolVaxView (Dose 2, Age 5)"</span>,</span>
-<span>      default <span class="op">=</span> <span class="st">"TeenVaxView (Dose 2, Ages 14-18)"</span></span>
-<span>    <span class="op">)</span>,</span>
-<span>    levels <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span></span>
-<span>      <span class="st">"ChildVaxView (Dose 1, Age 2)"</span>,</span>
-<span>      <span class="st">"ChildVaxView (Dose 1, Age 3)"</span>,</span>
-<span>      <span class="st">"SchoolVaxView (Dose 2, Age 5)"</span>,</span>
-<span>      <span class="st">"TeenVaxView (Dose 2, Ages 14-18)"</span></span>
-<span>    <span class="op">)</span></span>
-<span>  <span class="op">)</span><span class="op">]</span></span>
-<span>  <span class="va">out</span><span class="op">[</span>, <span class="va">obs_prop</span> <span class="op">:=</span> <span class="va">positive</span> <span class="op">/</span> <span class="va">sample_n</span><span class="op">]</span></span>
-<span>  <span class="va">out</span></span>
+</summary><div class="sourceCode" id="cb11"><pre class="downlit sourceCode r">
+<code class="sourceCode R"><span><span class="kw">for</span> <span class="op">(</span><span class="va">helper</span> <span class="kw">in</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"observation_series.R"</span>, <span class="st">"plots.R"</span><span class="op">)</span><span class="op">)</span> <span class="op">{</span></span>
+<span>  <span class="kw"><a href="https://rdrr.io/r/base/source.html" class="external-link">source</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/system.file.html" class="external-link">system.file</a></span><span class="op">(</span><span class="st">"helpers"</span>, <span class="va">helper</span>, package <span class="op">=</span> <span class="st">"imuGAP"</span>, mustWork <span class="op">=</span> <span class="cn">TRUE</span><span class="op">)</span><span class="op">)</span></span>
 <span><span class="op">}</span></span>
+<span><span class="fu"><a href="https://rdrr.io/r/utils/data.html" class="external-link">data</a></span><span class="op">(</span><span class="st">"latent_params_sim"</span>, package <span class="op">=</span> <span class="st">"imuGAP"</span><span class="op">)</span></span>
 <span></span>
-<span><span class="va">state_obs</span> <span class="op">&lt;-</span> <span class="fu">prep_state_obs</span><span class="op">(</span><span class="va">observations_sim</span><span class="op">)</span></span>
-<span><span class="va">state_obs_nl</span> <span class="op">&lt;-</span> <span class="fu">prep_state_obs</span><span class="op">(</span><span class="va">observations_sim_noiseless</span><span class="op">)</span></span>
+<span><span class="va">obs</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/canonicalize.html">canonicalize_observations</a></span><span class="op">(</span><span class="va">observations_sim</span><span class="op">)</span></span>
+<span><span class="va">pops</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/canonicalize.html">canonicalize_populations</a></span><span class="op">(</span><span class="va">populations_sim</span>, <span class="va">observations_sim</span>, <span class="va">locations_sim</span><span class="op">)</span></span>
 <span></span>
-<span><span class="va">single_cohort_obs</span> <span class="op">&lt;-</span> <span class="va">state_obs</span><span class="op">[</span><span class="fu"><a href="https://rdrr.io/r/base/NA.html" class="external-link">is.na</a></span><span class="op">(</span><span class="va">age_max</span><span class="op">)</span> <span class="op">|</span> <span class="va">age_max</span> <span class="op">==</span> <span class="va">age_min</span> <span class="op">+</span> <span class="fl">1L</span><span class="op">]</span></span>
-<span><span class="va">multi_cohort_obs</span> <span class="op">&lt;-</span> <span class="fu">copy</span><span class="op">(</span><span class="va">state_obs</span><span class="op">[</span><span class="op">!</span><span class="fu"><a href="https://rdrr.io/r/base/NA.html" class="external-link">is.na</a></span><span class="op">(</span><span class="va">age_max</span><span class="op">)</span> <span class="op">&amp;</span> <span class="va">age_max</span> <span class="op">&gt;</span> <span class="va">age_min</span> <span class="op">+</span> <span class="fl">1L</span><span class="op">]</span><span class="op">)</span></span>
-<span><span class="va">multi_cohort_obs</span><span class="op">[</span>, <span class="va">cohort_max</span> <span class="op">:=</span> <span class="va">cohort_min</span> <span class="op">+</span> <span class="op">(</span><span class="va">age_max</span> <span class="op">-</span> <span class="fl">1L</span><span class="op">)</span> <span class="op">-</span> <span class="va">age_min</span><span class="op">]</span></span>
-<span></span>
-<span><span class="va">single_cohort_obs_nl</span> <span class="op">&lt;-</span> <span class="va">state_obs_nl</span><span class="op">[</span><span class="fu"><a href="https://rdrr.io/r/base/NA.html" class="external-link">is.na</a></span><span class="op">(</span><span class="va">age_max</span><span class="op">)</span> <span class="op">|</span> <span class="va">age_max</span> <span class="op">==</span> <span class="va">age_min</span> <span class="op">+</span> <span class="fl">1L</span><span class="op">]</span></span>
-<span><span class="va">multi_cohort_obs_nl</span> <span class="op">&lt;-</span> <span class="fu">copy</span><span class="op">(</span><span class="va">state_obs_nl</span><span class="op">[</span><span class="op">!</span><span class="fu"><a href="https://rdrr.io/r/base/NA.html" class="external-link">is.na</a></span><span class="op">(</span><span class="va">age_max</span><span class="op">)</span> <span class="op">&amp;</span> <span class="va">age_max</span> <span class="op">&gt;</span> <span class="va">age_min</span> <span class="op">+</span> <span class="fl">1L</span><span class="op">]</span><span class="op">)</span></span>
-<span><span class="va">multi_cohort_obs_nl</span><span class="op">[</span>, <span class="va">cohort_max</span> <span class="op">:=</span> <span class="va">cohort_min</span> <span class="op">+</span> <span class="op">(</span><span class="va">age_max</span> <span class="op">-</span> <span class="fl">1L</span><span class="op">)</span> <span class="op">-</span> <span class="va">age_min</span><span class="op">]</span></span>
-<span></span>
-<span><span class="va">latent_state</span> <span class="op">&lt;-</span> <span class="fu">data.table</span><span class="op">(</span></span>
-<span>  cohort_min <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/seq.html" class="external-link">seq_along</a></span><span class="op">(</span><span class="va">latent_params_sim</span><span class="op">$</span><span class="va">phi_state</span><span class="op">)</span>,</span>
-<span>  propensity <span class="op">=</span> <span class="fl">1</span> <span class="op">-</span> <span class="va">latent_params_sim</span><span class="op">$</span><span class="va">phi_state</span></span>
+<span><span class="co"># expected value of each observation series under the true coverage table</span></span>
+<span><span class="va">series_target</span> <span class="op">&lt;-</span> <span class="fu">create_series_target</span><span class="op">(</span><span class="va">pops</span><span class="op">)</span></span>
+<span><span class="va">truth_cmp</span> <span class="op">&lt;-</span> <span class="fu">compare_series</span><span class="op">(</span></span>
+<span>  <span class="va">obs</span>,</span>
+<span>  <span class="va">pops</span>,</span>
+<span>  <span class="fu">summarise_series</span><span class="op">(</span><span class="va">latent_params_sim</span><span class="op">$</span><span class="va">coverage</span>, <span class="va">series_target</span><span class="op">)</span></span>
 <span><span class="op">)</span></span>
 <span></span>
-<span><span class="va">n_c</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/length.html" class="external-link">length</a></span><span class="op">(</span><span class="va">latent_params_sim</span><span class="op">$</span><span class="va">phi_state</span><span class="op">)</span></span>
-<span><span class="va">skv_max_cohort</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/Extremes.html" class="external-link">max</a></span><span class="op">(</span><span class="va">state_obs</span><span class="op">[</span><span class="va">age_min</span> <span class="op">==</span> <span class="fl">5</span>, <span class="va">cohort_min</span><span class="op">]</span><span class="op">)</span></span>
-<span><span class="va">tvv_max_cohort</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/Extremes.html" class="external-link">max</a></span><span class="op">(</span><span class="va">multi_cohort_obs</span><span class="op">$</span><span class="va">cohort_min</span><span class="op">)</span></span>
-<span></span>
-<span><span class="va">latent_curves</span> <span class="op">&lt;-</span> <span class="fu">rbindlist</span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/list.html" class="external-link">list</a></span><span class="op">(</span></span>
-<span>  <span class="fu">data.table</span><span class="op">(</span></span>
-<span>    cohort_min <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/seq.html" class="external-link">seq_len</a></span><span class="op">(</span><span class="va">n_c</span><span class="op">)</span>,</span>
-<span>    latent_cov <span class="op">=</span> <span class="op">(</span><span class="fl">1</span> <span class="op">-</span> <span class="va">latent_params_sim</span><span class="op">$</span><span class="va">phi_state</span><span class="op">)</span> <span class="op">*</span></span>
-<span>      <span class="va">latent_params_sim</span><span class="op">$</span><span class="va">uptake</span><span class="op">[</span><span class="fl">2</span>, <span class="fl">1</span><span class="op">]</span>,</span>
-<span>    source <span class="op">=</span> <span class="st">"ChildVaxView (Dose 1, Age 2)"</span></span>
-<span>  <span class="op">)</span>,</span>
-<span>  <span class="fu">data.table</span><span class="op">(</span></span>
-<span>    cohort_min <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/seq.html" class="external-link">seq_len</a></span><span class="op">(</span><span class="va">n_c</span><span class="op">)</span>,</span>
-<span>    latent_cov <span class="op">=</span> <span class="op">(</span><span class="fl">1</span> <span class="op">-</span> <span class="va">latent_params_sim</span><span class="op">$</span><span class="va">phi_state</span><span class="op">)</span> <span class="op">*</span></span>
-<span>      <span class="va">latent_params_sim</span><span class="op">$</span><span class="va">uptake</span><span class="op">[</span><span class="fl">3</span>, <span class="fl">1</span><span class="op">]</span>,</span>
-<span>    source <span class="op">=</span> <span class="st">"ChildVaxView (Dose 1, Age 3)"</span></span>
-<span>  <span class="op">)</span>,</span>
-<span>  <span class="fu">data.table</span><span class="op">(</span></span>
-<span>    cohort_min <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/seq.html" class="external-link">seq_len</a></span><span class="op">(</span><span class="va">skv_max_cohort</span><span class="op">)</span>,</span>
-<span>    latent_cov <span class="op">=</span> <span class="op">(</span><span class="fl">1</span> <span class="op">-</span> <span class="va">latent_params_sim</span><span class="op">$</span><span class="va">phi_state</span><span class="op">[</span><span class="fu"><a href="https://rdrr.io/r/base/seq.html" class="external-link">seq_len</a></span><span class="op">(</span><span class="va">skv_max_cohort</span><span class="op">)</span><span class="op">]</span><span class="op">)</span> <span class="op">*</span></span>
-<span>      <span class="va">latent_params_sim</span><span class="op">$</span><span class="va">uptake</span><span class="op">[</span><span class="fl">5</span>, <span class="fl">2</span><span class="op">]</span>,</span>
-<span>    source <span class="op">=</span> <span class="st">"SchoolVaxView (Dose 2, Age 5)"</span></span>
-<span>  <span class="op">)</span>,</span>
-<span>  <span class="fu">data.table</span><span class="op">(</span></span>
-<span>    cohort_min <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/seq.html" class="external-link">seq_len</a></span><span class="op">(</span><span class="va">tvv_max_cohort</span><span class="op">)</span>,</span>
-<span>    latent_cov <span class="op">=</span> <span class="op">(</span><span class="fl">1</span> <span class="op">-</span> <span class="va">latent_params_sim</span><span class="op">$</span><span class="va">phi_state</span><span class="op">[</span><span class="fu"><a href="https://rdrr.io/r/base/seq.html" class="external-link">seq_len</a></span><span class="op">(</span><span class="va">tvv_max_cohort</span><span class="op">)</span><span class="op">]</span><span class="op">)</span> <span class="op">*</span></span>
-<span>      <span class="fu"><a href="https://rdrr.io/r/base/mean.html" class="external-link">mean</a></span><span class="op">(</span><span class="va">latent_params_sim</span><span class="op">$</span><span class="va">uptake</span><span class="op">[</span><span class="fl">14</span><span class="op">:</span><span class="fl">18</span>, <span class="fl">2</span><span class="op">]</span><span class="op">)</span>,</span>
-<span>    source <span class="op">=</span> <span class="st">"TeenVaxView (Dose 2, Ages 14-18)"</span></span>
-<span>  <span class="op">)</span></span>
-<span><span class="op">)</span><span class="op">)</span></span>
-<span><span class="va">latent_curves</span><span class="op">[</span>, <span class="va">source</span> <span class="op">:=</span> <span class="fu"><a href="https://rdrr.io/r/base/factor.html" class="external-link">factor</a></span><span class="op">(</span><span class="va">source</span>, levels <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/levels.html" class="external-link">levels</a></span><span class="op">(</span><span class="va">state_obs</span><span class="op">$</span><span class="va">source</span><span class="op">)</span><span class="op">)</span><span class="op">]</span></span>
-<span></span>
-<span><span class="fu">ggplot</span><span class="op">(</span><span class="op">)</span> <span class="op">+</span></span>
+<span><span class="va">n_cohort</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/length.html" class="external-link">length</a></span><span class="op">(</span><span class="va">latent_params_sim</span><span class="op">$</span><span class="va">phi_state</span><span class="op">)</span></span>
+<span><span class="fu">plot_series_comparison</span><span class="op">(</span><span class="va">truth_cmp</span><span class="op">[</span><span class="va">loc_id</span> <span class="op">==</span> <span class="st">"State"</span><span class="op">]</span><span class="op">)</span> <span class="op">+</span></span>
 <span>  <span class="fu">geom_line</span><span class="op">(</span></span>
-<span>    data <span class="op">=</span> <span class="va">latent_state</span>,</span>
-<span>    <span class="fu">aes</span><span class="op">(</span>x <span class="op">=</span> <span class="va">cohort_min</span>, y <span class="op">=</span> <span class="va">propensity</span>, linetype <span class="op">=</span> <span class="st">"True Lifetime Uptake Propensity (1 - phi)"</span><span class="op">)</span>,</span>
-<span>    color <span class="op">=</span> <span class="st">"gray40"</span>, linewidth <span class="op">=</span> <span class="fl">0.8</span>, alpha <span class="op">=</span> <span class="fl">0.5</span></span>
+<span>    data <span class="op">=</span> <span class="fu">data.table</span><span class="op">(</span>cohort <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/seq.html" class="external-link">seq_len</a></span><span class="op">(</span><span class="va">n_cohort</span><span class="op">)</span>, value <span class="op">=</span> <span class="fl">1</span> <span class="op">-</span> <span class="va">latent_params_sim</span><span class="op">$</span><span class="va">phi_state</span><span class="op">)</span>,</span>
+<span>    <span class="fu">aes</span><span class="op">(</span>x <span class="op">=</span> <span class="va">cohort</span>, y <span class="op">=</span> <span class="va">value</span><span class="op">)</span>,</span>
+<span>    inherit.aes <span class="op">=</span> <span class="cn">FALSE</span>,</span>
+<span>    color <span class="op">=</span> <span class="st">"gray40"</span>, linetype <span class="op">=</span> <span class="st">"dashed"</span>, linewidth <span class="op">=</span> <span class="fl">0.8</span>, alpha <span class="op">=</span> <span class="fl">0.5</span></span>
 <span>  <span class="op">)</span> <span class="op">+</span></span>
-<span>  <span class="fu">geom_line</span><span class="op">(</span></span>
-<span>    data <span class="op">=</span> <span class="va">latent_curves</span>,</span>
-<span>    <span class="fu">aes</span><span class="op">(</span>x <span class="op">=</span> <span class="va">cohort_min</span>, y <span class="op">=</span> <span class="va">latent_cov</span>, color <span class="op">=</span> <span class="va">source</span><span class="op">)</span>,</span>
-<span>    linetype <span class="op">=</span> <span class="st">"dashed"</span>, linewidth <span class="op">=</span> <span class="fl">0.7</span>, alpha <span class="op">=</span> <span class="fl">0.4</span></span>
-<span>  <span class="op">)</span> <span class="op">+</span></span>
-<span>  <span class="fu">geom_segment</span><span class="op">(</span></span>
-<span>    data <span class="op">=</span> <span class="va">multi_cohort_obs_nl</span>,</span>
-<span>    <span class="fu">aes</span><span class="op">(</span>x <span class="op">=</span> <span class="va">cohort_min</span>, xend <span class="op">=</span> <span class="va">cohort_max</span>, y <span class="op">=</span> <span class="va">obs_prop</span>, yend <span class="op">=</span> <span class="va">obs_prop</span>, color <span class="op">=</span> <span class="va">source</span><span class="op">)</span>,</span>
-<span>    linewidth <span class="op">=</span> <span class="fl">1.1</span>, alpha <span class="op">=</span> <span class="fl">0.4</span></span>
-<span>  <span class="op">)</span> <span class="op">+</span></span>
-<span>  <span class="fu">geom_point</span><span class="op">(</span></span>
-<span>    data <span class="op">=</span> <span class="va">single_cohort_obs_nl</span>,</span>
-<span>    <span class="fu">aes</span><span class="op">(</span>x <span class="op">=</span> <span class="va">cohort_min</span>, y <span class="op">=</span> <span class="va">obs_prop</span>, color <span class="op">=</span> <span class="va">source</span>, shape <span class="op">=</span> <span class="va">source</span><span class="op">)</span>,</span>
-<span>    size <span class="op">=</span> <span class="fl">2.4</span>, alpha <span class="op">=</span> <span class="fl">0.4</span></span>
-<span>  <span class="op">)</span> <span class="op">+</span></span>
-<span>  <span class="fu">geom_segment</span><span class="op">(</span></span>
-<span>    data <span class="op">=</span> <span class="va">multi_cohort_obs</span>,</span>
-<span>    <span class="fu">aes</span><span class="op">(</span>x <span class="op">=</span> <span class="va">cohort_min</span>, xend <span class="op">=</span> <span class="va">cohort_max</span>, y <span class="op">=</span> <span class="va">obs_prop</span>, yend <span class="op">=</span> <span class="va">obs_prop</span>, color <span class="op">=</span> <span class="va">source</span><span class="op">)</span>,</span>
-<span>    linewidth <span class="op">=</span> <span class="fl">1.1</span>, alpha <span class="op">=</span> <span class="fl">0.95</span></span>
-<span>  <span class="op">)</span> <span class="op">+</span></span>
-<span>  <span class="fu">geom_point</span><span class="op">(</span></span>
-<span>    data <span class="op">=</span> <span class="va">single_cohort_obs</span>,</span>
-<span>    <span class="fu">aes</span><span class="op">(</span>x <span class="op">=</span> <span class="va">cohort_min</span>, y <span class="op">=</span> <span class="va">obs_prop</span>, color <span class="op">=</span> <span class="va">source</span>, shape <span class="op">=</span> <span class="va">source</span><span class="op">)</span>,</span>
-<span>    size <span class="op">=</span> <span class="fl">2.4</span>, alpha <span class="op">=</span> <span class="fl">0.95</span></span>
-<span>  <span class="op">)</span> <span class="op">+</span></span>
-<span>  <span class="fu">scale_x_continuous</span><span class="op">(</span>breaks <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/seq.html" class="external-link">seq</a></span><span class="op">(</span><span class="fl">0</span>, <span class="fl">30</span>, by <span class="op">=</span> <span class="fl">5</span><span class="op">)</span>, minor_breaks <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/seq.html" class="external-link">seq</a></span><span class="op">(</span><span class="fl">1</span>, <span class="fl">30</span>, by <span class="op">=</span> <span class="fl">1</span><span class="op">)</span><span class="op">)</span> <span class="op">+</span></span>
-<span>  <span class="fu">coord_cartesian</span><span class="op">(</span>xlim <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="fl">0</span>, <span class="fl">30</span><span class="op">)</span>, ylim <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="fl">0.75</span>, <span class="fl">1.0</span><span class="op">)</span><span class="op">)</span> <span class="op">+</span></span>
-<span>  <span class="fu">scale_linetype_manual</span><span class="op">(</span></span>
-<span>    name <span class="op">=</span> <span class="cn">NULL</span>,</span>
-<span>    values <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"True Lifetime Uptake Propensity (1 - phi)"</span> <span class="op">=</span> <span class="st">"dashed"</span><span class="op">)</span></span>
-<span>  <span class="op">)</span> <span class="op">+</span></span>
-<span>  <span class="fu">scale_color_brewer</span><span class="op">(</span>name <span class="op">=</span> <span class="st">"Data Source"</span>, palette <span class="op">=</span> <span class="st">"Dark2"</span><span class="op">)</span> <span class="op">+</span></span>
-<span>  <span class="fu">scale_shape_manual</span><span class="op">(</span></span>
-<span>    name <span class="op">=</span> <span class="st">"Data Source"</span>,</span>
-<span>    values <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span></span>
-<span>      <span class="st">"ChildVaxView (Dose 1, Age 2)"</span> <span class="op">=</span> <span class="fl">16</span>,</span>
-<span>      <span class="st">"ChildVaxView (Dose 1, Age 3)"</span> <span class="op">=</span> <span class="fl">17</span>,</span>
-<span>      <span class="st">"SchoolVaxView (Dose 2, Age 5)"</span> <span class="op">=</span> <span class="fl">15</span>,</span>
-<span>      <span class="st">"TeenVaxView (Dose 2, Ages 14-18)"</span> <span class="op">=</span> <span class="fl">18</span></span>
-<span>    <span class="op">)</span></span>
-<span>  <span class="op">)</span> <span class="op">+</span></span>
-<span>  <span class="fu">guides</span><span class="op">(</span></span>
-<span>    color <span class="op">=</span> <span class="fu">guide_legend</span><span class="op">(</span></span>
-<span>      override.aes <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/list.html" class="external-link">list</a></span><span class="op">(</span></span>
-<span>        shape <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="fl">16</span>, <span class="fl">17</span>, <span class="fl">15</span>, <span class="cn">NA</span><span class="op">)</span>,</span>
-<span>        linetype <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"blank"</span>, <span class="st">"blank"</span>, <span class="st">"blank"</span>, <span class="st">"solid"</span><span class="op">)</span>,</span>
-<span>        linewidth <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="fl">0</span>, <span class="fl">0</span>, <span class="fl">0</span>, <span class="fl">1.1</span><span class="op">)</span>,</span>
-<span>        alpha <span class="op">=</span> <span class="fl">1</span></span>
-<span>      <span class="op">)</span></span>
-<span>    <span class="op">)</span>,</span>
-<span>    shape <span class="op">=</span> <span class="st">"none"</span></span>
-<span>  <span class="op">)</span> <span class="op">+</span></span>
-<span>  <span class="fu">theme</span><span class="op">(</span></span>
-<span>    legend.position <span class="op">=</span> <span class="st">"inside"</span>,</span>
-<span>    legend.position.inside <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="fl">0.98</span>, <span class="fl">0.02</span><span class="op">)</span>,</span>
-<span>    legend.justification.inside <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="fl">1</span>, <span class="fl">0</span><span class="op">)</span></span>
-<span>  <span class="op">)</span> <span class="op">+</span></span>
-<span>  <span class="fu">labs</span><span class="op">(</span>x <span class="op">=</span> <span class="st">"Birth Cohort Index"</span>, y <span class="op">=</span> <span class="st">"Vaccination Proportion"</span><span class="op">)</span></span></code></pre></div>
+<span>  <span class="fu">coord_cartesian</span><span class="op">(</span>xlim <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="fl">0</span>, <span class="fl">30</span><span class="op">)</span>, ylim <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="fl">0.75</span>, <span class="fl">1.0</span><span class="op">)</span><span class="op">)</span></span></code></pre></div>
 </details><p><img src="example_data_files/figure-html/synthetic-state-viz-1.png" class="r-plt" alt="" width="100%"></p>
 </div>
+<p>Points (single cohorts) and segments (several cohorts) show each
+state-level observation series; dashed lines show each series’ expected
+value under the true coverage, and the gray dashed line the true
+lifetime uptake propensity (1 - phi). The plot uses helper scripts
+installed with <code>imuGAP</code> but not part of its API
+(<code>observation_series.R</code> and <code>plots.R</code>, located
+with <code>system.file("helpers", package = "imuGAP")</code>); the <a href="imuGAP.html">introductory vignette</a> shows them comparing
+observations with a model fit.</p>
 <hr>
 </div>
 <div class="section level4">
@@ -536,7 +465,7 @@ tallies (dose 2 at age 11) across all three counties represent
 right-censored surveillance streams:</p>
 <div class="chunk-plot-first">
 <details><summary><b>Show plot code</b>
-</summary><div class="sourceCode" id="cb11"><pre class="downlit sourceCode r">
+</summary><div class="sourceCode" id="cb12"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">county_names</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/names.html" class="external-link">names</a></span><span class="op">(</span><span class="va">latent_params_sim</span><span class="op">$</span><span class="va">off_cnty</span><span class="op">)</span></span>
 <span><span class="va">county_obs</span> <span class="op">&lt;-</span> <span class="fu">copy</span><span class="op">(</span><span class="va">observations_sim</span><span class="op">[</span><span class="va">loc_id</span> <span class="op"><a href="https://rdrr.io/r/base/match.html" class="external-link">%in%</a></span> <span class="va">county_names</span><span class="op">]</span><span class="op">)</span></span>
 <span><span class="va">county_obs</span><span class="op">[</span>, <span class="va">obs_prop</span> <span class="op">:=</span> <span class="va">positive</span> <span class="op">/</span> <span class="va">sample_n</span><span class="op">]</span></span>
@@ -651,7 +580,7 @@ shown separately below), comparing empirical survey counts against the
 underlying school-specific latent coverage curves:</p>
 <div class="chunk-plot-first">
 <details><summary><b>Show plot code</b>
-</summary><div class="sourceCode" id="cb12"><pre class="downlit sourceCode r">
+</summary><div class="sourceCode" id="cb13"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">canonical_locations</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/canonicalize.html">canonicalize_locations</a></span><span class="op">(</span><span class="va">locations_sim</span><span class="op">)</span></span>
 <span><span class="va">left_sch_names</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/unique.html" class="external-link">unique</a></span><span class="op">(</span><span class="va">observations_sim</span><span class="op">[</span><span class="va">censored</span> <span class="op">==</span> <span class="fl">0</span>, <span class="va">loc_id</span><span class="op">]</span><span class="op">)</span></span>
 <span><span class="va">sch_locs</span> <span class="op">&lt;-</span> <span class="va">canonical_locations</span><span class="op">[</span><span class="va">layer</span> <span class="op">==</span> <span class="fl">3</span><span class="op">]</span></span>
@@ -761,7 +690,7 @@ the true latent coverage and the over-reported expectation curve for
 those four schools:</p>
 <div class="chunk-plot-first">
 <details><summary><b>Show plot code</b>
-</summary><div class="sourceCode" id="cb13"><pre class="downlit sourceCode r">
+</summary><div class="sourceCode" id="cb14"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">left_sch_names</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/unique.html" class="external-link">unique</a></span><span class="op">(</span><span class="va">observations_sim</span><span class="op">[</span><span class="va">censored</span> <span class="op">==</span> <span class="fl">0</span>, <span class="va">loc_id</span><span class="op">]</span><span class="op">)</span></span>
 <span><span class="va">left_obs</span> <span class="op">&lt;-</span> <span class="fu">copy</span><span class="op">(</span><span class="va">observations_sim</span><span class="op">[</span><span class="va">loc_id</span> <span class="op"><a href="https://rdrr.io/r/base/match.html" class="external-link">%in%</a></span> <span class="va">left_sch_names</span><span class="op">]</span><span class="op">)</span></span>
 <span><span class="va">left_obs</span><span class="op">[</span>, <span class="va">obs_prop</span> <span class="op">:=</span> <span class="va">positive</span> <span class="op">/</span> <span class="va">sample_n</span><span class="op">]</span></span>
@@ -824,7 +753,7 @@ binomial sampling noise), <code>imuGAP</code> also bundles
 <code>positive</code> set to its rounded expected value
 (<code>round(sample_n * p)</code>). You can also load it for your own
 reference or testing:</p>
-<div class="sourceCode" id="cb14"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb15"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="fu"><a href="https://rdrr.io/r/utils/data.html" class="external-link">data</a></span><span class="op">(</span><span class="st">"observations_sim_noiseless"</span>, package <span class="op">=</span> <span class="st">"imuGAP"</span><span class="op">)</span></span>
 <span><span class="fu"><a href="https://rdrr.io/r/utils/head.html" class="external-link">head</a></span><span class="op">(</span><span class="va">observations_sim_noiseless</span><span class="op">[</span>, <span class="fu">.</span><span class="op">(</span><span class="va">obs_id</span>, <span class="va">loc_id</span>, <span class="va">positive</span>, <span class="va">sample_n</span>, <span class="va">censored</span><span class="op">)</span><span class="op">]</span><span class="op">)</span></span>
 <span><span class="co">#&gt;    obs_id               loc_id positive sample_n censored</span></span>

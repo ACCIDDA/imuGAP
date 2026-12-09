@@ -444,19 +444,19 @@ estimation will work, and take on the unit meaning you used for input.</p>
 <span class="r-out co"><span class="r-pr">#&gt;</span> 839:     20     State               Watson      150      174      11     2</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> 840:     21     State               Watson      213      228      11     2</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> 841:     22     State               Watson      178      201      11     2</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>      censored age_max obs_id cohort_min</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>         &lt;num&gt;   &lt;int&gt;  &lt;int&gt;      &lt;int&gt;</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>   1:        0      NA      1          1</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>   2:        0      NA      2          2</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>   3:        0      NA      3          3</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>   4:        0      NA      4          4</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>   5:        0      NA      5          5</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>  ---                                   </span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 837:        1      NA    837         18</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 838:        1      NA    838         19</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 839:        1      NA    839         20</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 840:        1      NA    840         21</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 841:        1      NA    841         22</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>      censored        source age_max obs_id cohort_min</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>         &lt;num&gt;        &lt;fctr&gt;   &lt;int&gt;  &lt;int&gt;      &lt;int&gt;</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>   1:        0 school_kentry      NA      1          1</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>   2:        0 school_kentry      NA      2          2</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>   3:        0 school_kentry      NA      3          3</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>   4:        0 school_kentry      NA      4          4</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>   5:        0 school_kentry      NA      5          5</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>  ---                                                 </span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 837:        1 county_grade6      NA    837         18</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 838:        1 county_grade6      NA    838         19</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 839:        1 county_grade6      NA    839         20</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 840:        1 county_grade6      NA    840         21</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 841:        1 county_grade6      NA    841         22</span>
 <span class="r-in"><span><span class="fu">canonicalize_observations</span><span class="op">(</span><span class="va">observations_sim</span><span class="op">)</span></span></span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> Key: &lt;censored, obs_id&gt;</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span>      obs_c_id positive sample_n censored obs_id</span>

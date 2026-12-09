@@ -43,17 +43,23 @@ an object of class `imugap_predict`, subsetted with corresponding
 ``` r
 # Generate example prediction object
 data("fit_sim", package = "imuGAP")
-data("target_sim", package = "imuGAP")
-predict_sim <- predict(fit_sim, target = target_sim, posterior_size = 20)
+target <- create_target(
+  location = "State",
+  age = 2:18,
+  cohort = 12,
+  dose = c(1, 2),
+  mode = "snapshot"
+)
+predict_sim <- predict(fit_sim, target = target, posterior_size = 20)
 #> Warning: predict() is using a sub-sample of 20 posterior draws and does not check whether it is adequate (chain mixing, effective sample size); verify sufficiency statistics yourself
 #> 
-#>  Elapsed Time: 0.001 seconds (Generated Quantities)
+#>  Elapsed Time: 0.002 seconds (Generated Quantities)
 #> 
 
 # Subset predictions by target metadata
 subset(predict_sim, dose == 2)
 #> An imuGAP predictions object (`imugap_predict`):
-#>   Targets:   504 target population slices across 28 locations
+#>   Targets:   17 target population slices across 1 location
 #>   Posterior: 20 draws (4 chains x 5 iterations)
 #> 
 #> Use summary() to compute quantiles or as.data.frame() to convert to a long table.
@@ -61,7 +67,7 @@ subset(predict_sim, dose == 2)
 # Subset predictions by iteration and chain
 subset(predict_sim, iteration = 1:5, chain = 1)
 #> An imuGAP predictions object (`imugap_predict`):
-#>   Targets:   1008 target population slices across 28 locations
+#>   Targets:   34 target population slices across 1 location
 #>   Posterior: 5 draws (1 chain x 5 iterations)
 #> 
 #> Use summary() to compute quantiles or as.data.frame() to convert to a long table.

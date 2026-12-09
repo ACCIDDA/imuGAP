@@ -262,16 +262,16 @@ data:</p>
 <span><span class="co">#&gt; post-warmup draws per chain=125, total post-warmup draws=500.</span></span>
 <span><span class="co">#&gt; </span></span>
 <span><span class="co">#&gt;                 mean se_mean   sd  2.5%   50% 97.5% n_eff Rhat</span></span>
-<span><span class="co">#&gt; beta_bs[1]     -1.68    0.00 0.03 -1.74 -1.68 -1.62   970 1.00</span></span>
-<span><span class="co">#&gt; beta_bs[2]     -1.88    0.00 0.06 -2.00 -1.88 -1.77   284 1.01</span></span>
-<span><span class="co">#&gt; beta_bs[3]     -2.50    0.00 0.09 -2.68 -2.51 -2.33   831 1.00</span></span>
-<span><span class="co">#&gt; beta_bs[4]     -3.36    0.01 0.12 -3.60 -3.35 -3.13   481 1.00</span></span>
-<span><span class="co">#&gt; beta_bs[5]     -2.63    0.00 0.10 -2.83 -2.63 -2.44  1040 1.00</span></span>
-<span><span class="co">#&gt; sigma_layer[1]  0.68    0.03 0.35  0.24  0.59  1.60   150 1.03</span></span>
-<span><span class="co">#&gt; lambda_raw[1]   0.99    0.00 0.03  0.94  0.99  1.04   973 1.00</span></span>
-<span><span class="co">#&gt; lambda_raw[2]   1.03    0.00 0.02  1.00  1.03  1.06   738 1.00</span></span>
+<span><span class="co">#&gt; beta_bs[1]     -1.68    0.00 0.03 -1.74 -1.68 -1.61   406 1.01</span></span>
+<span><span class="co">#&gt; beta_bs[2]     -1.89    0.00 0.06 -1.99 -1.88 -1.78   927 1.00</span></span>
+<span><span class="co">#&gt; beta_bs[3]     -2.50    0.00 0.09 -2.68 -2.50 -2.32   701 1.01</span></span>
+<span><span class="co">#&gt; beta_bs[4]     -3.36    0.00 0.12 -3.61 -3.35 -3.14   753 1.00</span></span>
+<span><span class="co">#&gt; beta_bs[5]     -2.63    0.00 0.10 -2.81 -2.62 -2.44   694 1.01</span></span>
+<span><span class="co">#&gt; sigma_layer[1]  0.75    0.06 0.47  0.23  0.60  2.11    67 1.07</span></span>
+<span><span class="co">#&gt; lambda_raw[1]   0.99    0.00 0.03  0.94  0.99  1.04   841 1.00</span></span>
+<span><span class="co">#&gt; lambda_raw[2]   1.03    0.00 0.01  1.00  1.03  1.05   441 1.01</span></span>
 <span><span class="co">#&gt; </span></span>
-<span><span class="co">#&gt; Samples were drawn using NUTS(diag_e) at Wed Dec  9 02:09:51 2026.</span></span>
+<span><span class="co">#&gt; Samples were drawn using NUTS(diag_e) at Wed Dec  9 19:36:11 2026.</span></span>
 <span><span class="co">#&gt; For each parameter, n_eff is a crude measure of effective sample size,</span></span>
 <span><span class="co">#&gt; and Rhat is the potential scale reduction factor on split chains (at </span></span>
 <span><span class="co">#&gt; convergence, Rhat=1).</span></span>
@@ -283,11 +283,18 @@ data:</p>
 </h3>
 <p>Predicting coverage from fitted models involves providing a target
 grid for the desired locations, ages, cohorts, and doses, and then
-calling <code><a href="https://rdrr.io/r/stats/predict.html" class="external-link">predict()</a></code>. You can load the example target dataset
-bundled with <code>imuGAP</code> package data and filter it to match
-each location resolution:</p>
+calling <code><a href="https://rdrr.io/r/stats/predict.html" class="external-link">predict()</a></code>. You can build a snapshot target grid
+with <code><a href="../reference/create_target.html">create_target()</a></code> and filter it to match each location
+resolution:</p>
 <div class="sourceCode" id="cb5"><pre class="downlit sourceCode r">
-<code class="sourceCode R"><span><span class="fu"><a href="https://rdrr.io/r/utils/data.html" class="external-link">data</a></span><span class="op">(</span><span class="st">"target_sim"</span>, package <span class="op">=</span> <span class="st">"imuGAP"</span><span class="op">)</span></span>
+<code class="sourceCode R"><span><span class="co"># Snapshot of ages 2 to 18, for the cohorts reaching age 18 at the last observed cohort</span></span>
+<span><span class="va">target_sim</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/create_target.html">create_target</a></span><span class="op">(</span></span>
+<span>  location <span class="op">=</span> <span class="va">locs_3layer</span><span class="op">$</span><span class="va">loc_id</span>,</span>
+<span>  age <span class="op">=</span> <span class="fl">2</span><span class="op">:</span><span class="fl">18</span>,</span>
+<span>  cohort <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/Extremes.html" class="external-link">max</a></span><span class="op">(</span><span class="va">populations_sim</span><span class="op">$</span><span class="va">cohort</span><span class="op">)</span> <span class="op">-</span> <span class="fl">18</span>,</span>
+<span>  dose <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="fl">1</span>, <span class="fl">2</span><span class="op">)</span>,</span>
+<span>  mode <span class="op">=</span> <span class="st">"snapshot"</span></span>
+<span><span class="op">)</span></span>
 <span></span>
 <span><span class="co"># 3-Layer Prediction (State, County, School)</span></span>
 <span><span class="va">target_3layer</span> <span class="op">&lt;-</span> <span class="va">target_sim</span></span>
@@ -309,10 +316,16 @@ each location resolution:</p>
 <p>If you are working along through this vignette, you can generate
 predictions for all three hierarchies directly from
 <code>fit_sim</code>, <code>fit_sim_2layer</code>, and
-<code>fit_sim_1layer</code> (filtering <code>target_sim</code> to each
+<code>fit_sim_1layer</code> (filtering the same target grid to each
 hierarchy):</p>
 <div class="sourceCode" id="cb6"><pre class="downlit sourceCode r">
-<code class="sourceCode R"><span><span class="fu"><a href="https://rdrr.io/r/utils/data.html" class="external-link">data</a></span><span class="op">(</span><span class="st">"target_sim"</span>, package <span class="op">=</span> <span class="st">"imuGAP"</span><span class="op">)</span></span>
+<code class="sourceCode R"><span><span class="va">target_sim</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/create_target.html">create_target</a></span><span class="op">(</span></span>
+<span>  location <span class="op">=</span> <span class="va">locs_3layer</span><span class="op">$</span><span class="va">loc_id</span>,</span>
+<span>  age <span class="op">=</span> <span class="fl">2</span><span class="op">:</span><span class="fl">18</span>,</span>
+<span>  cohort <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/Extremes.html" class="external-link">max</a></span><span class="op">(</span><span class="va">populations_sim</span><span class="op">$</span><span class="va">cohort</span><span class="op">)</span> <span class="op">-</span> <span class="fl">18</span>,</span>
+<span>  dose <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="fl">1</span>, <span class="fl">2</span><span class="op">)</span>,</span>
+<span>  mode <span class="op">=</span> <span class="st">"snapshot"</span></span>
+<span><span class="op">)</span></span>
 <span></span>
 <span><span class="va">predict_sim</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/stats/predict.html" class="external-link">predict</a></span><span class="op">(</span></span>
 <span>  object <span class="op">=</span> <span class="va">fit_sim</span>,</span>
@@ -323,7 +336,7 @@ hierarchy):</p>
 <span><span class="co">#&gt; sub-sample of 100 posterior draws and does not check whether it is adequate</span></span>
 <span><span class="co">#&gt; (chain mixing, effective sample size); verify sufficiency statistics yourself</span></span>
 <span><span class="co">#&gt; </span></span>
-<span><span class="co">#&gt;  Elapsed Time: 0.008 seconds (Generated Quantities)</span></span>
+<span><span class="co">#&gt;  Elapsed Time: 0.012 seconds (Generated Quantities)</span></span>
 <span><span class="va">predict_sim_2layer</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/stats/predict.html" class="external-link">predict</a></span><span class="op">(</span></span>
 <span>  object <span class="op">=</span> <span class="va">fit_sim_2layer</span>,</span>
 <span>  target <span class="op">=</span> <span class="va">target_sim</span><span class="op">[</span></span>
@@ -336,7 +349,7 @@ hierarchy):</p>
 <span><span class="co">#&gt; sub-sample of 100 posterior draws and does not check whether it is adequate</span></span>
 <span><span class="co">#&gt; (chain mixing, effective sample size); verify sufficiency statistics yourself</span></span>
 <span><span class="co">#&gt; </span></span>
-<span><span class="co">#&gt;  Elapsed Time: 0.002 seconds (Generated Quantities)</span></span>
+<span><span class="co">#&gt;  Elapsed Time: 0.003 seconds (Generated Quantities)</span></span>
 <span><span class="va">predict_sim_1layer</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/stats/predict.html" class="external-link">predict</a></span><span class="op">(</span></span>
 <span>  object <span class="op">=</span> <span class="va">fit_sim_1layer</span>,</span>
 <span>  target <span class="op">=</span> <span class="va">target_sim</span><span class="op">[</span></span>
@@ -353,7 +366,7 @@ hierarchy):</p>
 <span></span>
 <span><span class="va">predict_sim_2layer</span></span>
 <span><span class="co">#&gt; An imuGAP predictions object (`imugap_predict`):</span></span>
-<span><span class="co">#&gt;   Targets:   144 target population slices across 4 locations</span></span>
+<span><span class="co">#&gt;   Targets:   136 target population slices across 4 locations</span></span>
 <span><span class="co">#&gt;   Posterior: 100 draws (4 chains x 25 iterations)</span></span>
 <span><span class="co">#&gt; </span></span>
 <span><span class="co">#&gt; Use summary() to compute quantiles or as.data.frame() to convert to a long table.</span></span></code></pre></div>
@@ -406,14 +419,11 @@ independent observations of higher resolution populations:</p>
 <span><span class="op">)</span></span>
 <span><span class="va">state_cov_pred</span><span class="op">[</span>, <span class="va">hierarchy</span> <span class="op">:=</span> <span class="fu"><a href="https://rdrr.io/r/base/factor.html" class="external-link">factor</a></span><span class="op">(</span><span class="va">hierarchy</span>, levels <span class="op">=</span> <span class="va">h_levels_3</span><span class="op">)</span><span class="op">]</span></span>
 <span></span>
-<span><span class="va">state_idx</span> <span class="op">&lt;-</span> <span class="va">predict_sim</span><span class="op">$</span><span class="va">target</span><span class="op">[</span></span>
-<span>  <span class="va">loc_id</span> <span class="op">==</span> <span class="va">state_name</span> <span class="op">&amp;</span> <span class="va">dose</span> <span class="op">==</span> <span class="fl">2</span> <span class="op">&amp;</span> <span class="va">age</span> <span class="op">&gt;</span> <span class="fl">4</span>,</span>
-<span>  which <span class="op">=</span> <span class="cn">TRUE</span></span>
+<span><span class="va">true_state_df</span> <span class="op">&lt;-</span> <span class="va">latent_params_sim</span><span class="op">$</span><span class="va">coverage</span><span class="op">[</span></span>
+<span>  <span class="va">predict_sim</span><span class="op">$</span><span class="va">target</span><span class="op">[</span><span class="va">loc_id</span> <span class="op">==</span> <span class="va">state_name</span> <span class="op">&amp;</span> <span class="va">dose</span> <span class="op">==</span> <span class="fl">2</span> <span class="op">&amp;</span> <span class="va">age</span> <span class="op">&gt;</span> <span class="fl">4</span><span class="op">]</span>,</span>
+<span>  on <span class="op">=</span> <span class="fu">.</span><span class="op">(</span><span class="va">loc_id</span>, <span class="va">cohort</span>, <span class="va">age</span>, <span class="va">dose</span><span class="op">)</span>,</span>
+<span>  <span class="fu">.</span><span class="op">(</span><span class="va">age</span>, <span class="va">coverage</span><span class="op">)</span></span>
 <span><span class="op">]</span></span>
-<span><span class="va">true_state_df</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/pkg/data.table/man/data.table.html" class="external-link">data.table</a></span><span class="op">(</span></span>
-<span>  age <span class="op">=</span> <span class="va">predict_sim</span><span class="op">$</span><span class="va">target</span><span class="op">[</span><span class="va">state_idx</span>, <span class="va">age</span><span class="op">]</span>,</span>
-<span>  coverage <span class="op">=</span> <span class="va">latent_params_sim</span><span class="op">$</span><span class="va">coverage</span><span class="op">[</span><span class="va">state_idx</span><span class="op">]</span></span>
-<span><span class="op">)</span></span>
 <span></span>
 <span><span class="va">true_state_faceted</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/pkg/data.table/man/rbindlist.html" class="external-link">rbindlist</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/lapply.html" class="external-link">lapply</a></span><span class="op">(</span><span class="va">h_levels_3</span>, <span class="kw">function</span><span class="op">(</span><span class="va">h</span><span class="op">)</span> <span class="op">{</span></span>
 <span>  <span class="va">df</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/pkg/data.table/man/copy.html" class="external-link">copy</a></span><span class="op">(</span><span class="va">true_state_df</span><span class="op">)</span></span>
@@ -489,18 +499,11 @@ the 2-layer and 3-layer model fits across counties (<em>Scruggs</em>,
 <span>  levels <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"Simone"</span>, <span class="st">"Watson"</span>, <span class="st">"Scruggs"</span><span class="op">)</span></span>
 <span><span class="op">)</span><span class="op">]</span></span>
 <span></span>
-<span><span class="va">county_idx</span> <span class="op">&lt;-</span> <span class="va">predict_sim</span><span class="op">$</span><span class="va">target</span><span class="op">[</span></span>
-<span>  <span class="va">loc_id</span> <span class="op"><a href="https://rdrr.io/r/base/match.html" class="external-link">%in%</a></span> <span class="va">counties</span> <span class="op">&amp;</span> <span class="va">dose</span> <span class="op">==</span> <span class="fl">2</span> <span class="op">&amp;</span> <span class="va">age</span> <span class="op">&gt;</span> <span class="fl">4</span>,</span>
-<span>  which <span class="op">=</span> <span class="cn">TRUE</span></span>
+<span><span class="va">true_county_df</span> <span class="op">&lt;-</span> <span class="va">latent_params_sim</span><span class="op">$</span><span class="va">coverage</span><span class="op">[</span></span>
+<span>  <span class="va">predict_sim</span><span class="op">$</span><span class="va">target</span><span class="op">[</span><span class="va">loc_id</span> <span class="op"><a href="https://rdrr.io/r/base/match.html" class="external-link">%in%</a></span> <span class="va">counties</span> <span class="op">&amp;</span> <span class="va">dose</span> <span class="op">==</span> <span class="fl">2</span> <span class="op">&amp;</span> <span class="va">age</span> <span class="op">&gt;</span> <span class="fl">4</span><span class="op">]</span>,</span>
+<span>  on <span class="op">=</span> <span class="fu">.</span><span class="op">(</span><span class="va">loc_id</span>, <span class="va">cohort</span>, <span class="va">age</span>, <span class="va">dose</span><span class="op">)</span>,</span>
+<span>  <span class="fu">.</span><span class="op">(</span>loc_id <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/factor.html" class="external-link">factor</a></span><span class="op">(</span><span class="va">loc_id</span>, levels <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"Simone"</span>, <span class="st">"Watson"</span>, <span class="st">"Scruggs"</span><span class="op">)</span><span class="op">)</span>, <span class="va">age</span>, <span class="va">coverage</span><span class="op">)</span></span>
 <span><span class="op">]</span></span>
-<span><span class="va">true_county_df</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/pkg/data.table/man/data.table.html" class="external-link">data.table</a></span><span class="op">(</span></span>
-<span>  loc_id <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/factor.html" class="external-link">factor</a></span><span class="op">(</span></span>
-<span>    <span class="va">predict_sim</span><span class="op">$</span><span class="va">target</span><span class="op">[</span><span class="va">county_idx</span>, <span class="va">loc_id</span><span class="op">]</span>,</span>
-<span>    levels <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"Simone"</span>, <span class="st">"Watson"</span>, <span class="st">"Scruggs"</span><span class="op">)</span></span>
-<span>  <span class="op">)</span>,</span>
-<span>  age <span class="op">=</span> <span class="va">predict_sim</span><span class="op">$</span><span class="va">target</span><span class="op">[</span><span class="va">county_idx</span>, <span class="va">age</span><span class="op">]</span>,</span>
-<span>  coverage <span class="op">=</span> <span class="va">latent_params_sim</span><span class="op">$</span><span class="va">coverage</span><span class="op">[</span><span class="va">county_idx</span><span class="op">]</span></span>
-<span><span class="op">)</span></span>
 <span></span>
 <span><span class="va">true_county_faceted</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/pkg/data.table/man/rbindlist.html" class="external-link">rbindlist</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/lapply.html" class="external-link">lapply</a></span><span class="op">(</span><span class="va">h_levels_county</span>, <span class="kw">function</span><span class="op">(</span><span class="va">h</span><span class="op">)</span> <span class="op">{</span></span>
 <span>  <span class="va">df</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/pkg/data.table/man/copy.html" class="external-link">copy</a></span><span class="op">(</span><span class="va">true_county_df</span><span class="op">)</span></span>

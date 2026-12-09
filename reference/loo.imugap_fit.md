@@ -15,7 +15,7 @@ loo(x, posterior_size = NULL, ...)
 - x:
 
   an `imugap_fit` object returned by
-  [`sampling()`](https://accidda.github.io/imuGAP/reference/sampling.md).
+  [`sampling()`](https://mc-stan.org/rstan/reference/stanmodel-method-sampling.html).
 
 - posterior_size:
 

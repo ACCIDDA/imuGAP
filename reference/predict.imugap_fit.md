@@ -64,12 +64,22 @@ effective sample size).
 ``` r
 if (FALSE) { # interactive()
 # \donttest{
-# Load example fit object and target population
+# Load example fit object and locations
 data("fit_sim", package = "imuGAP")
-data("target_sim", package = "imuGAP")
+data("locations_sim", package = "imuGAP")
+
+# Target a snapshot of every location: ages 2 to 18, cohorts 12 (age 18)
+# through 28 (age 2), both doses
+target <- create_target(
+  location = locations_sim$loc_id,
+  age = 2:18,
+  cohort = 12,
+  dose = c(1, 2),
+  mode = "snapshot"
+)
 
 # Generate predictions over 100 posterior draws
-preds <- predict(fit_sim, target = target_sim, posterior_size = 100)
+preds <- predict(fit_sim, target = target, posterior_size = 100)
 # }
 }
 ```

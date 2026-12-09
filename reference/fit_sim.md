@@ -1,7 +1,7 @@
 # Example Stan Fit
 
 A reference `imugap_fit` object produced by running
-[`sampling()`](https://accidda.github.io/imuGAP/reference/sampling.md)
+[`sampling()`](https://mc-stan.org/rstan/reference/stanmodel-method-sampling.html)
 on the bundled `locations_sim`, `populations_sim`, and
 `observations_sim` datasets. Intended as a lightweight fixture for
 examples, tests, and downstream tooling that needs a real fit without
@@ -10,7 +10,7 @@ paying the cost of recompiling or re-running the Stan model.
 ## Format
 
 An object of class `imugap_fit` as returned by
-[`sampling()`](https://accidda.github.io/imuGAP/reference/sampling.md).
+[`sampling()`](https://mc-stan.org/rstan/reference/stanmodel-method-sampling.html).
 
 ## Details
 

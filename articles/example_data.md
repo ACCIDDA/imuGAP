@@ -2,12 +2,12 @@
 
 ## Overview of the Synthetic Simulation Universe
 
-`imuGAP` provides bundled input and target datasets (`locations_sim`,
-`observations_sim`, `observations_sim_noiseless`, `populations_sim`, and
-`target_sim`) alongside latent parameter and fit fixtures
-(`latent_params_sim`, `fit_sim`, `fit_sim_noiseless`) that reflect an
-underlying vaccination process model and surveillance streams across a
-multi-resolution hierarchical population structure.
+`imuGAP` provides bundled input datasets (`locations_sim`,
+`observations_sim`, `observations_sim_noiseless`, and `populations_sim`)
+alongside latent parameter and fit fixtures (`latent_params_sim`,
+`fit_sim`, `fit_sim_noiseless`) that reflect an underlying vaccination
+process model and surveillance streams across a multi-resolution
+hierarchical population structure.
 
 In this scenario:
 
@@ -17,18 +17,19 @@ In this scenario:
 - The vaccine requires a 2-dose sequential regimen (e.g. MMR, with dose
   1 recommended at age 1 and dose 2 eligible at age 4).
 - Observations are gathered from diverse empirical surveillance streams:
-  - **ChildVaxView / NIS-Child**: State-level single-cohort point
-    estimates at ages 2 and 3 for dose 1.
-  - **SchoolVaxView**: State-level kindergarten entry surveys (dose 2 at
-    age 5).
-  - **TeenVaxView**: State-level multi-cohort cross-sectional survey
-    snapshots spanning ages 14 to 18 (dose 2).
-  - **County Sixth-Grade Surveys**: Right-censored dose 2 coverage at
-    age 11 across all 3 counties.
-  - **School Kindergarten Entry Records**: Annual kindergarten entry
-    surveys for dose 2 at age 5 across all 24 individual schools,
-    including 4 schools with time-varying left-censored over-reporting
-    (`censored = 0`).
+  - **ChildVaxView / NIS-Child** (`'childvaxview_A2'`,
+    `'childvaxview_A3'`): State-level single-cohort point estimates at
+    ages 2 and 3 for dose 1.
+  - **SchoolVaxView** (`'schoolvaxview'`): State-level kindergarten
+    entry surveys (dose 2 at age 5).
+  - **TeenVaxView** (`'teenvaxview'`): State-level multi-cohort
+    cross-sectional survey snapshots spanning ages 14 to 18 (dose 2).
+  - **County Sixth-Grade Surveys** (`'county_grade6'`): Right-censored
+    dose 2 coverage at age 11 across all 3 counties.
+  - **School Kindergarten Entry Records** (`'school_kentry'`): Annual
+    kindergarten entry surveys for dose 2 at age 5 across all 24
+    individual schools, including 4 schools with time-varying
+    left-censored over-reporting (`censored = 0`).
 
 ------------------------------------------------------------------------
 
@@ -101,19 +102,31 @@ The `observations_sim` dataset contains the binomial survey outcomes:
 - `censored`: `0` for left-censored observations (upper bound), `1` for
   right-censored observations (lower bound), and `NA` for uncensored
   observations.
+- `source`: A factor naming the surveillance stream each observation
+  comes from (labeled in the scenario list above). `imuGAP` does not use
+  it for estimation.
 
 ``` r
 
 data("observations_sim", package = "imuGAP")
-head(observations_sim[, .(obs_id, loc_id, positive, sample_n, censored)])
-#>    obs_id               loc_id positive sample_n censored
-#>     <int>               <char>    <num>    <int>    <num>
-#> 1:      1 Chickadee Elementary      142      155        0
-#> 2:      2 Chickadee Elementary      132      152        0
-#> 3:      3 Chickadee Elementary      140      156        0
-#> 4:      4 Chickadee Elementary      136      155        0
-#> 5:      5 Chickadee Elementary      147      155        0
-#> 6:      6 Chickadee Elementary      146      158        0
+head(observations_sim[, .(obs_id, loc_id, positive, sample_n, censored, source)])
+#>    obs_id               loc_id positive sample_n censored        source
+#>     <int>               <char>    <num>    <int>    <num>        <fctr>
+#> 1:      1 Chickadee Elementary      142      155        0 school_kentry
+#> 2:      2 Chickadee Elementary      132      152        0 school_kentry
+#> 3:      3 Chickadee Elementary      140      156        0 school_kentry
+#> 4:      4 Chickadee Elementary      136      155        0 school_kentry
+#> 5:      5 Chickadee Elementary      147      155        0 school_kentry
+#> 6:      6 Chickadee Elementary      146      158        0 school_kentry
+observations_sim[, .N, by = source]
+#>             source     N
+#>             <fctr> <int>
+#> 1:   school_kentry   672
+#> 2: childvaxview_A2    30
+#> 3: childvaxview_A3    30
+#> 4:   schoolvaxview    28
+#> 5:     teenvaxview    15
+#> 6:   county_grade6    66
 ```
 
 Canonicalizing observations with
@@ -134,6 +147,23 @@ head(canonical_observations)
 #> 4:        4      130      139       NA     18
 #> 5:        5      126      138       NA     19
 #> 6:        6      125      138       NA     20
+```
+
+By default, canonicalization drops columns that estimation does not use.
+To keep identifiers such as `source` alongside each observation, set
+`drop_extra = FALSE`:
+
+``` r
+
+canonicalize_observations(observations_sim, drop_extra = FALSE)[, .N, by = source]
+#>             source     N
+#>             <fctr> <int>
+#> 1:   school_kentry   672
+#> 2: childvaxview_A2    30
+#> 3: childvaxview_A3    30
+#> 4:   schoolvaxview    28
+#> 5:     teenvaxview    15
+#> 6:   county_grade6    66
 ```
 
 ------------------------------------------------------------------------
@@ -278,144 +308,44 @@ parameters (`latent_params_sim`).
 
 ``` r
 
-data("latent_params_sim", package = "imuGAP")
-data("observations_sim_noiseless", package = "imuGAP")
-
-prep_state_obs <- function(obs_dt) {
-  out <- copy(obs_dt[loc_id == "State"])
-  out[, source := factor(
-    fcase(
-      dose == 1 & age_min == 2, "ChildVaxView (Dose 1, Age 2)",
-      dose == 1 & age_min == 3, "ChildVaxView (Dose 1, Age 3)",
-      age_min == 5, "SchoolVaxView (Dose 2, Age 5)",
-      default = "TeenVaxView (Dose 2, Ages 14-18)"
-    ),
-    levels = c(
-      "ChildVaxView (Dose 1, Age 2)",
-      "ChildVaxView (Dose 1, Age 3)",
-      "SchoolVaxView (Dose 2, Age 5)",
-      "TeenVaxView (Dose 2, Ages 14-18)"
-    )
-  )]
-  out[, obs_prop := positive / sample_n]
-  out
+for (helper in c("observation_series.R", "plots.R")) {
+  source(system.file("helpers", helper, package = "imuGAP", mustWork = TRUE))
 }
+data("latent_params_sim", package = "imuGAP")
 
-state_obs <- prep_state_obs(observations_sim)
-state_obs_nl <- prep_state_obs(observations_sim_noiseless)
+obs <- canonicalize_observations(observations_sim)
+pops <- canonicalize_populations(populations_sim, observations_sim, locations_sim)
 
-single_cohort_obs <- state_obs[is.na(age_max) | age_max == age_min + 1L]
-multi_cohort_obs <- copy(state_obs[!is.na(age_max) & age_max > age_min + 1L])
-multi_cohort_obs[, cohort_max := cohort_min + (age_max - 1L) - age_min]
-
-single_cohort_obs_nl <- state_obs_nl[is.na(age_max) | age_max == age_min + 1L]
-multi_cohort_obs_nl <- copy(state_obs_nl[!is.na(age_max) & age_max > age_min + 1L])
-multi_cohort_obs_nl[, cohort_max := cohort_min + (age_max - 1L) - age_min]
-
-latent_state <- data.table(
-  cohort_min = seq_along(latent_params_sim$phi_state),
-  propensity = 1 - latent_params_sim$phi_state
+# expected value of each observation series under the true coverage table
+series_target <- create_series_target(pops)
+truth_cmp <- compare_series(
+  obs,
+  pops,
+  summarise_series(latent_params_sim$coverage, series_target)
 )
 
-n_c <- length(latent_params_sim$phi_state)
-skv_max_cohort <- max(state_obs[age_min == 5, cohort_min])
-tvv_max_cohort <- max(multi_cohort_obs$cohort_min)
-
-latent_curves <- rbindlist(list(
-  data.table(
-    cohort_min = seq_len(n_c),
-    latent_cov = (1 - latent_params_sim$phi_state) *
-      latent_params_sim$uptake[2, 1],
-    source = "ChildVaxView (Dose 1, Age 2)"
-  ),
-  data.table(
-    cohort_min = seq_len(n_c),
-    latent_cov = (1 - latent_params_sim$phi_state) *
-      latent_params_sim$uptake[3, 1],
-    source = "ChildVaxView (Dose 1, Age 3)"
-  ),
-  data.table(
-    cohort_min = seq_len(skv_max_cohort),
-    latent_cov = (1 - latent_params_sim$phi_state[seq_len(skv_max_cohort)]) *
-      latent_params_sim$uptake[5, 2],
-    source = "SchoolVaxView (Dose 2, Age 5)"
-  ),
-  data.table(
-    cohort_min = seq_len(tvv_max_cohort),
-    latent_cov = (1 - latent_params_sim$phi_state[seq_len(tvv_max_cohort)]) *
-      mean(latent_params_sim$uptake[14:18, 2]),
-    source = "TeenVaxView (Dose 2, Ages 14-18)"
-  )
-))
-latent_curves[, source := factor(source, levels = levels(state_obs$source))]
-
-ggplot() +
+n_cohort <- length(latent_params_sim$phi_state)
+plot_series_comparison(truth_cmp[loc_id == "State"]) +
   geom_line(
-    data = latent_state,
-    aes(x = cohort_min, y = propensity, linetype = "True Lifetime Uptake Propensity (1 - phi)"),
-    color = "gray40", linewidth = 0.8, alpha = 0.5
+    data = data.table(cohort = seq_len(n_cohort), value = 1 - latent_params_sim$phi_state),
+    aes(x = cohort, y = value),
+    inherit.aes = FALSE,
+    color = "gray40", linetype = "dashed", linewidth = 0.8, alpha = 0.5
   ) +
-  geom_line(
-    data = latent_curves,
-    aes(x = cohort_min, y = latent_cov, color = source),
-    linetype = "dashed", linewidth = 0.7, alpha = 0.4
-  ) +
-  geom_segment(
-    data = multi_cohort_obs_nl,
-    aes(x = cohort_min, xend = cohort_max, y = obs_prop, yend = obs_prop, color = source),
-    linewidth = 1.1, alpha = 0.4
-  ) +
-  geom_point(
-    data = single_cohort_obs_nl,
-    aes(x = cohort_min, y = obs_prop, color = source, shape = source),
-    size = 2.4, alpha = 0.4
-  ) +
-  geom_segment(
-    data = multi_cohort_obs,
-    aes(x = cohort_min, xend = cohort_max, y = obs_prop, yend = obs_prop, color = source),
-    linewidth = 1.1, alpha = 0.95
-  ) +
-  geom_point(
-    data = single_cohort_obs,
-    aes(x = cohort_min, y = obs_prop, color = source, shape = source),
-    size = 2.4, alpha = 0.95
-  ) +
-  scale_x_continuous(breaks = seq(0, 30, by = 5), minor_breaks = seq(1, 30, by = 1)) +
-  coord_cartesian(xlim = c(0, 30), ylim = c(0.75, 1.0)) +
-  scale_linetype_manual(
-    name = NULL,
-    values = c("True Lifetime Uptake Propensity (1 - phi)" = "dashed")
-  ) +
-  scale_color_brewer(name = "Data Source", palette = "Dark2") +
-  scale_shape_manual(
-    name = "Data Source",
-    values = c(
-      "ChildVaxView (Dose 1, Age 2)" = 16,
-      "ChildVaxView (Dose 1, Age 3)" = 17,
-      "SchoolVaxView (Dose 2, Age 5)" = 15,
-      "TeenVaxView (Dose 2, Ages 14-18)" = 18
-    )
-  ) +
-  guides(
-    color = guide_legend(
-      override.aes = list(
-        shape = c(16, 17, 15, NA),
-        linetype = c("blank", "blank", "blank", "solid"),
-        linewidth = c(0, 0, 0, 1.1),
-        alpha = 1
-      )
-    ),
-    shape = "none"
-  ) +
-  theme(
-    legend.position = "inside",
-    legend.position.inside = c(0.98, 0.02),
-    legend.justification.inside = c(1, 0)
-  ) +
-  labs(x = "Birth Cohort Index", y = "Vaccination Proportion")
+  coord_cartesian(xlim = c(0, 30), ylim = c(0.75, 1.0))
 ```
 
 ![](example_data_files/figure-html/synthetic-state-viz-1.png)
+
+Points (single cohorts) and segments (several cohorts) show each
+state-level observation series; dashed lines show each series’ expected
+value under the true coverage, and the gray dashed line the true
+lifetime uptake propensity (1 - phi). The plot uses helper scripts
+installed with `imuGAP` but not part of its API (`observation_series.R`
+and `plots.R`, located with
+`system.file("helpers", package = "imuGAP")`); the [introductory
+vignette](https://accidda.github.io/imuGAP/articles/imuGAP.md) shows
+them comparing observations with a model fit.
 
 ------------------------------------------------------------------------
 

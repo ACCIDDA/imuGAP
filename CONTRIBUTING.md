@@ -56,7 +56,7 @@ across both local development and GitHub Actions CI:
 | `just site-full` | Full build of `pkgdown` site with package reinstallation (for updated data) | *(compound: install + site)* |
 | `just site-preview [item=""] [port=8000]` | Preview pkgdown site on localhost (supports targeted item, e.g. `just site-preview imuGAP`) | `httpuv::runStaticServer(...)` |
 | `just data-inputs` | Regenerate `*_sim` input datasets from raw simulation | `Rscript data-raw/DATASET.R` |
-| `just data-fit` | Regenerate pre-computed Stan fits (`fit_sim`, `target_sim`, etc.) | `Rscript data-raw/fit_data.R` |
+| `just data-fit` | Regenerate pre-computed Stan fits (`fit_sim` and its variants) | `Rscript data-raw/fit_data.R` |
 | `just data` | Regenerate all package data (`data-inputs` + `data-fit`) | *(compound command)* |
 | `just build` | Build package `.tar.gz` archive | `R CMD build --resave-data=best --compact-vignettes=both .` |
 | `just check` | Check package archive | `R CMD check imuGAP_*.tar.gz --no-manual --no-tests` |
@@ -116,9 +116,8 @@ across both local development and GitHub Actions CI:
     [`roxygen2::roxygenise()`](https://roxygen2.r-lib.org/reference/roxygenize.html)
     (via `roxygen2` and `roxyglobals`) and are untracked (#53).
     Regenerate them with `just docs`.
-  - Pre-computed fitted data artifacts (`data/fit_sim*.rda`,
-    `data/target_sim*.rda`) are untracked and generated via
-    `just data-fit`.
+  - Pre-computed fitted data artifacts (`data/fit_sim*.rda`) are
+    untracked and generated via `just data-fit`.
   - Diagram assets (`vignettes/figures/*.svg`,
     `vignettes/figures/*.pdf`, `vignettes/figures/*.png`) are generated
     from Mermaid `.mmd` files via `just diagrams`.
@@ -393,6 +392,19 @@ to copy and adapt rather than call from the package API.
   }
   ```
 
+- **Attaching packages**: `demo("<name>", package = "imuGAP")` does not
+  attach `imuGAP`. It locates the installed script and runs it with
+  [`source()`](https://rdrr.io/r/base/source.html), as if pasted into
+  the console, so a demo can rely only on what it attaches itself. Call
+  [`library()`](https://rdrr.io/r/base/library.html) for every package
+  the demo uses, including
+  [`library(imuGAP)`](https://accidda.github.io/imuGAP/), after the
+  `Suggests` guards. (Without `package =`,
+  [`demo()`](https://rdrr.io/r/utils/demo.html) searches only attached
+  packages, so `demo("<name>")` fails in a fresh session.) Objects the
+  demo creates, including sourced helper functions, remain in the user’s
+  global environment afterwards.
+
 - **Verification**: `R CMD check` and CRAN never run demos, so breakage
   is silent. [`demo()`](https://rdrr.io/r/utils/demo.html) runs the copy
   in the installed package library, so use `just demos` (or
@@ -405,11 +417,88 @@ to copy and adapt rather than call from the package API.
   a target sized to what the demo shows over adding precomputed objects
   to `data/`.
 
+- **Helper functions**: [`demo()`](https://rdrr.io/r/utils/demo.html)
+  echoes every line it runs, comments included, so a long function
+  definition buries the walkthrough. Put reusable helpers in
+  `inst/helpers/` and [`source()`](https://rdrr.io/r/base/source.html)
+  them (see [Shared Non-API
+  Helpers](#id_10-shared-non-api-helpers-insthelpers)). Do not put
+  helpers in `demo/`: every `.R` file there is treated as a demo and
+  must be indexed.
+
+- **Pauses**: When a demo produces several plots,
+  [`demo()`](https://rdrr.io/r/utils/demo.html) already waits before
+  each new plot page. To pause between sections, define a `pause()`
+  function in the demo script:
+
+  ``` r
+
+  pause <- function() {
+    if (interactive() && isTRUE(getOption("device.ask.default"))) {
+      invisible(readline("\nPress <Return> to continue: "))
+    }
+  }
+  ```
+
+  [`demo()`](https://rdrr.io/r/utils/demo.html) sets
+  `device.ask.default` to its `ask` argument while it runs, so `pause()`
+  honors `demo(..., ask = FALSE)` and never blocks non-interactive runs
+  (`just demos`, CI).
+
 - **Style**: Demos are linted and formatted like package code
   (`just format`, `just lint`). Start each script with a comment block
-  giving its purpose and how to run it. Document any functions it
-  defines with `#'` comments; `roxygen2` ignores `demo/`, so these
-  produce no `.Rd` files.
+  giving its purpose and how to run it.
+
+### 10. Shared Non-API Helpers (`inst/helpers/`)
+
+Some code is useful to demos, vignettes, and users, but is intentionally
+not package API, for example plotting helpers that depend on `ggplot2`,
+which `imuGAP` only suggests. Keep such code in `inst/helpers/<name>.R`:
+it is installed with the package, so one file serves demos, vignettes,
+and users who want to copy and adapt it.
+
+- **Loading**: Demos and vignettes load helpers the same way:
+
+  ``` r
+
+  source(system.file(
+    "helpers",
+    "<name>.R",
+    package = "imuGAP",
+    mustWork = TRUE
+  ))
+  ```
+
+  Do not use relative paths such as `../inst/helpers/...` (they depend
+  on the working directory during builds), and do not keep shared
+  helpers in `vignettes/` (not installed) or `demo/` (every `.R` file
+  there is a demo).
+
+- **Showing code in vignettes**: Use knitr code externalization instead
+  of copying the code: a chunk with `code = readLines(system.file(...))`
+  shows the whole file, while
+  [`knitr::read_chunk()`](https://rdrr.io/pkg/knitr/man/read_chunk.html)
+  with `## ---- label ----` markers lets a chunk named `label` show one
+  section.
+
+- **Dependencies**: Helpers assume their packages are already attached
+  (e.g. via [`library(data.table)`](https://r-datatable.com),
+  [`library(ggplot2)`](https://ggplot2.tidyverse.org)); the calling demo
+  or vignette attaches them and guards any `Suggests`-only packages.
+  Keep demo-only code, such as `pause()`, out of helpers.
+
+- **Installed copy**:
+  [`system.file()`](https://rdrr.io/r/base/system.file.html) resolves to
+  the installed package, except under
+  [`pkgload::load_all()`](https://pkgload.r-lib.org/reference/load_all.html)
+  (which `pkgdown` builds use), where it points at the source `inst/`.
+  Reinstall (`just install`) after changing a helper before rendering
+  vignettes or running demos (`just demos` reinstalls automatically).
+
+- **Style**: Helpers are linted and formatted like package code. Start
+  each file with a comment block giving its purpose, required packages,
+  and how to load it. Document functions with `#'` comments; `roxygen2`
+  ignores `inst/`, so these produce no `.Rd` files.
 
 ------------------------------------------------------------------------
 

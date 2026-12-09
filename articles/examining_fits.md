@@ -47,17 +47,17 @@ fit_sim
 #> post-warmup draws per chain=125, total post-warmup draws=500.
 #> 
 #>                 mean se_mean   sd  2.5%   50% 97.5% n_eff Rhat
-#> beta_bs[1]     -1.67    0.00 0.03 -1.73 -1.67 -1.60  1193 1.00
-#> beta_bs[2]     -1.87    0.00 0.05 -1.98 -1.87 -1.77  1037 1.01
-#> beta_bs[3]     -2.46    0.00 0.09 -2.64 -2.46 -2.29   982 1.00
-#> beta_bs[4]     -3.12    0.00 0.10 -3.33 -3.12 -2.92  1118 1.01
-#> beta_bs[5]     -2.55    0.00 0.09 -2.74 -2.55 -2.38  1534 1.00
-#> sigma_layer[1]  0.56    0.01 0.30  0.20  0.49  1.30   583 1.00
-#> sigma_layer[2]  0.72    0.01 0.13  0.51  0.71  1.03   305 1.01
-#> lambda_raw[1]   1.03    0.00 0.03  0.98  1.03  1.08  1046 1.01
-#> lambda_raw[2]   1.07    0.00 0.02  1.04  1.07  1.10  1022 1.01
+#> beta_bs[1]     -1.67    0.00 0.03 -1.73 -1.67 -1.60  1202 1.00
+#> beta_bs[2]     -1.87    0.00 0.05 -1.98 -1.87 -1.77   995 1.00
+#> beta_bs[3]     -2.46    0.00 0.09 -2.64 -2.46 -2.29   971 1.00
+#> beta_bs[4]     -3.12    0.00 0.10 -3.34 -3.12 -2.93   971 1.00
+#> beta_bs[5]     -2.56    0.00 0.09 -2.73 -2.56 -2.37  1014 1.00
+#> sigma_layer[1]  0.58    0.02 0.31  0.21  0.50  1.41   265 1.00
+#> sigma_layer[2]  0.71    0.01 0.12  0.51  0.69  1.00   222 1.01
+#> lambda_raw[1]   1.03    0.00 0.03  0.97  1.02  1.08  1053 1.00
+#> lambda_raw[2]   1.07    0.00 0.02  1.04  1.07  1.10   875 1.00
 #> 
-#> Samples were drawn using NUTS(diag_e) at Wed Dec  9 02:09:32 2026.
+#> Samples were drawn using NUTS(diag_e) at Wed Dec  9 19:35:47 2026.
 #> For each parameter, n_eff is a crude measure of effective sample size,
 #> and Rhat is the potential scale reduction factor on split chains (at 
 #> convergence, Rhat=1).
@@ -74,7 +74,7 @@ To extract posterior draws for specific model parameters, use
 beta_draws <- extract_imugap(fit_sim, pars = "beta_bs")
 str(beta_draws)
 #> List of 1
-#>  $ beta_bs: num [1:500, 1:5] -1.69 -1.68 -1.63 -1.66 -1.68 ...
+#>  $ beta_bs: num [1:500, 1:5] -1.67 -1.64 -1.69 -1.65 -1.65 ...
 #>   ..- attr(*, "dimnames")=List of 2
 #>   .. ..$ iterations: NULL
 #>   .. ..$           : NULL
@@ -83,7 +83,7 @@ str(beta_draws)
 lambda_draws <- extract_imugap(fit_sim, pars = "lambda_raw")
 str(lambda_draws)
 #> List of 1
-#>  $ lambda_raw: num [1:500, 1:2] 1.02 0.986 1.051 1.033 1.04 ...
+#>  $ lambda_raw: num [1:500, 1:2] 1.05 1.02 1.04 1.02 1.02 ...
 #>   ..- attr(*, "dimnames")=List of 2
 #>   .. ..$ iterations: NULL
 #>   .. ..$           : NULL
@@ -455,33 +455,45 @@ the ground-truth `latent_params_sim$coverage`:
 ``` r
 
 data("fit_sim_noiseless", package = "imuGAP")
-data("target_sim", package = "imuGAP")
+data("populations_sim", package = "imuGAP")
 
-pred_noisy <- predict(fit_sim, target = target_sim, posterior_size = 100)
+# State dose-2 snapshot: ages 2 to 18, for the cohorts reaching age 18 at the
+# last observed cohort
+target_state <- create_target(
+  location = "State",
+  age = 2:18,
+  cohort = max(populations_sim$cohort) - 18,
+  dose = 2,
+  mode = "snapshot"
+)
+
+pred_noisy <- predict(fit_sim, target = target_state, posterior_size = 100)
 ```
 
     #> 
-    #>  Elapsed Time: 0.008 seconds (Generated Quantities)
+    #>  Elapsed Time: 0.01 seconds (Generated Quantities)
 
 **Show plot code**
 
 ``` r
 
-pred_noiseless <- predict(fit_sim_noiseless, target = target_sim, posterior_size = 100)
+pred_noiseless <- predict(fit_sim_noiseless, target = target_state, posterior_size = 100)
 ```
 
     #> 
-    #>  Elapsed Time: 0.008 seconds (Generated Quantities)
+    #>  Elapsed Time: 0.01 seconds (Generated Quantities)
 
 **Show plot code**
 
 ``` r
 
 
-sum_noisy <- summary(pred_noisy)[loc_id == "State" & dose == 2]
-sum_noiseless <- summary(pred_noiseless)[loc_id == "State" & dose == 2]
-truth_state <- target_sim[, .(loc_id, age, dose, truth = latent_params_sim$coverage)][
-  loc_id == "State" & dose == 2
+sum_noisy <- summary(pred_noisy)
+sum_noiseless <- summary(pred_noiseless)
+truth_state <- latent_params_sim$coverage[
+  target_state,
+  on = .(loc_id, cohort, age, dose),
+  .(loc_id, age, dose, truth = coverage)
 ]
 
 cmp_state <- rbind(

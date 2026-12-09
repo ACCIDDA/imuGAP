@@ -432,19 +432,19 @@ observations_sim
 #> 839:     20     State               Watson      150      174      11     2
 #> 840:     21     State               Watson      213      228      11     2
 #> 841:     22     State               Watson      178      201      11     2
-#>      censored age_max obs_id cohort_min
-#>         <num>   <int>  <int>      <int>
-#>   1:        0      NA      1          1
-#>   2:        0      NA      2          2
-#>   3:        0      NA      3          3
-#>   4:        0      NA      4          4
-#>   5:        0      NA      5          5
-#>  ---                                   
-#> 837:        1      NA    837         18
-#> 838:        1      NA    838         19
-#> 839:        1      NA    839         20
-#> 840:        1      NA    840         21
-#> 841:        1      NA    841         22
+#>      censored        source age_max obs_id cohort_min
+#>         <num>        <fctr>   <int>  <int>      <int>
+#>   1:        0 school_kentry      NA      1          1
+#>   2:        0 school_kentry      NA      2          2
+#>   3:        0 school_kentry      NA      3          3
+#>   4:        0 school_kentry      NA      4          4
+#>   5:        0 school_kentry      NA      5          5
+#>  ---                                                 
+#> 837:        1 county_grade6      NA    837         18
+#> 838:        1 county_grade6      NA    838         19
+#> 839:        1 county_grade6      NA    839         20
+#> 840:        1 county_grade6      NA    840         21
+#> 841:        1 county_grade6      NA    841         22
 canonicalize_observations(observations_sim)
 #> Key: <censored, obs_id>
 #>      obs_c_id positive sample_n censored obs_id

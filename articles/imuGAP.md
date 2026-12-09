@@ -10,10 +10,12 @@ cohort from many years ago.
 
 `imuGAP` works with your [population
 structure](https://accidda.github.io/imuGAP/articles/user_specified_layers.md)
-and your mixture of data streams (e.g. national surveys, local school
-entry records, and/or one-off coverage censuses) to create a vaccination
-uptake model. In essence, `imuGAP` performs a custom regression, which
-you can then use like any other regression model, for example to:
+and your [mixture of data
+streams](https://accidda.github.io/imuGAP/articles/example_data.md)
+(e.g. national surveys, local school entry records, and/or one-off
+coverage censuses) to create a vaccination uptake model. Essentially,
+`imuGAP` performs a custom regression, which you can then use like other
+regression models for example to:
 
 1.  **Estimate current vaccination coverage** across arbitrary
     sub-populations and geographic levels.
@@ -98,6 +100,7 @@ head(locations_sim)
 #> 4:               Watson   620.8000     State
 #> 5: Chickadee Elementary   147.8333   Scruggs
 #> 6:     Nuthatch Academy   368.5333   Scruggs
+
 head(observations_sim[, .(obs_id, loc_id, positive, sample_n, censored)])
 #>    obs_id               loc_id positive sample_n censored
 #>     <int>               <char>    <num>    <int>    <num>
@@ -107,6 +110,7 @@ head(observations_sim[, .(obs_id, loc_id, positive, sample_n, censored)])
 #> 4:      4 Chickadee Elementary      136      155        0
 #> 5:      5 Chickadee Elementary      147      155        0
 #> 6:      6 Chickadee Elementary      146      158        0
+
 head(populations_sim)
 #>    obs_id               loc_id cohort   age  dose weight
 #>     <int>               <char>  <int> <int> <int>  <num>
@@ -136,10 +140,10 @@ datasets](https://accidda.github.io/imuGAP/articles/example_data.md)**.
 
 You can fit the model to your data by calling
 [`sampling()`](https://accidda.github.io/imuGAP/reference/sampling.md).
-Configure model options (such as B-spline degrees of freedom and dose
-eligibility ages) with
+Configure model options (e.g. dose eligibility ages) with
 [`imugap_options()`](https://accidda.github.io/imuGAP/reference/imugap_options.md),
-and specify MCMC sampler settings (chains, iterations, backend) with
+and specify numerical settings (e.g. MCMC chains, iterations, backend)
+with
 [`stan_options()`](https://accidda.github.io/flexstanr/reference/stan_options.html):
 
 ``` r
@@ -176,17 +180,17 @@ fit_sim
 #> post-warmup draws per chain=125, total post-warmup draws=500.
 #> 
 #>                 mean se_mean   sd  2.5%   50% 97.5% n_eff Rhat
-#> beta_bs[1]     -1.67    0.00 0.03 -1.73 -1.67 -1.60  1193 1.00
-#> beta_bs[2]     -1.87    0.00 0.05 -1.98 -1.87 -1.77  1037 1.01
-#> beta_bs[3]     -2.46    0.00 0.09 -2.64 -2.46 -2.29   982 1.00
-#> beta_bs[4]     -3.12    0.00 0.10 -3.33 -3.12 -2.92  1118 1.01
-#> beta_bs[5]     -2.55    0.00 0.09 -2.74 -2.55 -2.38  1534 1.00
-#> sigma_layer[1]  0.56    0.01 0.30  0.20  0.49  1.30   583 1.00
-#> sigma_layer[2]  0.72    0.01 0.13  0.51  0.71  1.03   305 1.01
-#> lambda_raw[1]   1.03    0.00 0.03  0.98  1.03  1.08  1046 1.01
-#> lambda_raw[2]   1.07    0.00 0.02  1.04  1.07  1.10  1022 1.01
+#> beta_bs[1]     -1.67    0.00 0.03 -1.73 -1.67 -1.60  1202 1.00
+#> beta_bs[2]     -1.87    0.00 0.05 -1.98 -1.87 -1.77   995 1.00
+#> beta_bs[3]     -2.46    0.00 0.09 -2.64 -2.46 -2.29   971 1.00
+#> beta_bs[4]     -3.12    0.00 0.10 -3.34 -3.12 -2.93   971 1.00
+#> beta_bs[5]     -2.56    0.00 0.09 -2.73 -2.56 -2.37  1014 1.00
+#> sigma_layer[1]  0.58    0.02 0.31  0.21  0.50  1.41   265 1.00
+#> sigma_layer[2]  0.71    0.01 0.12  0.51  0.69  1.00   222 1.01
+#> lambda_raw[1]   1.03    0.00 0.03  0.97  1.02  1.08  1053 1.00
+#> lambda_raw[2]   1.07    0.00 0.02  1.04  1.07  1.10   875 1.00
 #> 
-#> Samples were drawn using NUTS(diag_e) at Wed Dec  9 02:09:32 2026.
+#> Samples were drawn using NUTS(diag_e) at Wed Dec  9 19:35:47 2026.
 #> For each parameter, n_eff is a crude measure of effective sample size,
 #> and Rhat is the potential scale reduction factor on split chains (at 
 #> convergence, Rhat=1).
@@ -196,64 +200,109 @@ fit_sim
 
 ------------------------------------------------------------------------
 
-### 3. Defining a Prediction Target Grid
+### 3. Defining Prediction Targets
 
-To generate coverage predictions for specific populations, define a
-target grid using
-[`create_target()`](https://accidda.github.io/imuGAP/reference/create_target.md).
+To generate coverage predictions for specific populations, you define
+target grids. This example uses two: a *validation* target that
+reproduces the observed data (so you can check the fit), and an
+out-of-sample target for coverage “now”, the estimate you actually want.
 
-For example, to evaluate a cross-sectional “snapshot” across all
-locations for ages 1 through 18 and doses 1 and 2:
+#### Validation Target
+
+To check how well the fit captures the data, you can compare
+observations with predicted trend. In this example case, we use a few
+routinely collected series, which makes for convenient comparison. If
+your data are similar, you might want to copy some helper scripts from
+`imuGAP`: `observation_series.R` replicates each series’ fixed elements
+over the cohorts where that series is observed, so you can predict its
+expected value, and `plots.R` plots the comparison. Locate them with
+[`system.file()`](https://rdrr.io/r/base/system.file.html) to load them:
 
 ``` r
 
-target_grid <- create_target(
-  location = unique(locations_sim$loc_id),
-  age = 1:18,
-  cohort = max(populations_sim$cohort) - 18,
+for (helper in c("observation_series.R", "plots.R")) {
+  source(system.file("helpers", helper, package = "imuGAP", mustWork = TRUE))
+}
+
+locs <- canonicalize_locations(locations_sim)
+obs <- canonicalize_observations(observations_sim)
+pops <- canonicalize_populations(populations_sim, observations_sim, locations_sim)
+
+# replicate each observation series over the cohorts where it is observed
+series_target <- create_series_target(pops)
+head(series_target)
+#>                  loc_id cohort   age  dose series cohort_ref series_weight
+#>                  <char>  <int> <int> <int>  <int>      <int>         <num>
+#> 1: Chickadee Elementary      1     5     2      1          1             1
+#> 2: Chickadee Elementary      2     5     2      1          2             1
+#> 3: Chickadee Elementary      3     5     2      1          3             1
+#> 4: Chickadee Elementary      4     5     2      1          4             1
+#> 5: Chickadee Elementary      5     5     2      1          5             1
+#> 6: Chickadee Elementary      6     5     2      1          6             1
+```
+
+#### Out-of-Sample Target: Coverage Now
+
+To estimate coverage across populations, define a target grid using
+[`create_target()`](https://accidda.github.io/imuGAP/reference/create_target.md).
+For example, to evaluate a cross-sectional “snapshot” across all
+locations for ages 2 through 18 and doses 1 and 2:
+
+``` r
+
+ages <- 2:18
+
+# A snapshot shows every age at a single point in time (birth cohort + age). In
+# snapshot mode, `cohort` is the reference cohort: the birth cohort of the oldest
+# age at that time. Target "now" as the latest time the fit covers every age: the
+# last modeled birth cohort at the youngest age, which places the oldest
+# age `diff(range(ages))` cohorts earlier.
+reference_cohort <- max(populations_sim$cohort) - diff(range(ages))
+
+target_sim <- create_target(
+  location = locs$loc_id,
+  age = ages,
+  cohort = reference_cohort,
   dose = c(1, 2),
   mode = "snapshot"
 )
-head(target_grid)
-#>    obs_c_id               loc_id   age cohort  dose weight
-#>       <int>               <char> <int>  <num> <num>  <num>
-#> 1:        1                State     1     29     1      1
-#> 2:        2              Scruggs     1     29     1      1
-#> 3:        3               Simone     1     29     1      1
-#> 4:        4               Watson     1     29     1      1
-#> 5:        5 Chickadee Elementary     1     29     1      1
-#> 6:        6     Nuthatch Academy     1     29     1      1
+head(target_sim)
+#>    obs_c_id                   loc_id   age cohort  dose weight
+#>       <int>                   <char> <int>  <int> <num>  <num>
+#> 1:        1                    State     2     30     1      1
+#> 2:        2                  Scruggs     2     30     1      1
+#> 3:        3                   Simone     2     30     1      1
+#> 4:        4                   Watson     2     30     1      1
+#> 5:        5        Blue Heron School     2     30     1      1
+#> 6:        6 Bluebird Learning Center     2     30     1      1
 ```
 
 ------------------------------------------------------------------------
 
 ### 4. Predicting Coverage
 
-Pass the model fit and target grid to
+Pass the model fit and each target to
 [`predict()`](https://rdrr.io/r/stats/predict.html) to generate
 posterior draws of coverage on the natural (probability) scale:
 
 ``` r
 
 # Generate posterior draws for each target slice
-predict_res <- predict(object = fit_sim, target = target_grid, posterior_size = 100)
-```
-
-You can generate predictions for `target_sim` using
-[`predict()`](https://rdrr.io/r/stats/predict.html):
-
-``` r
-
-data("target_sim", package = "imuGAP")
-predict_sim <- predict(fit_sim, target = target_sim, posterior_size = 100)
+series_preds <- predict(object = fit_sim, target = series_target, posterior_size = 100)
 #> Warning in subset_draws_tail(draws_array, posterior_size): predict() is using a
 #> sub-sample of 100 posterior draws and does not check whether it is adequate
 #> (chain mixing, effective sample size); verify sufficiency statistics yourself
 #> 
-#>  Elapsed Time: 0.008 seconds (Generated Quantities)
+#>  Elapsed Time: 0.011 seconds (Generated Quantities)
+predict_sim <- predict(object = fit_sim, target = target_sim, posterior_size = 100)
+#> Warning in subset_draws_tail(draws_array, posterior_size): predict() is using a
+#> sub-sample of 100 posterior draws and does not check whether it is adequate
+#> (chain mixing, effective sample size); verify sufficiency statistics yourself
+#> 
+#>  Elapsed Time: 0.011 seconds (Generated Quantities)
 predict_sim
 #> An imuGAP predictions object (`imugap_predict`):
-#>   Targets:   1008 target population slices across 28 locations
+#>   Targets:   952 target population slices across 28 locations
 #>   Posterior: 100 draws (4 chains x 25 iterations)
 #> 
 #> Use summary() to compute quantiles or as.data.frame() to convert to a long table.
@@ -261,7 +310,78 @@ predict_sim
 
 ------------------------------------------------------------------------
 
-### 5. Summarizing and Visualizing Predictions
+### 5. Comparing Observations with Predicted Trends
+
+To validate the fit, pair each series’ expected values with its
+observations:
+
+``` r
+
+series_cmp <- compare_series(
+  obs,
+  pops,
+  summarise_series(series_preds, series_target)
+)
+# add each location's layer and parent, for selecting and faceting
+series_cmp[locs, on = .(loc_id), `:=`(layer = i.layer, parent_id = i.parent_id)]
+```
+
+In the following figures, dashed lines and ribbons show each series’
+predicted trend (posterior mean and 95% credible interval). Points show
+single-cohort observations; horizontal segments show observations
+spanning several cohorts. The plots are regular `ggplot` objects, so you
+can add facets, scales, and coordinate limits as usual.
+
+#### State-Wide Series
+
+The following plot compares the state-wide observation series with their
+predicted trends:
+
+``` r
+
+plot_series_comparison(series_cmp[layer == 1L]) +
+  coord_cartesian(ylim = c(0.75, 1))
+```
+
+![](imuGAP_files/figure-html/series-state-1.png)
+
+#### County Series
+
+The following plot compares each county’s middle school survey series
+with its predicted trend. These surveys are right-censored (lower bounds
+on true coverage), so the trends sit above them:
+
+``` r
+
+plot_series_comparison(series_cmp[layer == 2L]) +
+  facet_wrap(~loc_id) +
+  coord_cartesian(ylim = c(0.6, 1)) +
+  theme(legend.position = "bottom")
+```
+
+![](imuGAP_files/figure-html/series-county-1.png)
+
+#### Kindergarten Enrollment Series
+
+The following plot compares each school’s kindergarten enrollment series
+with its predicted trend, colored by school and faceted by county. Some
+schools over-report, so their records are left-censored (upper bounds on
+true coverage):
+
+``` r
+
+plot_series_comparison(series_cmp[layer == 3L]) +
+  aes(color = loc_id, fill = loc_id) +
+  facet_wrap(~parent_id) +
+  guides(color = "none", fill = "none") +
+  theme(legend.position = "bottom")
+```
+
+![](imuGAP_files/figure-html/series-school-1.png)
+
+------------------------------------------------------------------------
+
+### 6. Summarizing Predictions
 
 You can compute vaccination coverage estimate summary statistics
 (posterior mean, median, and credible intervals) on the natural
@@ -281,143 +401,221 @@ subset(
   print(row.names = FALSE)
 #>                     loc_id      mean      q2_5       q50     q97_5
 #>                     <char>     <num>     <num>     <num>     <num>
-#>                      State 0.8940079 0.8907832 0.8941679 0.8969310
-#>                    Scruggs 0.8970034 0.8939307 0.8969319 0.9003074
-#>                     Simone 0.8731541 0.8683365 0.8730422 0.8783824
-#>                     Watson 0.9117171 0.9075245 0.9116770 0.9153120
-#>       Chickadee Elementary 0.9089543 0.9003977 0.9094833 0.9174278
-#>           Nuthatch Academy 0.9061930 0.9018515 0.9064959 0.9101608
-#>          Blue Heron School 0.9147722 0.9082263 0.9148792 0.9205813
-#>      Flycatcher Elementary 0.9305548 0.9224438 0.9306615 0.9372493
-#>   Bluebird Learning Center 0.9262699 0.9167084 0.9262983 0.9347834
-#>            Catbird Academy 0.8950420 0.8896678 0.8947968 0.8996156
-#>           Finch Elementary 0.8988180 0.8856018 0.8990310 0.9107243
-#>             Sparrow School 0.9222156 0.9146473 0.9221608 0.9286918
-#>  Towhee Children's Academy 0.8454037 0.8374972 0.8455044 0.8517553
-#>         Warbler Elementary 0.8603803 0.8438555 0.8615025 0.8741101
-#>           Egret Elementary 0.9217564 0.9153553 0.9217696 0.9271527
-#>           Cardinal Academy 0.6986351 0.6622681 0.6996499 0.7299611
-#>             Bunting School 0.8066969 0.7933845 0.8060293 0.8204780
-#>            Tanager Academy 0.9356521 0.9286317 0.9362545 0.9415323
-#>       Oriole Youth Academy 0.8770423 0.8707696 0.8770191 0.8842683
-#>   Grosbeak Learning Center 0.7032824 0.6665578 0.7065027 0.7359064
-#>           Junco Elementary 0.8947359 0.8889247 0.8949465 0.8999059
-#>          Meadowlark School 0.8970573 0.8862063 0.8972759 0.9067078
-#>       Goldfinch Elementary 0.9095987 0.9007702 0.9102498 0.9155249
-#>        Mockingbird Academy 0.8987596 0.8897538 0.8982862 0.9086905
-#>    Kinglet Learning Center 0.9340020 0.9284816 0.9342274 0.9397870
-#>               Vireo School 0.9341416 0.9275038 0.9344877 0.9395761
-#>         Kingfisher Academy 0.8919293 0.8798403 0.8928968 0.9013893
-#>       Cormorant Elementary 0.9114282 0.9063228 0.9113392 0.9170623
+#>                      State 0.8912016 0.8880800 0.8910096 0.8941336
+#>                    Scruggs 0.8943771 0.8911760 0.8943626 0.8973219
+#>                     Simone 0.8691434 0.8644486 0.8691003 0.8738411
+#>                     Watson 0.9099162 0.9065375 0.9099203 0.9132879
+#>          Blue Heron School 0.9127644 0.9058114 0.9127965 0.9195902
+#>   Bluebird Learning Center 0.9246222 0.9165624 0.9250418 0.9326483
+#>            Catbird Academy 0.8917183 0.8872549 0.8918851 0.8964170
+#>       Chickadee Elementary 0.9079190 0.8972879 0.9083981 0.9175796
+#>           Finch Elementary 0.8960367 0.8844863 0.8949824 0.9105456
+#>      Flycatcher Elementary 0.9291490 0.9221167 0.9291687 0.9378188
+#>           Nuthatch Academy 0.9042049 0.8995113 0.9041543 0.9085886
+#>             Sparrow School 0.9210138 0.9144651 0.9209221 0.9262816
+#>  Towhee Children's Academy 0.8407805 0.8331998 0.8408325 0.8486131
+#>         Warbler Elementary 0.8558191 0.8400872 0.8559662 0.8706235
+#>             Bunting School 0.7989606 0.7837046 0.7995507 0.8137589
+#>           Cardinal Academy 0.6850781 0.6425215 0.6862573 0.7229440
+#>           Egret Elementary 0.9200927 0.9139441 0.9198731 0.9266714
+#>   Grosbeak Learning Center 0.6932202 0.6572839 0.6939025 0.7228155
+#>           Junco Elementary 0.8917979 0.8860748 0.8919543 0.8973684
+#>       Oriole Youth Academy 0.8731304 0.8641895 0.8729297 0.8811415
+#>            Tanager Academy 0.9354695 0.9288302 0.9357707 0.9416153
+#>       Cormorant Elementary 0.9099245 0.9031256 0.9102365 0.9152876
+#>       Goldfinch Elementary 0.9081209 0.8996640 0.9084043 0.9179746
+#>         Kingfisher Academy 0.8889430 0.8742870 0.8883529 0.9018398
+#>    Kinglet Learning Center 0.9336563 0.9272365 0.9336089 0.9375984
+#>          Meadowlark School 0.8932766 0.8829845 0.8933782 0.9024599
+#>        Mockingbird Academy 0.8953780 0.8854725 0.8945159 0.9043698
+#>               Vireo School 0.9338341 0.9263355 0.9337062 0.9411122
 #>                     loc_id      mean      q2_5       q50     q97_5
 #>                     <char>     <num>     <num>     <num>     <num>
 ```
 
-#### State-Level Coverage Trajectory
+------------------------------------------------------------------------
 
-The following plot shows predicted state-level two-dose coverage across
-ages 5 to 18 against the true simulation baseline:
+### 7. Coverage Now, by Age and School
 
-**Show plot code**
+The snapshot predictions from section 4 give coverage “now” for every
+age and location. The following plot shows predicted two-dose coverage
+for school-age children (ages 5 to 18) in each school, grouped by
+county:
 
 ``` r
 
-data("latent_params_sim", package = "imuGAP")
+school_now <- summary_predict[
+  locs[layer == 3L, .(loc_id, county = parent_id)],
+  on = .(loc_id)
+][dose == 2 & age >= 5]
 
-state_predict <- summary_predict[loc_id == "State" & dose == 2 & age > 4]
-state_idx <- predict_sim$target[loc_id == "State" & dose == 2 & age > 4, which = TRUE]
-state_predict[, latent := latent_params_sim$coverage[state_idx]]
-
-ggplot(state_predict) +
-  aes(x = age) +
-  geom_ribbon(aes(ymin = q2_5, ymax = q97_5, fill = "95% Credible Interval"), alpha = 0.25) +
-  geom_line(aes(y = q50, color = "Posterior Median"), linewidth = 0.8) +
-  geom_line(aes(y = latent, color = "True Latent"), linetype = "dashed", linewidth = 0.8) +
-  scale_x_continuous(breaks = 5:18, minor_breaks = NULL) +
-  coord_cartesian(ylim = c(0.8, 1.0)) +
-  scale_color_manual(
-    name = NULL,
-    values = c("Posterior Median" = "black", "True Latent" = "firebrick")
-  ) +
-  scale_fill_manual(name = NULL, values = c("95% Credible Interval" = "grey50")) +
-  theme(
-    legend.position = "inside",
-    legend.position.inside = c(0.05, 0.05),
-    legend.justification.inside = c(0, 0)
-  ) +
-  labs(x = "Age", y = "State-Level Two-Dose Coverage")
+plot_coverage_snapshot(school_now) +
+  facet_grid(county ~ ., scales = "free_y", space = "free_y")
 ```
 
-![](imuGAP_files/figure-html/state-viz-1.png)
+![](imuGAP_files/figure-html/coverage-now-1.png)
 
 ------------------------------------------------------------------------
 
-#### County-Level Estimates
+### 8. Putting It All Together
 
-The following plot compares county-level coverage estimates across
-counties:
-
-**Show plot code**
-
-``` r
-
-summary_predict |>
-  subset(loc_id %in% c("Scruggs", "Simone", "Watson") & dose == 2 & age > 4) |>
-  transform(loc_id = factor(loc_id, levels = c("Simone", "Watson", "Scruggs"))) |>
-  ggplot() +
-  aes(x = age) +
-  geom_line(aes(y = q50, color = loc_id)) +
-  geom_ribbon(aes(ymin = q2_5, ymax = q97_5, fill = loc_id), alpha = 0.2) +
-  theme(
-    legend.position = "inside",
-    legend.position.inside = c(0.12, 0.05),
-    legend.justification.inside = c(0, 0)
-  ) +
-  scale_x_continuous(breaks = 5:18, minor_breaks = NULL) +
-  coord_cartesian(ylim = c(0.8, 1.0)) +
-  scale_color_discrete(NULL, aesthetics = c("color", "fill")) +
-  labs(x = "Age", y = "County-Level Two-Dose Coverage")
-```
-
-![](imuGAP_files/figure-html/county-viz-1.png)
-
-------------------------------------------------------------------------
-
-### 6. Putting It All Together
-
-The following block shows the complete start-to-finish analysis workflow
-in one place:
+The following script runs this whole analysis from start to finish. It
+loads the bundled `fit_sim` instead of fitting the model, which takes
+several minutes; set `run_fit <- TRUE` in the script to run the fit
+yourself. You can run it with `demo("imuGAP", package = "imuGAP")`, or
+copy it from `system.file("demo", "imuGAP.R", package = "imuGAP")` and
+replace the example data with your own:
 
 ``` r
+
+# imuGAP: start-to-finish analysis
+#
+# This demo runs the analysis from the introductory vignette,
+# `vignette("imuGAP", package = "imuGAP")`: fit the model to the bundled
+# example data, predict both the observation series and coverage "now" for
+# every location, compare the observation series with their predicted trends,
+# and plot coverage now by age for each school. Replace the example data with
+# your own inputs to adapt it.
+#
+# The plotting and series helpers are not part of the package API; they are
+# scripts installed with the package (`helpers/observation_series.R` and
+# `helpers/plots.R`, located with `system.file()`), which you can copy and
+# adapt.
+#
+# Run with: demo("imuGAP", package = "imuGAP")
+
+if (!requireNamespace("ggplot2", quietly = TRUE)) {
+  stop(
+    "This demo requires the 'ggplot2' package; ",
+    "install it with install.packages(\"ggplot2\").",
+    call. = FALSE
+  )
+}
 
 library(imuGAP)
+library(data.table)
+library(ggplot2)
 
-# 1. Load inputs - replace loading the example data with your inputs
+for (helper in c("observation_series.R", "plots.R")) {
+  source(system.file("helpers", helper, package = "imuGAP", mustWork = TRUE))
+}
+
+# Wait for <Return> between figures when run interactively via
+# `demo(..., ask = TRUE)` (the interactive default); never blocks otherwise.
+pause <- function() {
+  if (interactive() && isTRUE(getOption("device.ask.default"))) {
+    invisible(readline("\nPress <Return> to continue: "))
+  }
+}
+
+# --- 1. Inputs ---------------------------------------------------------------
 data("locations_sim", package = "imuGAP")
 data("observations_sim", package = "imuGAP")
 data("populations_sim", package = "imuGAP")
 
-# 2. Configure options and fit the model
-model_opts <- imugap_options(df = 5L, dose_schedule = c(1, 4))
-stan_opts <- stan_options(chains = 4L, iter = 1000L, threading = TRUE)
-fit <- sampling(
-  observations = observations_sim,
-  populations = populations_sim,
-  locations = locations_sim,
-  imugap_opts = model_opts,
-  stan_opts = stan_opts
+locs <- canonicalize_locations(locations_sim)
+obs <- canonicalize_observations(observations_sim)
+pops <- canonicalize_populations(
+  populations_sim,
+  observations_sim,
+  locations_sim
 )
 
-# 3. Define a target grid, predict, and summarize coverage
-target <- create_target(
-  location = unique(locations_sim$loc_id),
-  age = 1:18,
-  cohort = max(populations_sim$cohort) - 18,
+# --- 2. Fit the model --------------------------------------------------------
+#
+# Fitting takes several minutes, so by default this demo loads `fit_sim`, a fit
+# bundled with the package that was made by exactly this `sampling()` call. To
+# run the fit yourself, set `run_fit <- TRUE`.
+run_fit <- FALSE
+if (run_fit) {
+  fit_sim <- sampling(
+    observations = observations_sim,
+    populations = populations_sim,
+    locations = locations_sim,
+    stan_opts = stan_options(
+      chains = 4L,
+      iter = 1000L,
+      threading = TRUE,
+      seed = 1L
+    )
+  )
+} else {
+  data("fit_sim", package = "imuGAP")
+}
+
+# --- 3. Define prediction targets --------------------------------------------
+#
+# Validation target: replicate each observation series over the cohorts where
+# it is observed, to compare the fit with the data.
+series_target <- create_series_target(pops)
+
+# Out-of-sample target: coverage "now". A snapshot shows every age at a single
+# point in time (birth cohort + age). In snapshot mode, `cohort` is the
+# reference cohort: the birth cohort of the oldest age at that time. Target
+# "now" as the latest time the fit covers every age: the last modeled birth
+# cohort at the youngest age, which places the oldest age `diff(range(ages))`
+# cohorts earlier.
+ages <- 2:18
+reference_cohort <- max(populations_sim$cohort) - diff(range(ages))
+target_sim <- create_target(
+  location = locs$loc_id,
+  age = ages,
+  cohort = reference_cohort,
   dose = c(1, 2),
   mode = "snapshot"
 )
-preds <- predict(fit, target = target, posterior_size = 100)
-summary(preds)
+
+# --- 4. Predict coverage ------------------------------------------------------
+series_preds <- predict(fit_sim, target = series_target, posterior_size = 100)
+predict_sim <- predict(fit_sim, target = target_sim, posterior_size = 100)
+
+# --- 5. Compare observation series with predicted trends ---------------------
+#
+# Pair each series' expected values with its observations.
+series_cmp <- compare_series(
+  obs,
+  pops,
+  summarise_series(series_preds, series_target)
+)
+# add each location's layer and parent, for selecting and faceting
+series_cmp[locs, on = .(loc_id), `:=`(layer = i.layer, parent_id = i.parent_id)]
+
+# State-wide observation series
+p_state <- plot_series_comparison(series_cmp[layer == 1L]) +
+  coord_cartesian(ylim = c(0.75, 1))
+print(p_state)
+pause()
+
+# County observation series (right-censored: lower bounds on coverage)
+p_county <- plot_series_comparison(series_cmp[layer == 2L]) +
+  facet_wrap(~loc_id) +
+  coord_cartesian(ylim = c(0.6, 1)) +
+  theme(legend.position = "bottom")
+print(p_county)
+pause()
+
+# Kindergarten enrollment series by school, faceted by county (some schools
+# over-report: upper bounds on coverage)
+p_school <- plot_series_comparison(series_cmp[layer == 3L]) +
+  aes(color = loc_id, fill = loc_id) +
+  facet_wrap(~parent_id) +
+  guides(color = "none", fill = "none") +
+  theme(legend.position = "bottom")
+print(p_school)
+pause()
+
+# --- 6. Coverage now, by age and school --------------------------------------
+#
+# Two-dose coverage for school-age children (ages 5 to 18), from the snapshot
+# predictions, with schools grouped by county.
+summary_predict <- summary(predict_sim)
+school_now <- summary_predict[
+  locs[layer == 3L, .(loc_id, county = parent_id)],
+  on = .(loc_id)
+][dose == 2 & age >= 5]
+p_now <- plot_coverage_snapshot(school_now) +
+  facet_grid(county ~ ., scales = "free_y", space = "free_y")
+print(p_now)
 ```
 
 ------------------------------------------------------------------------

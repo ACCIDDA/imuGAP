@@ -75,8 +75,17 @@ applied to county 6th-grade observations (0.95).</p></li>
 <li><p><code>over_report</code>, a number representing the left-censoring over-reporting
 fraction applied to selected school observations (0.3).</p></li>
 <li><p><code>uptake</code>, a matrix of cumulative dose uptake proportions by age and dose.</p></li>
-<li><p><code>coverage</code>, a numeric vector of the true/background coverage for each row
-of <code>target_sim</code>, computed from the latent parameters above.</p></li>
+<li><p><code>coverage</code>, a <code>[data.table()]</code> of true coverage, a convenience
+transformation of the latent parameters into probability space, with one
+row per location, birth cohort (1 to 30), age (2 to 18), and dose (1 or
+2), and columns:</p><ul><li><p><code>loc_id</code>, a string, the location ID (as in <code>locations_sim</code>)</p></li>
+<li><p><code>cohort</code>, an integer, the birth cohort</p></li>
+<li><p><code>age</code>, an integer, the age</p></li>
+<li><p><code>dose</code>, an integer, the vaccine dose</p></li>
+<li><p><code>coverage</code>, a number, the probability of having received at least
+<code>dose</code> doses by <code>age</code>: one minus the location's non-uptake propensity
+for <code>cohort</code>, times <code>uptake</code> for <code>age</code> and <code>dose</code></p></li>
+</ul></li>
 </ul></div>
 
   </main></div>
