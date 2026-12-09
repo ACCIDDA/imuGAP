@@ -453,7 +453,8 @@ simulate_observations_from_latent <- function(
       cohort = seq_len(n_cohort),
       age_min = 2L,
       positive = at_24,
-      sample_n = n_cvv
+      sample_n = n_cvv,
+      source = "childvaxview_A2"
     ),
     data.table(
       loc_id = "State",
@@ -461,7 +462,8 @@ simulate_observations_from_latent <- function(
       cohort = seq_len(n_cohort),
       age_min = 3L,
       positive = at_36,
-      sample_n = n_cvv
+      sample_n = n_cvv,
+      source = "childvaxview_A3"
     )
   )[, dose := 1L][, censored := NA_real_]
 
@@ -475,7 +477,8 @@ simulate_observations_from_latent <- function(
     positive = numeric(length(tvv_cohorts)),
     sample_n = total_teen_samp,
     age_min = min(study_ages),
-    age_max = max(study_ages) + 1L
+    age_max = max(study_ages) + 1L,
+    source = "teenvaxview"
   )
 
   for (i in seq_len(nrow(sim_teen))) {
@@ -526,7 +529,8 @@ simulate_observations_from_latent <- function(
       sample_n = nsch,
       age_min = sch_start,
       dose = 2L,
-      censored = ifelse(is_left, 0.0, NA_real_)
+      censored = ifelse(is_left, 0.0, NA_real_),
+      source = "school_kentry"
     )
   }
   kg_sim <- rbindlist(kg_sim_full)
@@ -548,7 +552,8 @@ simulate_observations_from_latent <- function(
     ),
     cohort = skv_cohorts,
     age_min = sch_start,
-    dose = 2L
+    dose = 2L,
+    source = "schoolvaxview"
   )
 
   # 5. County-level 6th grade survey (age 11, dose 2)
@@ -574,7 +579,8 @@ simulate_observations_from_latent <- function(
       positive = sim_binom(u_vector, ncnty, p_vector),
       sample_n = ncnty,
       dose = 2L,
-      censored = if (uncensored) NA_real_ else 1.0
+      censored = if (uncensored) NA_real_ else 1.0,
+      source = "county_grade6"
     )
   }
   sim_county <- rbindlist(sim_county_full)
@@ -592,6 +598,18 @@ simulate_observations_from_latent <- function(
   )
   observations_sim$obs_id <- seq_len(nrow(observations_sim))
   observations_sim$cohort_min <- observations_sim$cohort
+  # data stream for each observation, ordered state-wide, county, then school
+  observations_sim$source <- factor(
+    observations_sim$source,
+    levels = c(
+      "childvaxview_A2",
+      "childvaxview_A3",
+      "schoolvaxview",
+      "teenvaxview",
+      "county_grade6",
+      "school_kentry"
+    )
+  )
 
   obs_for_pop <- copy(observations_sim)
   populations_sim <- imuGAP:::create_observation_populations(
@@ -639,24 +657,20 @@ simulate_observations_from_latent <- function(
     cnty_ids = cnty_ids
   )
 
-  target_grid <- imuGAP:::create_target(
-    location = unique(locations_sim$loc_id),
-    age = 1:18,
-    cohort = max(populations_sim$cohort) - 18,
-    dose = c(1, 2),
-    mode = "snapshot"
+  # Convenience: true coverage by location, cohort, age, and dose, transforming
+  # the latent non-uptake propensities (per location and cohort) and cumulative
+  # uptake (per age and dose) into probability space.
+  loc_phi <- cbind(phi_st, cnty_prob_matrix, schl_prob_matrix)
+  colnames(loc_phi) <- c("State", county_names, school_names)
+  coverage <- CJ(
+    loc_id = colnames(loc_phi),
+    cohort = seq_len(n_cohort),
+    age = 2:18,
+    dose = 1:2,
+    sorted = FALSE
   )
-
-  coverage <- target_grid[,
-    (1 -
-      fcase(
-        loc_id == "State"                                            ,
-        phi_st[cohort]                                               ,
-        loc_id %in% county_names                                     ,
-        cnty_prob_matrix[cbind(cohort, match(loc_id, county_names))] ,
-        loc_id %in% school_names                                     ,
-        schl_prob_matrix[cbind(cohort, match(loc_id, school_names))]
-      )) *
+  coverage[,
+    coverage := (1 - loc_phi[cbind(cohort, match(loc_id, colnames(loc_phi)))]) *
       cov[cbind(age, dose)]
   ]
 
@@ -680,7 +694,6 @@ simulate_observations_from_latent <- function(
     populations_sim = populations_sim,
     locations_sim = locations_sim,
     latent_params_sim = latent_params_sim,
-    sim_internals = sim_internals,
-    target_sim = target_grid
+    sim_internals = sim_internals
   )
 }

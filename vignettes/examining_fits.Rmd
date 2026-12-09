@@ -434,15 +434,27 @@ binomial sampling noise against the ground-truth `latent_params_sim$coverage`:
 
 ```{r noiseless-vs-noisy, fold = TRUE, code_summary = "Show plot code", warning = FALSE}
 data("fit_sim_noiseless", package = "imuGAP")
-data("target_sim", package = "imuGAP")
+data("populations_sim", package = "imuGAP")
 
-pred_noisy <- predict(fit_sim, target = target_sim, posterior_size = 100)
-pred_noiseless <- predict(fit_sim_noiseless, target = target_sim, posterior_size = 100)
+# State dose-2 snapshot: ages 2 to 18, for the cohorts reaching age 18 at the
+# last observed cohort
+target_state <- create_target(
+  location = "State",
+  age = 2:18,
+  cohort = max(populations_sim$cohort) - 18,
+  dose = 2,
+  mode = "snapshot"
+)
 
-sum_noisy <- summary(pred_noisy)[loc_id == "State" & dose == 2]
-sum_noiseless <- summary(pred_noiseless)[loc_id == "State" & dose == 2]
-truth_state <- target_sim[, .(loc_id, age, dose, truth = latent_params_sim$coverage)][
-  loc_id == "State" & dose == 2
+pred_noisy <- predict(fit_sim, target = target_state, posterior_size = 100)
+pred_noiseless <- predict(fit_sim_noiseless, target = target_state, posterior_size = 100)
+
+sum_noisy <- summary(pred_noisy)
+sum_noiseless <- summary(pred_noiseless)
+truth_state <- latent_params_sim$coverage[
+  target_state,
+  on = .(loc_id, cohort, age, dose),
+  .(loc_id, age, dose, truth = coverage)
 ]
 
 cmp_state <- rbind(

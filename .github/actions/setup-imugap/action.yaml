@@ -86,6 +86,10 @@ runs:
         echo "CXX17FLAGS += -Wa,-mbig-obj -O2" >> ~/.R/Makevars.win64
         echo "CXX14FLAGS += -Wa,-mbig-obj -O2" >> ~/.R/Makevars.win64
 
+    - name: Configure parallel compilation
+      shell: bash
+      run: echo "MAKEFLAGS=-j2" >> "$GITHUB_ENV"
+
     - name: Setup R
       uses: r-lib/actions/setup-r@v2
       with:
@@ -125,12 +129,18 @@ runs:
       if: inputs.cache-stan == 'true'
       uses: actions/cache@v5
       with:
-        path: src/
+        # build output only: restoring tracked files (Makevars*, RcppExports.cpp)
+        # from an older cache via restore-keys would overwrite the checkout
+        path: |
+          src/*.o
+          src/*.so
+          src/*.dll
+          src/stanExports_*
         key: ${{ runner.os }}-r${{ inputs.r-version }}-stan-${{ hashFiles('inst/stan/**/*.stan', 'src/**/*.stan') }}
         restore-keys: |
           ${{ runner.os }}-r${{ inputs.r-version }}-stan-
 
-    # fit_sim*/target_sim are gitignored and
+    # fit_sim* are gitignored and
     # regenerated on build (#64). R CMD check, the vignette, the examples, and
     # the tests need them present, so build them here. fit_data.R's load_all()
     # compiles the package, so the roxygenise() step below and the downstream
@@ -139,8 +149,20 @@ runs:
     # NB: composite-action steps do not support `timeout-minutes`, so the 45-min
     # cap the standalone workflows placed on this step now falls back to the job
     # default. Add a job-level `timeout-minutes` in the caller to re-bound it.
-    - name: Generate fitted data artifacts
+    - name: Cache fitted data artifacts
       if: inputs.generate-data == 'true'
+      id: cache-fit-data
+      uses: actions/cache@v5
+      with:
+        path: |
+          data/fit_sim.rda
+          data/fit_sim_1layer.rda
+          data/fit_sim_2layer.rda
+          data/fit_sim_noiseless.rda
+        key: imugap-fit-data-${{ hashFiles('R/**', 'inst/stan/**', 'src/Makevars*', 'src/RcppExports.cpp', 'data-raw/**', 'data/observations_sim*.rda', 'data/populations_sim.rda', 'data/locations_sim.rda', 'data/latent_params_sim.rda') }}
+
+    - name: Generate fitted data artifacts
+      if: inputs.generate-data == 'true' && steps.cache-fit-data.outputs.cache-hit != 'true'
       shell: bash
       env:
         PKG_BUILD_EXTRA_FLAGS: "false"

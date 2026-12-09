@@ -2,7 +2,7 @@
 # latent-parameter fixture (observations_sim, populations_sim, locations_sim,
 # latent_params_sim), which are tracked in git. Part B (data-raw/fit_data.R)
 # fits the model to these tracked inputs to build the fit-derived artifacts
-# (fit_sim/target_sim/predict_sim and the 1-/2-layer variants), which are
+# (fit_sim and its noiseless, 1-layer, and 2-layer variants), which are
 # gitignored and regenerated in CI. latent_params_sim's parameters and its
 # (analytic, fit-free) coverage are simulation properties, not fit outputs, so
 # it is tracked here (#105). Run with `just data` (or `just data-inputs` for

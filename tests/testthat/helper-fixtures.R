@@ -20,6 +20,20 @@ make_test_obs <- function() {
   )
 }
 
+# Snapshot prediction target over every example location: ages 2 to 18 for
+# the cohorts reaching age 18 at the last observed cohort, both doses.
+make_sim_target <- function() {
+  data("locations_sim", package = "imuGAP", envir = environment())
+  data("populations_sim", package = "imuGAP", envir = environment())
+  create_target(
+    location = locations_sim$loc_id,
+    age = 2:18,
+    cohort = max(populations_sim$cohort) - 18L,
+    dose = c(1, 2),
+    mode = "snapshot"
+  )
+}
+
 make_test_pops <- function() {
   data.frame(
     obs_id = c("o1", "o2"),

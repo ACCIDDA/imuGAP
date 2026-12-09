@@ -98,12 +98,22 @@ empty_stream_left <- make_empty_stream("left")
 #'
 #' @examplesIf interactive()
 #' \donttest{
-#' # Load example fit object and target population
+#' # Load example fit object and locations
 #' data("fit_sim", package = "imuGAP")
-#' data("target_sim", package = "imuGAP")
+#' data("locations_sim", package = "imuGAP")
+#'
+#' # Target a snapshot of every location: ages 2 to 18, cohorts 12 (age 18)
+#' # through 28 (age 2), both doses
+#' target <- create_target(
+#'   location = locations_sim$loc_id,
+#'   age = 2:18,
+#'   cohort = 12,
+#'   dose = c(1, 2),
+#'   mode = "snapshot"
+#' )
 #'
 #' # Generate predictions over 100 posterior draws
-#' preds <- predict(fit_sim, target = target_sim, posterior_size = 100)
+#' preds <- predict(fit_sim, target = target, posterior_size = 100)
 #' }
 #'
 #' @export
@@ -237,8 +247,14 @@ predict.imugap_fit <- function(
 #' @examples
 #' # Generate example prediction object
 #' data("fit_sim", package = "imuGAP")
-#' data("target_sim", package = "imuGAP")
-#' predict_sim <- predict(fit_sim, target = target_sim, posterior_size = 20)
+#' target <- create_target(
+#'   location = "State",
+#'   age = 2:18,
+#'   cohort = 12,
+#'   dose = c(1, 2),
+#'   mode = "snapshot"
+#' )
+#' predict_sim <- predict(fit_sim, target = target, posterior_size = 20)
 #'
 #' # Summarize coverage predictions
 #' summary(predict_sim)
@@ -330,8 +346,14 @@ summary.imugap_predict <- function(object, probs = c(0.025, 0.5, 0.975), ...) {
 #' @examples
 #' # Generate example prediction object
 #' data("fit_sim", package = "imuGAP")
-#' data("target_sim", package = "imuGAP")
-#' predict_sim <- predict(fit_sim, target = target_sim, posterior_size = 20)
+#' target <- create_target(
+#'   location = "State",
+#'   age = 2:18,
+#'   cohort = 12,
+#'   dose = c(1, 2),
+#'   mode = "snapshot"
+#' )
+#' predict_sim <- predict(fit_sim, target = target, posterior_size = 20)
 #'
 #' # Subset predictions by target metadata
 #' subset(predict_sim, dose == 2)
@@ -393,8 +415,14 @@ subset.imugap_predict <- function(x, subset, iteration, chain, ...) {
 #' @examples
 #' # Generate example prediction object
 #' data("fit_sim", package = "imuGAP")
-#' data("target_sim", package = "imuGAP")
-#' predict_sim <- predict(fit_sim, target = target_sim, posterior_size = 20)
+#' target <- create_target(
+#'   location = "State",
+#'   age = 2:18,
+#'   cohort = 12,
+#'   dose = c(1, 2),
+#'   mode = "snapshot"
+#' )
+#' predict_sim <- predict(fit_sim, target = target, posterior_size = 20)
 #'
 #' # Convert predictions to a data.frame/data.table
 #' df <- as.data.frame(predict_sim)
@@ -626,8 +654,14 @@ print.imugap_fit <- function(x, pars = NULL, ...) {
 #'
 #' @examples
 #' data("fit_sim", package = "imuGAP")
-#' data("target_sim", package = "imuGAP")
-#' predict_sim <- predict(fit_sim, target = target_sim, posterior_size = 20)
+#' target <- create_target(
+#'   location = "State",
+#'   age = 2:18,
+#'   cohort = 12,
+#'   dose = c(1, 2),
+#'   mode = "snapshot"
+#' )
+#' predict_sim <- predict(fit_sim, target = target, posterior_size = 20)
 #' print(predict_sim)
 #'
 #' @export

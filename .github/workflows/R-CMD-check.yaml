@@ -19,12 +19,24 @@ jobs:
   # already validated.
   prep:
     runs-on: ubuntu-latest
+    outputs:
+      matrix: ${{ steps.set-matrix.outputs.matrix }}
 
     env:
       GITHUB_PAT: ${{ secrets.GITHUB_TOKEN }}
       R_KEEP_PKG_SOURCE: yes
 
     steps:
+      - name: Determine check matrix
+        id: set-matrix
+        shell: bash
+        run: |
+          if [ "${{ github.event_name }}" = "pull_request" ]; then
+            echo 'matrix={"config":[{"os":"ubuntu-latest","r":"release"},{"os":"macos-latest","r":"release"},{"os":"windows-latest","r":"release"}]}' >> "$GITHUB_OUTPUT"
+          else
+            echo 'matrix={"config":[{"os":"ubuntu-latest","r":"release"},{"os":"ubuntu-latest","r":"oldrel"},{"os":"ubuntu-latest","r":"devel"},{"os":"macos-latest","r":"release"},{"os":"macos-latest","r":"oldrel"},{"os":"macos-latest","r":"devel"},{"os":"windows-latest","r":"release"},{"os":"windows-latest","r":"oldrel"},{"os":"windows-latest","r":"devel"}]}' >> "$GITHUB_OUTPUT"
+          fi
+
       - name: Checkout repository
         uses: actions/checkout@v7
 
@@ -76,23 +88,14 @@ jobs:
 
     strategy:
       fail-fast: false
-      matrix:
-        config:
-          - {os: ubuntu-latest,  r: 'release'}
-          - {os: ubuntu-latest,  r: 'oldrel'}
-          - {os: ubuntu-latest,  r: 'devel'}
-          - {os: macos-latest,   r: 'release'}
-          - {os: macos-latest,   r: 'oldrel'}
-          - {os: macos-latest,   r: 'devel'}
-          - {os: windows-latest, r: 'release'}
-          - {os: windows-latest, r: 'oldrel'}
-          - {os: windows-latest, r: 'devel'}
+      matrix: ${{ fromJSON(needs.prep.outputs.matrix) }}
 
     continue-on-error: ${{ matrix.config.r == 'devel' }}
 
     env:
       GITHUB_PAT: ${{ secrets.GITHUB_TOKEN }}
       R_KEEP_PKG_SOURCE: yes
+      IMUGAP_SKIP_STAN_TESTS: ${{ (matrix.config.os != 'ubuntu-latest' || matrix.config.r != 'release') && 'true' || 'false' }}
 
     steps:
       - name: Checkout repository

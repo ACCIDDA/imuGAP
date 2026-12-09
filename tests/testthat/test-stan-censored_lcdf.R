@@ -135,8 +135,7 @@ model {
 ) |>
   compile_stan_harness()
 
-model_mixed_partial <- sprintf(
-  "
+model_mixed_partial <- "
 functions {
   #include functions/observation_likelihood_reduce.stan
 }
@@ -162,9 +161,7 @@ generated quantities {
     idx, 1, N, y, n, obs_map, weighted, complement
   );
 }
-",
-  target
-) |>
+" |>
   compile_stan_harness()
 
 r_camp_paulson <- function(y, n, p) {

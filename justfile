@@ -157,7 +157,7 @@ data-inputs:
 	Rscript data-raw/DATASET.R
 
 [group('data')]
-[doc('Regenerate the fitted-data artifacts (fit_sim*/target_sim) from tracked inputs; needs a Stan toolchain')]
+[doc('Regenerate the fitted-data artifacts (fit_sim*) from tracked inputs; needs a Stan toolchain')]
 data-fit:
 	Rscript data-raw/fit_data.R
 

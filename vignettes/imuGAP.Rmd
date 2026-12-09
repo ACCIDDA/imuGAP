@@ -100,7 +100,7 @@ if (!pkgs_available) {
 
 `imuGAP` (Immunity: Geographic & Age-based Projection) solves the problem of getting vaccine-derived immunity estimates for populations where we do not have direct estimates, such as when a particular location reports intermittently or we only have stale observations for a cohort from many years ago.
 
-`imuGAP` works with your [population structure](user_specified_layers.html) and your mixture of data streams (e.g. national surveys, local school entry records, and/or one-off coverage censuses) to create a vaccination uptake model. In essence, `imuGAP` performs a custom regression, which you can then use like any other regression model, for example to:
+`imuGAP` works with your [population structure](user_specified_layers.html) and your [mixture of data streams](example_data.html) (e.g. national surveys, local school entry records, and/or one-off coverage censuses) to create a vaccination uptake model. Essentially, `imuGAP` performs a custom regression, which you can then use like other regression models for example to:
 
 1. **Estimate current vaccination coverage** across arbitrary sub-populations and geographic levels.
 2. **Project cohort trajectories** (e.g. coverage at each age from birth through adolescence for a given birth cohort).
@@ -162,7 +162,9 @@ data("observations_sim", package = "imuGAP")
 data("populations_sim", package = "imuGAP")
 
 head(locations_sim)
+
 head(observations_sim[, .(obs_id, loc_id, positive, sample_n, censored)])
+
 head(populations_sim)
 ```
 
@@ -177,7 +179,7 @@ see **[our example datasets](example_data.html)**.
 
 ## 2. Fitting the Model
 
-You can fit the model to your data by calling `sampling()`. Configure model options (such as B-spline degrees of freedom and dose eligibility ages) with `imugap_options()`, and specify MCMC sampler settings (chains, iterations, backend) with `stan_options()`:
+You can fit the model to your data by calling `sampling()`. Configure model options (e.g. dose eligibility ages) with `imugap_options()`, and specify numerical settings (e.g. MCMC chains, iterations, backend) with `stan_options()`:
 
 ```{r sampling-code, eval = FALSE}
 # Configure model options
@@ -205,45 +207,134 @@ fit_sim
 
 ---
 
-## 3. Defining a Prediction Target Grid
+## 3. Defining Prediction Targets
 
-To generate coverage predictions for specific populations, define a target grid using `create_target()`.
+To generate coverage predictions for specific populations, you define target grids. This example uses
+two: a _validation_ target that reproduces the observed data (so you can check the fit), and an
+out-of-sample target for coverage "now", the estimate you actually want.
 
-For example, to evaluate a cross-sectional "snapshot" across all locations for ages 1 through 18 and doses 1 and 2:
+### Validation Target
+
+To check how well the fit captures the data, you can compare observations with predicted
+trend. In this example case, we use a few routinely collected series, which makes for convenient comparison.
+If your data are similar, you might want to copy some helper scripts from
+`imuGAP`: `observation_series.R` replicates each series'
+fixed elements over the cohorts where that series is observed, so you can predict its expected
+value, and `plots.R` plots the comparison. Locate them with `system.file()` to load them:
+
+```{r series-target}
+for (helper in c("observation_series.R", "plots.R")) {
+  source(system.file("helpers", helper, package = "imuGAP", mustWork = TRUE))
+}
+
+locs <- canonicalize_locations(locations_sim)
+obs <- canonicalize_observations(observations_sim)
+pops <- canonicalize_populations(populations_sim, observations_sim, locations_sim)
+
+# replicate each observation series over the cohorts where it is observed
+series_target <- create_series_target(pops)
+head(series_target)
+```
+
+### Out-of-Sample Target: Coverage Now
+
+To estimate coverage across populations, define a target grid using `create_target()`. For
+example, to evaluate a cross-sectional "snapshot" across all locations for ages 2 through 18 and
+doses 1 and 2:
 
 ```{r target}
-target_grid <- create_target(
-  location = unique(locations_sim$loc_id),
-  age = 1:18,
-  cohort = max(populations_sim$cohort) - 18,
+ages <- 2:18
+
+# A snapshot shows every age at a single point in time (birth cohort + age). In
+# snapshot mode, `cohort` is the reference cohort: the birth cohort of the oldest
+# age at that time. Target "now" as the latest time the fit covers every age: the
+# last modeled birth cohort at the youngest age, which places the oldest
+# age `diff(range(ages))` cohorts earlier.
+reference_cohort <- max(populations_sim$cohort) - diff(range(ages))
+
+target_sim <- create_target(
+  location = locs$loc_id,
+  age = ages,
+  cohort = reference_cohort,
   dose = c(1, 2),
   mode = "snapshot"
 )
-head(target_grid)
+head(target_sim)
 ```
 
 ---
 
 ## 4. Predicting Coverage
 
-Pass the model fit and target grid to `predict()` to generate posterior draws of coverage on the natural (probability) scale:
+Pass the model fit and each target to `predict()` to generate posterior draws of coverage on the
+natural (probability) scale:
 
-```{r predict-code, eval = FALSE}
+```{r predict}
 # Generate posterior draws for each target slice
-predict_res <- predict(object = fit_sim, target = target_grid, posterior_size = 100)
-```
-
-You can generate predictions for `target_sim` using `predict()`:
-
-```{r load-predictions}
-data("target_sim", package = "imuGAP")
-predict_sim <- predict(fit_sim, target = target_sim, posterior_size = 100)
+series_preds <- predict(object = fit_sim, target = series_target, posterior_size = 100)
+predict_sim <- predict(object = fit_sim, target = target_sim, posterior_size = 100)
 predict_sim
 ```
 
 ---
 
-## 5. Summarizing and Visualizing Predictions
+## 5. Comparing Observations with Predicted Trends
+
+To validate the fit, pair each series' expected values with its observations:
+
+```{r series-compare}
+series_cmp <- compare_series(
+  obs,
+  pops,
+  summarise_series(series_preds, series_target)
+)
+# add each location's layer and parent, for selecting and faceting
+series_cmp[locs, on = .(loc_id), `:=`(layer = i.layer, parent_id = i.parent_id)]
+```
+
+In the following figures, dashed lines and ribbons show each series' predicted trend (posterior
+mean and 95% credible interval). Points show single-cohort observations; horizontal segments
+show observations spanning several cohorts. The plots are regular `ggplot` objects, so you can
+add facets, scales, and coordinate limits as usual.
+
+### State-Wide Series
+
+The following plot compares the state-wide observation series with their predicted trends:
+
+```{r series-state}
+plot_series_comparison(series_cmp[layer == 1L]) +
+  coord_cartesian(ylim = c(0.75, 1))
+```
+
+### County Series
+
+The following plot compares each county's middle school survey series with its predicted trend.
+These surveys are right-censored (lower bounds on true coverage), so the trends sit above them:
+
+```{r series-county}
+plot_series_comparison(series_cmp[layer == 2L]) +
+  facet_wrap(~loc_id) +
+  coord_cartesian(ylim = c(0.6, 1)) +
+  theme(legend.position = "bottom")
+```
+
+### Kindergarten Enrollment Series
+
+The following plot compares each school's kindergarten enrollment series with its predicted
+trend, colored by school and faceted by county. Some schools over-report, so their records are
+left-censored (upper bounds on true coverage):
+
+```{r series-school}
+plot_series_comparison(series_cmp[layer == 3L]) +
+  aes(color = loc_id, fill = loc_id) +
+  facet_wrap(~parent_id) +
+  guides(color = "none", fill = "none") +
+  theme(legend.position = "bottom")
+```
+
+---
+
+## 6. Summarizing Predictions
 
 You can compute vaccination coverage estimate summary statistics (posterior mean, median, and credible intervals) on the natural (probability) scale across your prediction targets using `summary()`:
 
@@ -259,97 +350,36 @@ subset(
   print(row.names = FALSE)
 ```
 
-### State-Level Coverage Trajectory
+---
 
-The following plot shows predicted state-level two-dose coverage across ages 5 to 18 against the true simulation baseline:
+## 7. Coverage Now, by Age and School
 
-```{r state-viz, fold = TRUE, code_summary = "Show plot code"}
-data("latent_params_sim", package = "imuGAP")
+The snapshot predictions from section 4 give coverage "now" for every age and location. The
+following plot shows predicted two-dose coverage for school-age children (ages 5 to 18) in each
+school, grouped by county:
 
-state_predict <- summary_predict[loc_id == "State" & dose == 2 & age > 4]
-state_idx <- predict_sim$target[loc_id == "State" & dose == 2 & age > 4, which = TRUE]
-state_predict[, latent := latent_params_sim$coverage[state_idx]]
+```{r coverage-now, fig.height = 7}
+school_now <- summary_predict[
+  locs[layer == 3L, .(loc_id, county = parent_id)],
+  on = .(loc_id)
+][dose == 2 & age >= 5]
 
-ggplot(state_predict) +
-  aes(x = age) +
-  geom_ribbon(aes(ymin = q2_5, ymax = q97_5, fill = "95% Credible Interval"), alpha = 0.25) +
-  geom_line(aes(y = q50, color = "Posterior Median"), linewidth = 0.8) +
-  geom_line(aes(y = latent, color = "True Latent"), linetype = "dashed", linewidth = 0.8) +
-  scale_x_continuous(breaks = 5:18, minor_breaks = NULL) +
-  coord_cartesian(ylim = c(0.8, 1.0)) +
-  scale_color_manual(
-    name = NULL,
-    values = c("Posterior Median" = "black", "True Latent" = "firebrick")
-  ) +
-  scale_fill_manual(name = NULL, values = c("95% Credible Interval" = "grey50")) +
-  theme(
-    legend.position = "inside",
-    legend.position.inside = c(0.05, 0.05),
-    legend.justification.inside = c(0, 0)
-  ) +
-  labs(x = "Age", y = "State-Level Two-Dose Coverage")
+plot_coverage_snapshot(school_now) +
+  facet_grid(county ~ ., scales = "free_y", space = "free_y")
 ```
 
 ---
 
-### County-Level Estimates
+## 8. Putting It All Together
 
-The following plot compares county-level coverage estimates across counties:
+The following script runs this whole analysis from start to finish. It loads the bundled
+`fit_sim` instead of fitting the model, which takes several minutes; set `run_fit <- TRUE` in
+the script to run the fit yourself. You can run it with
+`demo("imuGAP", package = "imuGAP")`, or copy it from
+`system.file("demo", "imuGAP.R", package = "imuGAP")` and replace the example data with your
+own:
 
-```{r county-viz, fold = TRUE, code_summary = "Show plot code"}
-summary_predict |>
-  subset(loc_id %in% c("Scruggs", "Simone", "Watson") & dose == 2 & age > 4) |>
-  transform(loc_id = factor(loc_id, levels = c("Simone", "Watson", "Scruggs"))) |>
-  ggplot() +
-  aes(x = age) +
-  geom_line(aes(y = q50, color = loc_id)) +
-  geom_ribbon(aes(ymin = q2_5, ymax = q97_5, fill = loc_id), alpha = 0.2) +
-  theme(
-    legend.position = "inside",
-    legend.position.inside = c(0.12, 0.05),
-    legend.justification.inside = c(0, 0)
-  ) +
-  scale_x_continuous(breaks = 5:18, minor_breaks = NULL) +
-  coord_cartesian(ylim = c(0.8, 1.0)) +
-  scale_color_discrete(NULL, aesthetics = c("color", "fill")) +
-  labs(x = "Age", y = "County-Level Two-Dose Coverage")
-```
-
----
-
-## 6. Putting It All Together
-
-The following block shows the complete start-to-finish analysis workflow in one place:
-
-```{r full-workflow, eval = FALSE}
-library(imuGAP)
-
-# 1. Load inputs - replace loading the example data with your inputs
-data("locations_sim", package = "imuGAP")
-data("observations_sim", package = "imuGAP")
-data("populations_sim", package = "imuGAP")
-
-# 2. Configure options and fit the model
-model_opts <- imugap_options(df = 5L, dose_schedule = c(1, 4))
-stan_opts <- stan_options(chains = 4L, iter = 1000L, threading = TRUE)
-fit <- sampling(
-  observations = observations_sim,
-  populations = populations_sim,
-  locations = locations_sim,
-  imugap_opts = model_opts,
-  stan_opts = stan_opts
-)
-
-# 3. Define a target grid, predict, and summarize coverage
-target <- create_target(
-  location = unique(locations_sim$loc_id),
-  age = 1:18,
-  cohort = max(populations_sim$cohort) - 18,
-  dose = c(1, 2),
-  mode = "snapshot"
-)
-preds <- predict(fit, target = target, posterior_size = 100)
-summary(preds)
+```{r full-workflow, eval = FALSE, code = readLines(system.file("demo", "imuGAP.R", package = "imuGAP", mustWork = TRUE))}
 ```
 
 ---
