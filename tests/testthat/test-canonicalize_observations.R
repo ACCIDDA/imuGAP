@@ -27,6 +27,20 @@ test_that("keeps or discards extra cols", {
   expect_true("extra" %in% names(obs_res2))
 })
 
+test_that("drop_extra = FALSE preserves factor identifiers with each observation", {
+  data("observations_sim", package = "imuGAP")
+  obs_res <- canonicalize_observations(observations_sim, drop_extra = FALSE)
+
+  expect_s3_class(obs_res$source, "factor")
+  expect_identical(levels(obs_res$source), levels(observations_sim$source))
+  expect_identical(
+    obs_res[order(obs_id), source],
+    observations_sim[order(obs_id), source]
+  )
+  # canonicalizing a canonical object keeps the identifier
+  expect_true("source" %in% names(canonicalize_observations(obs_res)))
+})
+
 test_that("works with censoring", {
   obs <- data.frame(
     obs_id = c("a", "b", "c"),

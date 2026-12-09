@@ -63,7 +63,7 @@ NULL
 #'
 #' @description A dataset containing vaccine coverage observations.
 #'
-#' @format A `[data.table()]` with 698 rows and 4+ columns:
+#' @format A `[data.table()]` with 841 rows and 4+ columns:
 #'  - `obs_id`, a number, the observation id (primary key)
 #'  - `positive`, a number, how many individuals had the vaccine
 #'  - `sample_n`, a number, the number of individuals in the observations
@@ -71,6 +71,13 @@ NULL
 #'                coverage between 0 and observed, an upper bound); 1 if right
 #'                censored (true coverage between observed and 1, a lower
 #'                bound). See [canonicalize_observations()].
+#'  - `source`, a factor, the data stream each observation comes from:
+#'    `'childvaxview_A2'` and `'childvaxview_A3'` (state-wide surveys at ages 2
+#'    and 3), `'schoolvaxview'` (state-wide kindergarten entry), `'teenvaxview'`
+#'    (state-wide survey of ages 14 to 18), `'county_grade6'` (county 6th grade
+#'    entry, right-censored), and `'school_kentry'` (school kindergarten entry
+#'    records, some left-censored). [sampling()] ignores it;
+#'    `canonicalize_observations(drop_extra = FALSE)` keeps it.
 #'  - ... assorted other columns that are irrelevant to use as observations arg
 #' @name observations_sim
 #' @docType data
@@ -157,32 +164,18 @@ NULL
 #'  - `over_report`, a number representing the left-censoring over-reporting
 #'    fraction applied to selected school observations (0.3).
 #'  - `uptake`, a matrix of cumulative dose uptake proportions by age and dose.
-#'  - `coverage`, a numeric vector of the true/background coverage for each row
-#'    of `target_sim`, computed from the latent parameters above.
+#'  - `coverage`, a `[data.table()]` of true coverage, a convenience
+#'    transformation of the latent parameters into probability space, with one
+#'    row per location, birth cohort (1 to 30), age (2 to 18), and dose (1 or
+#'    2), and columns:
+#'    - `loc_id`, a string, the location ID (as in `locations_sim`)
+#'    - `cohort`, an integer, the birth cohort
+#'    - `age`, an integer, the age
+#'    - `dose`, an integer, the vaccine dose
+#'    - `coverage`, a number, the probability of having received at least
+#'      `dose` doses by `age`: one minus the location's non-uptake propensity
+#'      for `cohort`, times `uptake` for `age` and `dose`
 #' @name latent_params_sim
-#' @docType data
-#' @keywords datasets
-NULL
-
-#' @title Example Prediction Target Populations
-#'
-#' @description
-#' A dataset specifying the target populations for coverage prediction, generated
-#' by constructing a target grid with [create_target()] and validating it against
-#' the simulated fit `fit_sim` with [canonicalize_target()], for the chosen
-#' locations, cohorts, and ages to target. Includes
-#' locations which were not present in the original simulated observations,
-#' namely the State and County levels.
-#'
-#' @format A `[data.table()]` with 1008 rows and 7 columns:
-#'  - `obs_c_id`, a number, the target observation/combination ID (primary key)
-#'  - `loc_id`, a string, the location ID
-#'  - `age`, a number, the age
-#'  - `cohort`, a number, the birth cohort
-#'  - `dose`, a number, the vaccine dose (1 or 2)
-#'  - `weight`, a number, the weight of the prediction component (always 1)
-#'  - `loc_c_id`, a number, the compiled location ID
-#' @name target_sim
 #' @docType data
 #' @keywords datasets
 NULL

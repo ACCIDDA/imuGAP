@@ -1,6 +1,6 @@
 # Part B of the package-data pipeline: build the fit-derived artifacts.
 #
-# Produces fit_sim and target_sim from the tracked *_sim inputs,
+# Produces fit_sim from the tracked *_sim inputs,
 # as well as fit_sim_noiseless (3-layer fit to noiseless observations) and
 # 1-layer and 2-layer fit variants (fit_sim_1layer, fit_sim_2layer) for layer
 # demonstration and vignettes.
@@ -162,20 +162,6 @@ stopifnot(
   all(is.finite(rstan::extract(fit_sim$raw_fit, pars = "beta_bs")$beta_bs))
 )
 usethis::use_data(fit_sim, overwrite = TRUE, compress = "xz")
-
-target_sim <- canonicalize_target(
-  create_target(
-    location = unique(locations_sim$loc_id),
-    age = 1:18,
-    cohort = max(populations_sim$cohort) - 18,
-    dose = c(1, 2),
-    mode = "snapshot"
-  ),
-  fit_sim
-)
-usethis::use_data(target_sim, overwrite = TRUE, compress = "xz")
-
-stopifnot(length(latent_params_sim$coverage) == nrow(target_sim))
 
 # --- 2-Layer Fit (State -> County) ----------------------------------------
 cat("\n=== 2-Layer Fit (State -> County) ===\n")

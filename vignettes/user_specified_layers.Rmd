@@ -184,11 +184,18 @@ fit_sim_2layer
 ## 3. Using the Fits to Predict Coverage
 
 Predicting coverage from fitted models involves providing a target grid for the desired locations,
-ages, cohorts, and doses, and then calling `predict()`. You can load the example target dataset
-bundled with `imuGAP` package data and filter it to match each location resolution:
+ages, cohorts, and doses, and then calling `predict()`. You can build a snapshot target grid
+with `create_target()` and filter it to match each location resolution:
 
 ```{r predict-code, eval = FALSE}
-data("target_sim", package = "imuGAP")
+# Snapshot of ages 2 to 18, for the cohorts reaching age 18 at the last observed cohort
+target_sim <- create_target(
+  location = locs_3layer$loc_id,
+  age = 2:18,
+  cohort = max(populations_sim$cohort) - 18,
+  dose = c(1, 2),
+  mode = "snapshot"
+)
 
 # 3-Layer Prediction (State, County, School)
 target_3layer <- target_sim
@@ -211,10 +218,16 @@ predict_1layer <- predict(object = fit_1layer, target = target_1layer, posterior
 
 If you are working along through this vignette, you can generate predictions for
 all three hierarchies directly from `fit_sim`, `fit_sim_2layer`, and
-`fit_sim_1layer` (filtering `target_sim` to each hierarchy):
+`fit_sim_1layer` (filtering the same target grid to each hierarchy):
 
 ```{r load-predictions}
-data("target_sim", package = "imuGAP")
+target_sim <- create_target(
+  location = locs_3layer$loc_id,
+  age = 2:18,
+  cohort = max(populations_sim$cohort) - 18,
+  dose = c(1, 2),
+  mode = "snapshot"
+)
 
 predict_sim <- predict(
   object = fit_sim,
@@ -282,14 +295,11 @@ h_levels_3 <- c(
 )
 state_cov_pred[, hierarchy := factor(hierarchy, levels = h_levels_3)]
 
-state_idx <- predict_sim$target[
-  loc_id == state_name & dose == 2 & age > 4,
-  which = TRUE
+true_state_df <- latent_params_sim$coverage[
+  predict_sim$target[loc_id == state_name & dose == 2 & age > 4],
+  on = .(loc_id, cohort, age, dose),
+  .(age, coverage)
 ]
-true_state_df <- data.table(
-  age = predict_sim$target[state_idx, age],
-  coverage = latent_params_sim$coverage[state_idx]
-)
 
 true_state_faceted <- rbindlist(lapply(h_levels_3, function(h) {
   df <- copy(true_state_df)
@@ -356,18 +366,11 @@ county_cov_pred[, loc_id := factor(
   levels = c("Simone", "Watson", "Scruggs")
 )]
 
-county_idx <- predict_sim$target[
-  loc_id %in% counties & dose == 2 & age > 4,
-  which = TRUE
+true_county_df <- latent_params_sim$coverage[
+  predict_sim$target[loc_id %in% counties & dose == 2 & age > 4],
+  on = .(loc_id, cohort, age, dose),
+  .(loc_id = factor(loc_id, levels = c("Simone", "Watson", "Scruggs")), age, coverage)
 ]
-true_county_df <- data.table(
-  loc_id = factor(
-    predict_sim$target[county_idx, loc_id],
-    levels = c("Simone", "Watson", "Scruggs")
-  ),
-  age = predict_sim$target[county_idx, age],
-  coverage = latent_params_sim$coverage[county_idx]
-)
 
 true_county_faceted <- rbindlist(lapply(h_levels_county, function(h) {
   df <- copy(true_county_df)

@@ -30,11 +30,8 @@ R/globals.R
 
 # Fit-derived artifacts regenerated on build by data-raw/fit_data.R (#64). The
 # *_sim inputs (locations/observations/populations_sim) and latent_params_sim
-# (#105) stay tracked; these three are fit-derived and large/version-fragile, so
-# they are not.
+# (#105) stay tracked; the fits are large and version-fragile, so they are not.
 data/fit_sim*.rda
-data/target_sim*.rda
-data/predict_sim*.rda
 
 # Diagram artifacts generated from .mmd sources prior to building vignettes
 vignettes/figures/*.svg

@@ -40,6 +40,15 @@
     accepts an all-`NA` logical `censored` column (as `read.csv()` gives) as none censored.
     An `NA` in a subset-checked column is reported as a missing value, not as "missing NA".
 
+- **Example Data**:
+  - `latent_params_sim$coverage` is now a `data.table` of true coverage for every
+    location, birth cohort, age (2 to 18), and dose, with `loc_id`, `cohort`, `age`, `dose`,
+    and `coverage` columns, instead of a vector aligned with the rows of `target_sim`.
+  - Removed the `target_sim` dataset; build prediction targets with `create_target()`.
+  - `observations_sim` and `observations_sim_noiseless` gain a `source` factor column
+    naming the data stream of each observation (e.g. `'childvaxview_A2'`, `'teenvaxview'`,
+    `'school_kentry'`).
+
 ## Engineering Changes
 
 - **Stan Modular Organization**

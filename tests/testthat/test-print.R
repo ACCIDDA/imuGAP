@@ -65,9 +65,9 @@ test_that("print.imugap_fit errors on invalid object", {
 
 test_that("print.imugap_predict returns object invisibly and outputs summary", {
   data("fit_sim", package = "imuGAP")
-  data("target_sim", package = "imuGAP")
+  sim_target <- make_sim_target()
   predict_sim <- suppressWarnings(
-    predict(fit_sim, target = target_sim, posterior_size = 40)
+    predict(fit_sim, target = sim_target, posterior_size = 40)
   )
 
   out <- capture.output(res <- print(predict_sim))
@@ -138,9 +138,9 @@ test_that("subset.imugap_predict validates inputs and expressions", {
   )
 
   data("fit_sim", package = "imuGAP")
-  data("target_sim", package = "imuGAP")
+  sim_target <- make_sim_target()
   predict_sim <- suppressWarnings(
-    predict(fit_sim, target = target_sim, posterior_size = 40)
+    predict(fit_sim, target = sim_target, posterior_size = 40)
   )
   expect_error(
     subset(predict_sim, "invalid_non_logical_expression"),

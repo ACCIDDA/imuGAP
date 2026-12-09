@@ -127,16 +127,16 @@ test_that("predict throws informative compatibility errors", {
 
 test_that("subset.imugap_predict subsets draws and metadata correctly", {
   data("fit_sim", package = "imuGAP")
-  data("target_sim", package = "imuGAP")
+  sim_target <- make_sim_target()
   predict_sim <- suppressWarnings(
-    predict(fit_sim, target = target_sim, posterior_size = 100)
+    predict(fit_sim, target = sim_target, posterior_size = 100)
   )
 
-  # Original dimensions: 25 iterations, 4 chains, 1008 variables
+  # Original dimensions: 25 iterations, 4 chains, one variable per target row
   orig_dims <- dim(predict_sim$draws)
   expect_equal(orig_dims[1], 25)
   expect_equal(orig_dims[2], 4)
-  expect_equal(orig_dims[3], 1008)
+  expect_equal(orig_dims[3], nrow(sim_target))
 
   # Check subsetting by metadata expression
   pred_sub1 <- subset(predict_sim, dose == 2)
@@ -151,13 +151,13 @@ test_that("subset.imugap_predict subsets draws and metadata correctly", {
   pred_sub2 <- subset(predict_sim, iteration = 1:10)
   expect_equal(dim(pred_sub2$draws)[1], 10)
   expect_equal(dim(pred_sub2$draws)[2], 4)
-  expect_equal(dim(pred_sub2$draws)[3], 1008)
+  expect_equal(dim(pred_sub2$draws)[3], nrow(sim_target))
 
   # Check subsetting by chain
   pred_sub3 <- subset(predict_sim, chain = 1)
   expect_equal(dim(pred_sub3$draws)[1], 25)
   expect_equal(dim(pred_sub3$draws)[2], 1)
-  expect_equal(dim(pred_sub3$draws)[3], 1008)
+  expect_equal(dim(pred_sub3$draws)[3], nrow(sim_target))
 
   # Check subsetting by both metadata and iterations/chains
   pred_sub4 <- subset(predict_sim, dose == 2, iteration = 1:5, chain = 1)
@@ -169,9 +169,9 @@ test_that("subset.imugap_predict subsets draws and metadata correctly", {
 
 test_that("as.data.frame.imugap_predict works correctly", {
   data("fit_sim", package = "imuGAP")
-  data("target_sim", package = "imuGAP")
+  sim_target <- make_sim_target()
   predict_sim <- suppressWarnings(
-    predict(fit_sim, target = target_sim, posterior_size = 100)
+    predict(fit_sim, target = sim_target, posterior_size = 100)
   )
 
   # Full object
@@ -219,18 +219,18 @@ test_that("as.data.frame.imugap_predict works correctly", {
 
 test_that("predict respects posterior_size", {
   data("fit_sim", package = "imuGAP")
-  data("target_sim", package = "imuGAP")
+  sim_target <- make_sim_target()
 
   # 40 draws across 4 chains keeps 10 from the end of each chain, preserving the
   # chain dimension.
   pred <- suppressWarnings(predict(
     fit_sim,
-    target = target_sim,
+    target = sim_target,
     posterior_size = 40
   ))
   expect_equal(dim(pred$draws)[1], 10)
   expect_equal(dim(pred$draws)[2], 4)
-  expect_equal(dim(pred$draws)[3], nrow(target_sim))
+  expect_equal(dim(pred$draws)[3], nrow(sim_target))
   expect_true(all(is.finite(pred$draws)))
   expect_true(all(pred$draws >= -1e-9 & pred$draws <= 1 + 1e-9))
 })
@@ -239,7 +239,7 @@ test_that("predict respects posterior_size", {
 # cmdstanr backends via flexstanr::backend_generate_quantities.
 test_that("predict() accommodates cmdstanr (CmdStanMCMC) fits", {
   data("fit_sim", package = "imuGAP")
-  data("target_sim", package = "imuGAP")
+  sim_target <- make_sim_target()
 
   # Create a fit with CmdStanMCMC raw_fit
   cmdstan_fit <- fit_sim
@@ -248,13 +248,13 @@ test_that("predict() accommodates cmdstanr (CmdStanMCMC) fits", {
 
   # Mock backend_draws_array and backend_generate_quantities
   fake_draws <- array(rnorm(10 * 2 * 5), dim = c(10, 2, 5))
-  fake_p_obs <- matrix(0.8, nrow = 20, ncol = nrow(target_sim))
+  fake_p_obs <- matrix(0.8, nrow = 20, ncol = nrow(sim_target))
 
   testthat::with_mocked_bindings(
     {
-      preds <- predict(cmdstan_fit, target = target_sim)
+      preds <- predict(cmdstan_fit, target = sim_target)
       expect_s3_class(preds, "imugap_predict")
-      expect_equal(dim(preds$draws), c(10, 2, nrow(target_sim)))
+      expect_equal(dim(preds$draws), c(10, 2, nrow(sim_target)))
     },
     backend_draws_array = function(raw_fit) fake_draws,
     backend_generate_quantities = function(
@@ -274,9 +274,9 @@ test_that("predict() accommodates cmdstanr (CmdStanMCMC) fits", {
 
 test_that("predict S3 methods validate input classes and arguments", {
   data("fit_sim", package = "imuGAP")
-  data("target_sim", package = "imuGAP")
+  sim_target <- make_sim_target()
   predict_sim <- suppressWarnings(
-    predict(fit_sim, target = target_sim, posterior_size = 100)
+    predict(fit_sim, target = sim_target, posterior_size = 100)
   )
 
   # 1. predict.imugap_fit class check
