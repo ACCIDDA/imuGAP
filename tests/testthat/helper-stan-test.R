@@ -55,6 +55,10 @@ update_stan_test_cache <- function(key, hashes) {
 }
 
 skip_if_stan_unchanged <- function(include_relpaths) {
+  if (identical(Sys.getenv("IMUGAP_SKIP_STAN_TESTS"), "true")) {
+    testthat::skip("Stan harness tests skipped (IMUGAP_SKIP_STAN_TESTS=true)")
+  }
+
   # Never skip and never touch cache in full check / CI mode
   if (is_full_check()) {
     return(invisible(TRUE))

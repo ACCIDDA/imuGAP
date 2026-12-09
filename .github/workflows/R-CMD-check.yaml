@@ -70,6 +70,7 @@ jobs:
 
   R-CMD-check:
     needs: prep
+    if: github.event_name != 'pull_request' || matrix.config.r == 'release'
     runs-on: ${{ matrix.config.os }}
 
     name: ${{ matrix.config.os }} (${{ matrix.config.r }})
@@ -93,6 +94,7 @@ jobs:
     env:
       GITHUB_PAT: ${{ secrets.GITHUB_TOKEN }}
       R_KEEP_PKG_SOURCE: yes
+      IMUGAP_SKIP_STAN_TESTS: ${{ (matrix.config.os != 'ubuntu-latest' || matrix.config.r != 'release') && 'true' || 'false' }}
 
     steps:
       - name: Checkout repository

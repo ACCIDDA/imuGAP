@@ -36,6 +36,8 @@ jobs:
         with:
           extra-packages: any::pkgdown, any::roxygen2, any::roxyglobals, any::pkgload
           needs: website
+          generate-docs: 'false'
+          generate-diagrams: 'false'
 
       # install = TRUE installs the package here, AFTER the NAMESPACE bootstrap
       # (#115), roxygenise, and the fitted-data regen -- so the vignette renders
