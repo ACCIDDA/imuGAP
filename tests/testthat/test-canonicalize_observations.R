@@ -209,3 +209,31 @@ test_that("an all-NA logical censored column means none censored", {
   expect_type(res$censored, "double")
   expect_true(all(is.na(res$censored)))
 })
+
+test_that("drops uninformative censored endpoints with warning, keeps informative endpoints", {
+  obs <- data.frame(
+    obs_id = c("u_zero", "u_full", "l_full", "r_zero", "l_ok", "r_ok"),
+    positive = c(0L, 10L, 20L, 0L, 5L, 8L),
+    sample_n = c(10L, 10L, 20L, 15L, 20L, 15L),
+    censored = c(NA, NA, 0, 1, 0, 1)
+  )
+
+  warn_obj <- NULL
+  res <- withCallingHandlers(
+    canonicalize_observations(obs),
+    warning = function(w) {
+      warn_obj <<- w
+      invokeRestart("muffleWarning")
+    }
+  )
+
+  expect_s3_class(warn_obj, "imugap_warning")
+  expect_identical(warn_obj$id, "MSG_OBS_UNINFORMATIVE_DROPPED")
+  expect_identical(warn_obj$n_dropped, 2L)
+  expect_identical(warn_obj$rows, c(3L, 4L))
+  expect_equal(res$obs_id, c("u_full", "u_zero", "l_ok", "r_ok"))
+  expect_equal(res$obs_c_id, 1:4)
+
+  # Uncensored zero/full counts are informative and kept silently
+  expect_silent(canonicalize_observations(obs[c(1L, 2L, 5L, 6L), ]))
+})

@@ -273,26 +273,26 @@ test_that("right-censored likelihood accumulates failure binomial LCDF values vi
   expect_equal(lp_val, expected_lp, tolerance = 1e-6)
 })
 
-test_that("censored likelihoods split exact, approx, endpoint, and uninformative obs", {
+test_that("censored likelihoods split exact, approx, and endpoint obs", {
   # p = 0.4 for unmixed (phi[1], cdf[1]); p = 0.5 for mixed (phi[2], cdf[2])
   # Per stream: small n (exact), large n (Camp-Paulson), endpoints y == 0 and
-  # y == n - 1 (exact closed-form), and y >= n (P = 1, contributes 0).
+  # y == n - 1 (exact closed-form).
   lt_unmixed <- list(
-    y = c(5L, 790L, 0L, 1999L, 30L),
-    n = c(25L, 2000L, 2000L, 2000L, 30L)
+    y = c(5L, 790L, 0L, 1999L),
+    n = c(25L, 2000L, 2000L, 2000L)
   )
   lt_mixed <- list(
-    y = c(8L, 2530L, 0L, 4999L, 12L),
-    n = c(35L, 5000L, 5000L, 5000L, 12L)
+    y = c(8L, 2530L, 0L, 4999L),
+    n = c(35L, 5000L, 5000L, 5000L)
   )
   # right-censored y are positives; the model evaluates failures n - y at 1 - p
   rt_unmixed <- list(
-    y = c(15L, 1210L, 2000L, 1L, 0L),
-    n = c(20L, 2000L, 2000L, 2000L, 20L)
+    y = c(15L, 1210L, 2000L, 1L),
+    n = c(20L, 2000L, 2000L, 2000L)
   )
   rt_mixed <- list(
-    y = c(18L, 2470L, 5000L, 1L, 0L),
-    n = c(30L, 5000L, 5000L, 5000L, 10L)
+    y = c(18L, 2470L, 5000L, 1L),
+    n = c(30L, 5000L, 5000L, 5000L)
   )
 
   stream <- function(tag, unmixed, mixed) {
@@ -356,13 +356,9 @@ test_that("censored likelihoods split exact, approx, endpoint, and uninformative
       stats::pnorm(((1 - b) * r - (1 - a)) / sqrt(b * r^2 + a), log.p = TRUE)
     }
     ifelse(
-      y >= n,
-      0,
-      ifelse(
-        y == 0L | y == n - 1L | n <= 1500L,
-        stats::pbinom(y, n, p, log.p = TRUE),
-        camp_paulson(y, n, p)
-      )
+      y == 0L | y == n - 1L | n <= 1500L,
+      stats::pbinom(y, n, p, log.p = TRUE),
+      camp_paulson(y, n, p)
     )
   }
   expected_lp <- sum(
@@ -372,4 +368,20 @@ test_that("censored likelihoods split exact, approx, endpoint, and uninformative
     ref_lcdf(rt_mixed$n - rt_mixed$y, rt_mixed$n, 1 - 0.5)
   )
   expect_equal(lp_val, expected_lp, tolerance = 1e-8)
+
+  # Uninformative censored endpoints (left y == n) must be rejected in transformed data
+  d_bad <- c(
+    base_data,
+    empty_stream_in("uncensored"),
+    stream(
+      "left",
+      list(y = c(5L, 30L), n = c(25L, 30L)),
+      list(y = integer(0), n = integer(0))
+    ),
+    empty_stream_in("right")
+  )
+  expect_error(
+    run_stan_harness(model_likelihood, data = d_bad),
+    "Uninformative censored observation"
+  )
 })

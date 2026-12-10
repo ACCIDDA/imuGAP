@@ -605,3 +605,45 @@ test_that("population column errors name `populations` and report rows", {
   expect_identical(err$rows, 2L)
   expect_identical(err$missing, "nowhere")
 })
+
+test_that("drops orphaned populations when uninformative observations are dropped", {
+  obs <- data.frame(
+    obs_id = c("o1", "o2", "o3"),
+    positive = c(5L, 10L, 0L),
+    sample_n = c(10L, 10L, 10L),
+    censored = c(NA, 0, 1)
+  )
+  pops <- data.frame(
+    obs_id = c("o1", "o2", "o3"),
+    loc_id = c("schl1", "schl2", "schl1"),
+    cohort = c(1L, 2L, 3L),
+    age = c(2L, 3L, 4L),
+    dose = c(1L, 1L, 1L),
+    weight = c(1.0, 1.0, 1.0)
+  )
+
+  warns <- list()
+  res <- withCallingHandlers(
+    canonicalize_populations(
+      pops,
+      obs,
+      make_test_locs(),
+      max_cohort = 5L,
+      max_age = 10L
+    ),
+    warning = function(w) {
+      warns <<- c(warns, list(w))
+      invokeRestart("muffleWarning")
+    }
+  )
+
+  ids <- vapply(warns, function(w) w$id, character(1))
+  expect_true("MSG_OBS_UNINFORMATIVE_DROPPED" %in% ids)
+  expect_true("MSG_POP_ORPHANED_DROPPED" %in% ids)
+  pop_warn <- warns[[which(ids == "MSG_POP_ORPHANED_DROPPED")[1]]]
+  expect_identical(pop_warn$n_dropped, 2L)
+  expect_identical(pop_warn$rows, c(2L, 3L))
+  expect_equal(res$obs_id, "o1")
+  expect_equal(res$obs_c_id, 1L)
+  expect_equal(res$range_start, 1L)
+})
