@@ -24,6 +24,12 @@ test_that("imuGAP::sampling() runs end-to-end on bundled *_sim data", {
   ))
 
   verify_imugap_smoke_fit(fit, obs, pop, locs, backend = "rstan")
+
+  # 20 iterations cannot converge; the checks are computed from the real fit.
+  expect_s3_class(fit$diagnostics, "imugap_diagnostics")
+  expect_equal(fit$diagnostics$n_chains, 1L)
+  expect_false(fit$diagnostics$ok)
+  expect_identical(check_fit(fit), fit$diagnostics)
 })
 
 test_that("imuGAP::sampling() runs end-to-end with 1-layer location hierarchy", {

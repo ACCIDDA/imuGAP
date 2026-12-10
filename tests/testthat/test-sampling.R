@@ -443,7 +443,7 @@ test_that("sampling returns a structured imugap_fit object", {
   expect_s3_class(fit, "imugap_fit")
   expect_named(
     fit,
-    c("raw_fit", "settings", "data", "locations"),
+    c("raw_fit", "settings", "data", "locations", "diagnostics"),
     ignore.order = TRUE
   )
   expect_s3_class(fit$locations, "data.table")
