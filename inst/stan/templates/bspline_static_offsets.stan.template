@@ -60,7 +60,7 @@ generated quantities {
     #include model/hierarchical_phi.stan
     #include generated_quantities/p_obs.stan
     if (predict_mode) {
-      p_obs = p_obs_unmixed_uncensored;
+      p_obs = append_row(p_obs_unmixed_uncensored, p_obs_mixed_uncensored);
     }
     if (compute_log_lik) {
       #include generated_quantities/pointwise_log_lik.stan

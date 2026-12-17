@@ -89,7 +89,7 @@ ages <- 2:18
 reference_cohort <- max(populations_sim$cohort) - diff(range(ages))
 target_sim <- create_target(
   location = locs$loc_id,
-  age = ages,
+  age_min = ages,
   cohort = reference_cohort,
   dose = c(1, 2),
   mode = "snapshot"
@@ -142,7 +142,7 @@ summary_predict <- summary(predict_sim)
 school_now <- summary_predict[
   locs[layer == 3L, .(loc_id, county = parent_id)],
   on = .(loc_id)
-][dose == 2 & age >= 5]
+][dose == 2 & age_min >= 5]
 p_now <- plot_coverage_snapshot(school_now) +
   facet_grid(county ~ ., scales = "free_y", space = "free_y")
 print(p_now)

@@ -93,14 +93,16 @@ plot_series_comparison <- function(comparison) {
 
 #' Plot coverage by age and location
 #'
-#' @param coverage a `data.frame` with columns `loc_id`, `age`, `dose`, and
-#'   `mean`, e.g. `summary()` of an `imugap_predict` object for a snapshot
-#'   target, optionally with added columns (e.g. a parent location to facet
-#'   by).
+#' @param coverage a `data.frame` with columns `loc_id`, `age_min`, `age_max`,
+#'   `dose`, and `mean`, e.g. `summary()` of an `imugap_predict` object for a
+#'   snapshot target, optionally with added columns (e.g. a parent location to
+#'   facet by).
 #'
 #' @details
 #' Draws a heat map of `mean` coverage, with ages across and locations down,
-#' faceted by dose when more than one dose is present. The fill runs from
+#' faceted by dose when more than one dose is present. A tile spans its age
+#' range `[age_min, age_max)`, centered on the whole-year age scale used for the
+#' axis (so a single-year age `a` is centered on `a`). The fill runs from
 #' magenta (low coverage) through tan at 95% to green (high coverage), on the
 #' logit scale, with limits symmetric about 95% on that scale so equal color
 #' steps above and below 95% represent equal changes in log-odds.
@@ -116,9 +118,17 @@ plot_coverage_snapshot <- function(coverage) {
   ))
   limits <- plogis(qlogis(center) + c(-1, 1) * half_width)
   breaks <- c(0.5, 0.75, 0.9, center, 0.98, 0.99, 0.995)
-  p <- ggplot(dt, aes(x = age, y = loc_id, fill = mean)) +
+  p <- ggplot(
+    dt,
+    aes(
+      x = (age_min + age_max - 1) / 2,
+      y = loc_id,
+      width = age_max - age_min,
+      fill = mean
+    )
+  ) +
     geom_tile(color = "white") +
-    scale_x_continuous(breaks = sort(unique(dt$age)), expand = c(0, 0)) +
+    scale_x_continuous(breaks = sort(unique(dt$age_min)), expand = c(0, 0)) +
     scale_fill_gradient2(
       name = "Coverage",
       low = "#C51B7D",
