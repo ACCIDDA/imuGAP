@@ -448,8 +448,8 @@ validate_vec_inputs <- function(location, age_min, age_max, cohort, dose) {
 #'
 #' # explicit weights: combine single-year rows into one observation
 #' create_target(
-#'   location = "Blue Heron School",
-#'   age_min = 5:7, cohort = c(16, 15, 14), dose = 2,
+#'   location = rep("Blue Heron School", 3),
+#'   age_min = 5:7, cohort = c(16, 15, 14), dose = rep(2, 3),
 #'   obs_id = "ages 5-7", weight = c(0.5, 0.3, 0.2)
 #' )
 #'
