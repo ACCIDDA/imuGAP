@@ -49,6 +49,28 @@
     naming the data stream of each observation (e.g. `'childvaxview_A2'`, `'teenvaxview'`,
     `'school_kentry'`).
 
+- **Predicting Age Groups** (#79):
+  - New vignette, "Building Prediction Targets", walks through single ages, age ranges,
+    weights by age, and full-control and post-hoc weighting of targets.
+  - `create_target()` now takes `age_min` (renamed from `age`) and `age_max` (default
+    `age_min + 1`), giving each target observation the half-open age range
+    `[age_min, age_max)`. An age group expands into single-year populations with equal weights
+    (with a message), as a snapshot in time, with `cohort` the cohort of the oldest age. Give
+    `weight` as a function of age, or a numeric vector named by age, to weight the ages within
+    each group differently (relative weights, normalized within each group).
+  - `create_target()` and `canonicalize_target()` accept `obs_id` and `weight`: rows sharing an
+    observation are combined, weighted, into one predicted coverage. `obs_c_id` numbers the
+    observations, not the rows. Weights must lie in (0, 1] and sum to 1 within an observation
+    (replacing the previous requirement that every weight equal 1).
+  - `predict()` returns one prediction per observation, combining the weighted populations of an
+    age group draw by draw, as when fitting observations that combine populations. The
+    prediction metadata (`predict()$target`, and `summary()`, `as.data.frame()`, and `subset()`)
+    now has `age_min` and `age_max` in place of `age`, and no longer has `weight` or `loc_c_id`.
+  - The Stan models return the predictions of mixed observations from `p_obs`, not only those of
+    single populations.
+  - New informational message class `imugap_message`, signaled alongside `imugap_error` and
+    `imugap_warning`.
+
 ## Engineering Changes
 
 - **Stan Modular Organization**

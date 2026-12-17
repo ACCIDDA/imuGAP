@@ -1,0 +1,234 @@
+---
+title: "Building Prediction Targets"
+output: rmarkdown::html_vignette
+vignette: >
+  %\VignetteIndexEntry{Building Prediction Targets}
+  %\VignetteEngine{knitr::rmarkdown}
+  %\VignetteEncoding{UTF-8}
+---
+
+```{r, include = FALSE}
+knitr::opts_chunk$set(
+  collapse = TRUE,
+  comment = "#>",
+  fig.width = 7,
+  fig.height = 5,
+  out.width = "100%",
+  dev.args = list(bg = "white")
+)
+```
+
+```{r setup, include = FALSE}
+if (requireNamespace("thematic", quietly = TRUE)) {
+  thematic::thematic_off()
+}
+
+required_pkgs <- c("imuGAP", "data.table")
+pkgs_available <- all(sapply(required_pkgs, requireNamespace, quietly = TRUE))
+
+if (!pkgs_available) {
+  knitr::opts_chunk$set(eval = FALSE)
+  message("Some suggested packages are missing. Vignette code will not be executed.")
+} else {
+  suppressPackageStartupMessages({
+    library(imuGAP)
+    library(data.table)
+  })
+}
+```
+
+## 1. What a Target Is
+
+`predict()` asks a fitted model for coverage in the populations you care about. You describe those
+populations with a *target*, the prediction counterpart of the observations and populations you give
+`sampling()`:
+
+- Each **observation** in a target is one predicted coverage, for an age range
+  `[age_min, age_max)` (half-open, so `[5, 11)` covers ages 5 through 10), in one location, for one
+  birth cohort and dose.
+- Each observation is built from **single-year populations**, one row of the target each, combined
+  by `weight`. The weights of an observation sum to 1.
+- `obs_c_id` numbers the observations (not the rows), in order of first appearance.
+
+`create_target()` builds this table for you. The simplest targets are one single-year population per
+observation with weight 1. The rest of this vignette covers the other cases, from least to most
+manual. For the examples, load the example fit and locations:
+
+```{r data}
+data("fit_sim", package = "imuGAP")
+data("locations_sim", package = "imuGAP")
+data("populations_sim", package = "imuGAP")
+
+schools <- locations_sim[!loc_id %in% parent_id, loc_id]
+two_schools <- schools[1:2]
+two_schools
+```
+
+Every example here is a *snapshot*: it describes the population at one point in time, so
+`cohort + age` is the same for every population in an observation. In `mode = "snapshot"` you give
+`cohort` as a single reference value, the birth cohort of the **oldest** age in the target, and
+`create_target()` sets the cohort of each younger age. The following chunk picks the latest time the
+fit covers every age from 2 through 18:
+
+```{r reference}
+ages <- 2:18
+reference_cohort <- max(populations_sim$cohort) - diff(range(ages))
+```
+
+## 2. Single Ages, Equal Weights
+
+To predict coverage at each of a set of ages, for every location and dose you request, give the ages
+as `age_min` and combine the inputs with `mode = "snapshot"` (or `"enumerate"`, which takes `cohort`
+as given instead of adjusting it for age):
+
+```{r single-ages}
+by_age <- create_target(
+  location = two_schools,
+  age_min = c(5, 10, 15),
+  cohort = reference_cohort,
+  dose = c(1, 2),
+  mode = "snapshot"
+)
+by_age
+```
+
+Each row is its own observation (`obs_c_id` counts the rows) with weight 1.
+
+## 3. Age Ranges, Equal Weights
+
+To predict one coverage for each age range, add `age_max`. Each range is `[age_min, age_max)`, and
+`create_target()` expands it into the single-year populations it spans, weighting them equally, and
+tells you so with a message:
+
+```{r age-ranges}
+by_range <- create_target(
+  location = two_schools,
+  age_min = c(5, 11),
+  age_max = c(11, 19),
+  cohort = reference_cohort,
+  dose = 2,
+  mode = "snapshot"
+)
+by_range
+```
+
+The `cohort` of a range is the cohort of its **oldest** age, and each younger age belongs to the
+correspondingly later cohort. A range with a fractional end, such as `age_max = 18.5`, weights the
+partly covered age by the fraction of the year covered.
+
+## 4. Age Ranges, Your Weights by Age
+
+Equal weights assume the populations at each age are the same size. If you know better, for example
+from census counts, give `weight` as relative weights for each single-year age. You can use a
+numeric vector named by age:
+
+```{r age-weights-vector}
+age_counts <- setNames(c(120, 110, 100, 95, 90, 85), 5:10)
+weighted_range <- create_target(
+  location = two_schools,
+  age_min = 5,
+  age_max = 11,
+  cohort = reference_cohort,
+  dose = 2,
+  mode = "snapshot",
+  weight = age_counts
+)
+weighted_range[obs_c_id == 1L]
+```
+
+or a function of age, which is convenient for a smooth rule:
+
+```{r age-weights-function}
+declining <- create_target(
+  location = two_schools,
+  age_min = c(5, 11),
+  age_max = c(11, 19),
+  cohort = reference_cohort,
+  dose = 2,
+  mode = "snapshot",
+  weight = function(age) exp(-0.05 * age)
+)
+declining[obs_c_id == 1L]
+```
+
+Your weights are relative: `create_target()` normalizes them to sum to 1 within each range. They
+apply to every range, location, and dose in the call, and you must supply a positive weight for
+every age the ranges cover, or `create_target()` stops and lists the ages that lack one.
+
+## 5. Full Control: One Row per Population
+
+When the weights depend on the location, or you have another structure in mind, supply every
+argument at full length, along with `obs_id`, and use `mode = "error"` (all arguments the same
+length). Rows with the same `obs_id` form one observation, and `weight` is each row's share. Build
+the rows yourself, for example with `expand.grid()`:
+
+```{r full-control}
+rows <- as.data.table(expand.grid(
+  location = two_schools,
+  age = 5:7,
+  stringsAsFactors = FALSE
+))
+# counts of 5 to 7 year-olds that differ by location
+counts <- list(c(50, 30, 20), c(20, 30, 50))
+names(counts) <- two_schools
+rows[, count := counts[[location[1L]]][age - 4L], by = location]
+rows[, weight := count / sum(count), by = location]
+
+# a snapshot: the cohort falls by one for each year of age
+full <- create_target(
+  location = rows$location,
+  age_min = rows$age,
+  cohort = reference_cohort + max(rows$age) - rows$age,
+  dose = rep(2, nrow(rows)),
+  obs_id = rows$location,
+  weight = rows$weight,
+  mode = "error"
+)
+full
+```
+
+Here `obs_id` names each observation, and `obs_c_id` numbers them. `mode = "recycle"` also accepts
+`obs_id` and `weight`, if they recycle exactly across the target rows. In the `"enumerate"` and
+`"snapshot"` modes, `obs_id` and `weight` must have length 1, because per-row values are ambiguous
+in a grid of combinations.
+
+## 6. Adjusting Weights After Creating the Target
+
+If you have complicated weights but a simple set of features, create the target as in sections 2
+to 4, then change the `weight` column. For example, to weight the ages of the range `[5, 11)` by
+location-specific counts:
+
+```{r rebalance}
+adjusted <- copy(by_range)
+loc_counts <- list(
+  c(120, 110, 100, 95, 90, 85),
+  c(60, 70, 80, 90, 100, 110)
+)
+names(loc_counts) <- two_schools
+
+# rows with age < 11 belong to each location's [5, 11) range
+adjusted[age < 11, weight := loc_counts[[loc_id[1L]]][age - 4L], by = loc_id]
+adjusted[, weight := weight / sum(weight), by = obs_c_id]
+adjusted[obs_c_id %in% 1:2]
+```
+
+Re-normalize the weights within each `obs_c_id` after any edit, since the weights of an observation
+must sum to 1. You can also change `obs_id` and `obs_c_id` to combine different rows into
+observations. `obs_c_id` must number the observations consecutively from 1, and agree with `obs_id`
+if both are present, and each observation must have one location, one dose, distinct contiguous
+ages, and a consistent snapshot in time. `predict()` checks all of this, and stops with an
+informative message if your edits break a rule.
+
+## 7. Predicting
+
+Pass any of these targets to `predict()`. You get one predicted coverage for each observation, with
+the weighted populations combined draw by draw:
+
+```{r predict}
+preds <- predict(fit_sim, adjusted, posterior_size = 100)
+summary(preds)
+```
+
+The `age_min` and `age_max` columns of the summary give the range each observation covers. For an
+age range, they are whole years that contain the range, so a fractional `age_max` such as 18.5
+appears as 19.

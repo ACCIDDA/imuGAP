@@ -208,3 +208,40 @@ test_that("stop_fmt_if gives a non-symbol template an NA id and keeps only named
   expect_identical(conditionMessage(err), "found 3 errors")
   expect_named(unclass(err), c("message", "call", "id", "fields"))
 })
+
+test_that("inform_fmt_if signals an informational message and returns boolean", {
+  test_fn <- function(inform, k) {
+    inform_fmt_if(inform, "note for item {item}", item = k)
+  }
+
+  expect_false(expect_silent(test_fn(FALSE, 1L)))
+
+  msg <- tryCatch(test_fn(TRUE, 5L), message = identity)
+  expect_s3_class(
+    msg,
+    c("imugap_message", "message", "condition"),
+    exact = TRUE
+  )
+  expect_identical(msg$id, NA_character_)
+  expect_identical(msg$item, 5L)
+  expect_identical(conditionMessage(msg), "note for item 5\n")
+
+  # printed unless suppressed, and does not stop the caller
+  expect_message(res <- test_fn(TRUE, 6L), "note for item 6")
+  expect_true(res)
+  expect_silent(suppressMessages(test_fn(TRUE, 7L)))
+})
+
+test_that("inform_fmt_if carries template id and raw fields", {
+  test_fn <- function() {
+    inform_fmt_if(TRUE, MSG_TARGET_EQUAL_AGE_WEIGHTS, n_groups = 3L)
+  }
+  msg <- tryCatch(test_fn(), imugap_message = identity)
+
+  expect_identical(msg$id, "MSG_TARGET_EQUAL_AGE_WEIGHTS")
+  expect_identical(msg$fields$n_groups, 3L)
+  expect_match(
+    conditionMessage(msg),
+    err_pattern(MSG_TARGET_EQUAL_AGE_WEIGHTS, n_groups = 3L)
+  )
+})

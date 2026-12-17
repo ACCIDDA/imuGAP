@@ -389,3 +389,20 @@ test_that("slice_weights splits uncensored, left-, and right-censored streams", 
   expect_equal(st_l$obs_bounds_mixed_left, 1L)
   expect_equal(st_l$weights_mixed_left, c(0.5, 0.5))
 })
+
+test_that("as_stan_arrays keeps single-element streams as arrays but not counts", {
+  stream <- list(
+    n_obs_unmixed_uncensored = 1L,
+    y_obs_unmixed_uncensored = 0L,
+    weights_mixed_uncensored = c(0.5, 0.5),
+    w_age_mixed_uncensored = integer(0)
+  )
+  res <- as_stan_arrays(stream)
+
+  expect_null(dim(res$n_obs_unmixed_uncensored))
+  expect_equal(dim(res$y_obs_unmixed_uncensored), 1L)
+  expect_equal(dim(res$weights_mixed_uncensored), 2L)
+  expect_equal(dim(res$w_age_mixed_uncensored), 0L)
+  expect_equal(as.vector(res$weights_mixed_uncensored), c(0.5, 0.5))
+  expect_equal(names(res), names(stream))
+})

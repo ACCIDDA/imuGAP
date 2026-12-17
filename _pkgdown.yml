@@ -17,6 +17,8 @@ navbar:
         - text: "User Guides & Deep Dives"
         - text: "Included Example Data & Validation"
           href: articles/example_data.html
+        - text: "Building Prediction Targets"
+          href: articles/predict_targets.html
         - text: "Flexible Location Layers"
           href: articles/user_specified_layers.html
         - text: "Fit Inspection & Stan Diagnostics"

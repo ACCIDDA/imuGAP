@@ -143,6 +143,25 @@ slice_weights <- function(wts_dt, obs_dt, suffix) {
   stats::setNames(res, paste0(names(res), "_", suffix))
 }
 
+#' @title Pass observation stream vectors to Stan as arrays
+#'
+#' @description
+#' Stan declares the non-count elements of an observation stream as arrays or vectors,
+#' but the backends pass a length-one R vector as a scalar. Converting them with
+#' `as.array()` keeps a stream with a single observation, or a single weight, valid.
+#'
+#' @param stream a named list from `slice_weights()`.
+#'
+#' @return the list, with every element not named like a count (`n_*`) an array.
+#'
+#' @keywords internal
+#' @noRd
+as_stan_arrays <- function(stream) {
+  is_count <- startsWith(names(stream), "n_")
+  stream[!is_count] <- lapply(stream[!is_count], as.array)
+  stream
+}
+
 #' @title Generate initial values for Stan sampling
 #'
 #' @description
