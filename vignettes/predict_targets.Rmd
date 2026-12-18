@@ -189,8 +189,8 @@ full
 
 Here `obs_id` names each observation, and `obs_c_id` numbers them. `mode = "recycle"` also accepts
 `obs_id` and `weight`, if they recycle exactly across the target rows. In the `"enumerate"` and
-`"snapshot"` modes, `obs_id` and `weight` must have length 1, because per-row values are ambiguous
-in a grid of combinations.
+`"snapshot"` modes, `create_target()` does not accept `obs_id` or `weight`, because per-row values
+are ambiguous in a grid of combinations; create the grid, then edit it as in the next section.
 
 ## 6. Adjusting Weights After Creating the Target
 

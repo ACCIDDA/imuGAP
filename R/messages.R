@@ -987,3 +987,33 @@ ERR_LOO_NOT_INSTALLED <- paste0(
   "The 'loo' package is required for loo.imugap_fit(); ",
   "please install it with install.packages('loo')"
 )
+
+#' @title Target Grid Weights Error
+#' @description
+#' Raised when `create_target()` receives `obs_id` or `weight` in a mode that builds a grid
+#' of combinations.
+#' @param {mode} target creation mode.
+#' @param {args} string list of the arguments supplied.
+#' @keywords internal
+#' @noRd
+ERR_TARGET_GRID_WEIGHTS <- paste0(
+  "in '{mode}' mode, `obs_id` and `weight` are not accepted (supplied: {args}); per-row values ",
+  "are ambiguous in a grid of combinations. Create the grid, then edit its 'obs_id' and ",
+  "'weight' columns, or use 'error' or 'recycle' mode"
+)
+
+#' @title Target Deprecated Age Warning
+#' @description Signaled when `create_target()` receives the deprecated `age` argument.
+#' @keywords internal
+#' @noRd
+MSG_TARGET_AGE_DEPRECATED <- paste0(
+  "`create_target()` argument `age` is deprecated; use `age_min` (and optionally `age_max`)"
+)
+
+#' @title Target Deprecated Age With Age Min Error
+#' @description Raised when `create_target()` receives both `age` and `age_min`.
+#' @keywords internal
+#' @noRd
+ERR_TARGET_AGE_DEPRECATED_BOTH <- paste0(
+  "supply only `age_min`, not both it and the deprecated `age`"
+)

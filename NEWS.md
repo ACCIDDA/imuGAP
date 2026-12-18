@@ -58,6 +58,9 @@
     (with a message), as a snapshot in time, with `cohort` the cohort of the oldest age. Give
     `weight` as a function of age, or a numeric vector named by age, to weight the ages within
     each group differently (relative weights, normalized within each group).
+  - **Breaking:** the `age` column of `predict()` output (and `summary()`, `as.data.frame()`, and
+    `subset()`) is now `age_min` and `age_max`; select `age_min` where you selected `age`. The
+    `age` argument of `create_target()` is deprecated in favor of `age_min` (with a warning).
   - `create_target()` and `canonicalize_target()` accept `obs_id` and `weight`: rows sharing an
     observation are combined, weighted, into one predicted coverage. `obs_c_id` numbers the
     observations, not the rows. Weights must lie in (0, 1] and sum to 1 within an observation

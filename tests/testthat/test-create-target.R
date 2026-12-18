@@ -739,7 +739,7 @@ test_that("create_target accepts explicit obs_id and weight", {
     err_pattern(ERR_TARGET_WEIGHT_LEN, args = "obs_id")
   )
 
-  # grids of combinations take only a single value for either
+  # grids of combinations take neither
   expect_error(
     create_target(
       location = c("schlA", "schlB"),
@@ -749,17 +749,8 @@ test_that("create_target accepts explicit obs_id and weight", {
       mode = "enumerate",
       weight = c(0.5, 0.5)
     ),
-    err_pattern(ERR_TARGET_WEIGHT_LEN, mode = "enumerate", args = "weight")
+    err_pattern(ERR_TARGET_GRID_WEIGHTS, mode = "enumerate", args = "weight")
   )
-  expect_no_error(create_target(
-    location = "schlA",
-    age_min = 5,
-    cohort = 16,
-    dose = 2,
-    mode = "snapshot",
-    obs_id = "a",
-    weight = 1
-  ))
 })
 
 test_that("create_target validates age ranges and observation labels", {
@@ -926,5 +917,57 @@ test_that("create_target validates weights by age", {
       weight = function(age) 1
     ),
     err_pattern(ERR_TARGET_AGE_WEIGHT_NO_GROUP)
+  )
+})
+
+test_that("create_target rejects explicit obs_id or weight in grid modes", {
+  for (m in c("enumerate", "snapshot")) {
+    expect_error(
+      create_target(
+        "A",
+        age_min = 5:7,
+        cohort = 14,
+        dose = 2,
+        mode = m,
+        obs_id = "g"
+      ),
+      err_pattern(ERR_TARGET_GRID_WEIGHTS, mode = m, args = "obs_id")
+    )
+    expect_error(
+      create_target(
+        "A",
+        age_min = 5:7,
+        cohort = 14,
+        dose = 2,
+        mode = m,
+        weight = 1
+      ),
+      err_pattern(ERR_TARGET_GRID_WEIGHTS, mode = m, args = "weight")
+    )
+  }
+})
+
+test_that("create_target treats a unit weight with age groups as no weights", {
+  res <- create_target(
+    "A",
+    age_min = 5,
+    age_max = 8,
+    cohort = 14,
+    dose = 2,
+    weight = 1
+  ) |>
+    suppressMessages()
+  expect_equal(res$weight, rep(1 / 3, 3))
+})
+
+test_that("create_target accepts the deprecated age argument with a warning", {
+  expect_warning(
+    res <- create_target("A", age = 5, cohort = 14, dose = 2),
+    err_pattern(MSG_TARGET_AGE_DEPRECATED)
+  )
+  expect_equal(res$age, 5)
+  expect_error(
+    create_target("A", age_min = 5, age = 5, cohort = 14, dose = 2),
+    err_pattern(ERR_TARGET_AGE_DEPRECATED_BOTH)
   )
 })

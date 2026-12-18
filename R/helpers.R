@@ -373,6 +373,7 @@ validate_vec_inputs <- function(location, age_min, age_max, cohort, dose) {
 #'   same length as `age_min` (default: `age_min + 1`, i.e. single years). An age range
 #'   is the half-open interval `[age_min, age_max)`, as in
 #'   `[create_observation_populations()]`.
+#' @param age deprecated; use `age_min`.
 #' @param obs_id vector labeling the observation each row belongs to; rows sharing a
 #'   label are combined into one predicted coverage. `NA` means each row is its own
 #'   observation (default: `NA`). Cannot be combined with age ranges longer than a year.
@@ -399,10 +400,11 @@ validate_vec_inputs <- function(location, age_min, age_max, cohort, dose) {
 #'
 #' **Explicit weights.** Supply `obs_id` and `weight` to combine single-year rows
 #' yourself, e.g. with weights that differ by location. In `"error"` mode they have
-#' the same length as the other inputs (or length 1); in `"recycle"` mode they must
-#' recycle exactly across the target rows; in `"enumerate"` and `"snapshot"` modes they
-#' must have length 1, as per-row values are ambiguous in a grid of combinations. To
-#' weight such a grid, create it and then edit its `obs_id` and `weight` columns.
+#' the same length as the other inputs (or length 1, unlike the other inputs, which must
+#' all match); in `"recycle"` mode they must recycle exactly across the target rows; in
+#' `"enumerate"` and `"snapshot"` modes they are not accepted, as per-row values are
+#' ambiguous in a grid of combinations. To weight such a grid, create it and then edit its
+#' `obs_id` and `weight` columns.
 #'
 #' @return a `[data.table()]`, the target, with columns `obs_c_id`, `loc_id`, `age`,
 #'   `cohort`, `dose`, and `weight` (and `obs_id`, when supplied), one row per
@@ -464,9 +466,15 @@ create_target <- function(
   mode = c("error", "enumerate", "recycle", "snapshot"),
   age_max = age_min + 1,
   obs_id = NA,
-  weight = 1
+  weight = 1,
+  age = NULL
 ) {
   mode <- match.arg(mode)
+  if (!is.null(age)) {
+    stop_fmt_if(!missing(age_min), ERR_TARGET_AGE_DEPRECATED_BOTH)
+    warn_fmt_if(TRUE, MSG_TARGET_AGE_DEPRECATED)
+    age_min <- age
+  }
   lens <- validate_vec_inputs(location, age_min, age_max, cohort, dose)
 
   bad_range <- which(age_min >= age_max)
@@ -479,8 +487,12 @@ create_target <- function(
   # weights apply to single-year rows
   by_age <- !missing(weight) &&
     (is.function(weight) || (is_group && !is.null(names(weight))))
+  unit_weight <- is.numeric(weight) &&
+    is.null(names(weight)) &&
+    all(weight == 1)
   stop_fmt_if(
-    is_group && (!missing(obs_id) || (!missing(weight) && !by_age)),
+    is_group &&
+      (!missing(obs_id) || (!missing(weight) && !by_age && !unit_weight)),
     ERR_TARGET_GROUP_WITH_WEIGHTS
   )
   stop_fmt_if(by_age && !is_group, ERR_TARGET_AGE_WEIGHT_NO_GROUP)
@@ -498,6 +510,13 @@ create_target <- function(
     recycle = compute_recycled_target_len(lens),
     1L
   )
+  explicit <- c(obs_id = !missing(obs_id), weight = !missing(weight) && !by_age)
+  stop_fmt_if(
+    mode %in% c("enumerate", "snapshot") && any(explicit),
+    ERR_TARGET_GRID_WEIGHTS,
+    mode = mode,
+    args = names(explicit)[explicit]
+  )
   extra_lens <- c(
     obs_id = length(obs_id),
     weight = if (by_age) 1L else length(weight)
@@ -507,7 +526,7 @@ create_target <- function(
       mode,
       error = extra_lens %in% c(1L, n_rows),
       recycle = n_rows %% pmax(extra_lens, 1L) == 0L,
-      extra_lens == 1L
+      TRUE
     )
   stop_fmt_if(
     !all(extra_ok),
