@@ -234,14 +234,14 @@ test_that("inform_fmt_if signals an informational message and returns boolean", 
 
 test_that("inform_fmt_if carries template id and raw fields", {
   test_fn <- function() {
-    inform_fmt_if(TRUE, MSG_TARGET_EQUAL_AGE_WEIGHTS, n_groups = 3L)
+    inform_fmt_if(TRUE, MSG_TARGET_UNIFORM_WEIGHTS, n_obs = 3L)
   }
   msg <- tryCatch(test_fn(), imugap_message = identity)
 
-  expect_identical(msg$id, "MSG_TARGET_EQUAL_AGE_WEIGHTS")
-  expect_identical(msg$fields$n_groups, 3L)
+  expect_identical(msg$id, "MSG_TARGET_UNIFORM_WEIGHTS")
+  expect_identical(msg$fields$n_obs, 3L)
   expect_match(
     conditionMessage(msg),
-    err_pattern(MSG_TARGET_EQUAL_AGE_WEIGHTS, n_groups = 3L)
+    err_pattern(MSG_TARGET_UNIFORM_WEIGHTS, n_obs = 3L)
   )
 })

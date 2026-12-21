@@ -283,7 +283,7 @@ target_groups
 
 The `obs_c_id` column numbers the age groups, and each row's `weight` is its share of its group. To
 weight ages differently, for example by population size, give `create_target()` a `weight` as a
-function of age, or a vector named by age. The "Building Prediction Targets" vignette covers this
+list of weights for each age range, or a function of age. The "Building Prediction Targets" vignette covers this
 and the other ways to build targets.
 
 ---

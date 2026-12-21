@@ -643,50 +643,50 @@ ERR_TARGET_OBS_COHORTS <- paste0(
   "constant across its rows; the following are not: {obs_c_id}"
 )
 
-#' @title Target Age Group With Explicit Weights Error
-#' @description
-#' Raised when `create_target()` receives age groups together with explicit `obs_id`
-#' or `weight`.
-#' @keywords internal
-#' @noRd
-ERR_TARGET_GROUP_WITH_WEIGHTS <- paste0(
-  "`obs_id` cannot be combined with age groups (`age_max` beyond `age_min` + 1), and ",
-  "`weight` for age groups must be a function of age or a numeric vector named by age ",
-  "(relative weights for each single-year age)"
-)
-
 #' @title Target Age Weight Error
 #' @description
-#' Raised when `create_target()` age weights are missing, non-positive, or not finite for
-#' some ages in the requested age groups.
+#' Raised when a `create_target()` weight function does not give a positive, finite
+#' weight for every age in the age ranges.
 #' @param {ages} string list of the offending ages.
 #' @keywords internal
 #' @noRd
 ERR_TARGET_AGE_WEIGHT <- paste0(
-  "`weight` by age must give one positive, finite relative weight for every age in the ",
-  "age groups; the following ages do not have one: {ages}"
+  "`weight` as a function of age must give one positive, finite weight for every age in the ",
+  "age ranges; the following ages do not have one: {ages}"
 )
 
-#' @title Target Age Weight Without Age Groups Error
-#' @description Raised when `create_target()` receives a weight function but no age groups.
-#' @keywords internal
-#' @noRd
-ERR_TARGET_AGE_WEIGHT_NO_GROUP <- paste0(
-  "`weight` as a function of age applies to age groups (`age_max` beyond `age_min` + 1); ",
-  "for single-year rows, supply a numeric `weight` per row with `obs_id`"
-)
-
-#' @title Target Weight Length Error
+#' @title Target Weight List Error
 #' @description
-#' Raised when `create_target()` `obs_id` or `weight` lengths do not fit the target grid.
+#' Raised when a `create_target()` weight list does not have the right number of entries.
 #' @param {mode} target creation mode.
-#' @param {args} string list of arguments with unsuitable lengths.
+#' @param {n_entries} number of weight entries required.
 #' @keywords internal
 #' @noRd
-ERR_TARGET_WEIGHT_LEN <- paste0(
-  "in '{mode}' mode, `obs_id` and `weight` must have length 1 or (in 'error' and ",
-  "'recycle' modes) recycle exactly across the target rows; the following do not: {args}. ",
-  "To weight a grid of combinations, create it and then edit its 'obs_id' and 'weight' columns"
+ERR_TARGET_WEIGHT_LIST <- paste0(
+  "in '{mode}' mode, `weight` must be a function of age or a list with one numeric vector ",
+  "for each of the {n_entries} age range(s) (recycling exactly, in 'recycle' mode)"
+)
+
+#' @title Target Weight Points Error
+#' @description
+#' Raised when `create_target()` weight list entries do not give a positive, finite weight
+#' for each whole age in their age range.
+#' @param {entries} positions of the offending observations.
+#' @keywords internal
+#' @noRd
+ERR_TARGET_WEIGHT_POINTS <- paste0(
+  "each `weight` entry must be positive, finite numbers, one for each whole age in its age ",
+  "range; the following target observation(s) do not have that: {entries}"
+)
+
+#' @title Target Empty Age Range Error
+#' @description Raised when a `create_target()` age range contains no whole age.
+#' @param {rows} 1-based positions of the offending age ranges.
+#' @keywords internal
+#' @noRd
+ERR_TARGET_RANGE_EMPTY <- paste0(
+  "each age range must contain at least one whole age; ",
+  "offending position(s): {rows}"
 )
 
 #' @title Target Age Range Error
@@ -699,25 +699,37 @@ ERR_TARGET_AGE_RANGE <- paste0(
   "offending position(s): {rows}"
 )
 
-#' @title Target Partial Observation ID Error
-#' @description Raised when `create_target()` `obs_id` mixes `NA` and non-`NA` values.
+#' @title Target Uniform Weights Message
+#' @description
+#' Signaled when `create_target()` mixes the ages within age ranges with uniform weights.
+#' @param {n_obs} number of observations spanning more than one age.
 #' @keywords internal
 #' @noRd
-ERR_TARGET_OBS_ID_PARTIAL <- paste0(
-  "`obs_id` must be either all `NA` (each row is its own observation) or contain no `NA` values"
+MSG_TARGET_UNIFORM_WEIGHTS <- paste0(
+  "weighting the ages within {n_obs} target observation(s) uniformly, as population sizes by ",
+  "age are assumed equal; to weight them differently, supply `weight`"
 )
 
-#' @title Target Equal Age Weights Message
+#' @title Target Weights Normalized Message
 #' @description
-#' Signaled when `create_target()` expands age groups into single-year populations
-#' with equal weights.
-#' @param {n_groups} number of observations spanning more than one age.
+#' Signaled when `create_target()` normalizes supplied weights to sum to 1.
+#' @param {n_obs} number of observations with weights that did not sum to 1.
 #' @keywords internal
 #' @noRd
-MSG_TARGET_EQUAL_AGE_WEIGHTS <- paste0(
-  "weighting the ages within {n_groups} age group(s) equally, as population sizes by age ",
-  "are assumed equal; to weight them differently, supply `weight` as a function of age or ",
-  "a vector named by age, or edit the 'weight' column of the target"
+MSG_TARGET_WEIGHTS_NORMALIZED <- paste0(
+  "normalizing `weight` to sum to 1 within {n_obs} target observation(s)"
+)
+
+#' @title Target Reused Arguments Message
+#' @description
+#' Signaled when `create_target()` in 'strict' mode reuses length-1 arguments for every
+#' observation.
+#' @param {args} string list of the arguments reused.
+#' @param {n_rows} number of target observations.
+#' @keywords internal
+#' @noRd
+MSG_TARGET_REUSED_ARGS <- paste0(
+  "using the single value of {args} for all {n_rows} target observations"
 )
 
 #' @title Target Unknown Location Error
@@ -836,11 +848,13 @@ ERR_HELP_VEC_INPUTS_NA <- "arguments cannot contain NA values; the following do:
 #' @noRd
 ERR_HELP_VEC_INPUTS_ZERO_LEN <- "arguments cannot have length zero; the following do: {args}"
 
-#' @title Error Mode Length Mismatch Error
-#' @description Raised when vector arguments differ in length in 'error' mode.
+#' @title Strict Mode Length Mismatch Error
+#' @description Raised when vector arguments differ in length in 'strict' mode.
 #' @keywords internal
 #' @noRd
-ERR_HELP_ERROR_MODE_LEN <- "all arguments must have the same length in 'error' mode"
+ERR_HELP_STRICT_MODE_LEN <- paste0(
+  "all arguments must have the same length, or length 1, in 'strict' mode"
+)
 
 #' @title Snapshot Mode Single Cohort Error
 #' @description Raised when `cohort` is not a single value in 'snapshot' mode.
@@ -988,20 +1002,6 @@ ERR_LOO_NOT_INSTALLED <- paste0(
   "please install it with install.packages('loo')"
 )
 
-#' @title Target Grid Weights Error
-#' @description
-#' Raised when `create_target()` receives `obs_id` or `weight` in a mode that builds a grid
-#' of combinations.
-#' @param {mode} target creation mode.
-#' @param {args} string list of the arguments supplied.
-#' @keywords internal
-#' @noRd
-ERR_TARGET_GRID_WEIGHTS <- paste0(
-  "in '{mode}' mode, `obs_id` and `weight` are not accepted (supplied: {args}); per-row values ",
-  "are ambiguous in a grid of combinations. Create the grid, then edit its 'obs_id' and ",
-  "'weight' columns, or use 'error' or 'recycle' mode"
-)
-
 #' @title Target Deprecated Age Warning
 #' @description Signaled when `create_target()` receives the deprecated `age` argument.
 #' @keywords internal
@@ -1016,4 +1016,24 @@ MSG_TARGET_AGE_DEPRECATED <- paste0(
 #' @noRd
 ERR_TARGET_AGE_DEPRECATED_BOTH <- paste0(
   "supply only `age_min`, not both it and the deprecated `age`"
+)
+
+#' @title Target Recycled Arguments Message
+#' @description
+#' Signaled when `create_target()` in 'recycle' mode extends arguments to the number of
+#' observations.
+#' @param {args} string list of the arguments extended.
+#' @param {n_rows} number of target observations.
+#' @keywords internal
+#' @noRd
+MSG_TARGET_RECYCLED_ARGS <- paste0(
+  "recycling {args} out to all {n_rows} target observations"
+)
+
+#' @title Target Deprecated Error Mode Warning
+#' @description Signaled when `create_target()` receives the deprecated mode 'error'.
+#' @keywords internal
+#' @noRd
+MSG_TARGET_MODE_DEPRECATED <- paste0(
+  "`create_target()` mode 'error' is deprecated; use 'strict'"
 )

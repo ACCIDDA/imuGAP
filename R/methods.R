@@ -129,7 +129,7 @@ empty_stream_left <- make_empty_stream("left")
 #' preds <- predict(fit_sim, target = target, posterior_size = 100)
 #'
 #' # Predict an age group: one coverage for ages 5 to 10 (the half-open range
-#' # [5, 11)), combining those single-year ages with equal weights
+#' # [5, 11)), combining those single-year ages with uniform weights
 #' group_target <- create_target(
 #'   location = "State", age_min = 5, age_max = 11, cohort = 12, dose = 2
 #' )

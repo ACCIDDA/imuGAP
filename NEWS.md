@@ -54,14 +54,17 @@
     weights by age, and full-control and post-hoc weighting of targets.
   - `create_target()` now takes `age_min` (renamed from `age`) and `age_max` (default
     `age_min + 1`), giving each target observation the half-open age range
-    `[age_min, age_max)`. An age group expands into single-year populations with equal weights
-    (with a message), as a snapshot in time, with `cohort` the cohort of the oldest age. Give
-    `weight` as a function of age, or a numeric vector named by age, to weight the ages within
-    each group differently (relative weights, normalized within each group).
+    `[age_min, age_max)`, built from the single-year points (the whole ages in the range, each the
+    status on entering that age) as a snapshot in time, with `cohort` the cohort of the oldest
+    age. Points are weighted uniformly (with a message) unless `weight` is given: a list with one
+    vector of point weights per age range, or a function of age. Weights are normalized within each
+    observation. A fractional bound scales the weight of the point nearest it by the width it covers
+    (half for X.5). In `"strict"` mode,
+    length-1 arguments are reused for every observation (with a message).
   - **Breaking:** the `age` column of `predict()` output (and `summary()`, `as.data.frame()`, and
     `subset()`) is now `age_min` and `age_max`; select `age_min` where you selected `age`. The
     `age` argument of `create_target()` is deprecated in favor of `age_min` (with a warning).
-  - `create_target()` and `canonicalize_target()` accept `obs_id` and `weight`: rows sharing an
+  - `canonicalize_target()` accepts `obs_id` and `weight` columns: rows sharing an
     observation are combined, weighted, into one predicted coverage. `obs_c_id` numbers the
     observations, not the rows. Weights must lie in (0, 1] and sum to 1 within an observation
     (replacing the previous requirement that every weight equal 1).

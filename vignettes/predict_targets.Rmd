@@ -46,8 +46,9 @@ populations with a *target*, the prediction counterpart of the observations and 
 - Each **observation** in a target is one predicted coverage, for an age range
   `[age_min, age_max)` (half-open, so `[5, 11)` covers ages 5 through 10), in one location, for one
   birth cohort and dose.
-- Each observation is built from **single-year populations**, one row of the target each, combined
-  by `weight`. The weights of an observation sum to 1.
+- Each observation is built from **single-year points**, one row of the target each, combined by
+  `weight`. The weights of an observation sum to 1. An age stands for the status of a population as
+  it *enters* that age, so the range `[0, 5)` mixes the points at ages 0, 1, 2, 3, and 4.
 - `obs_c_id` numbers the observations (not the rows), in order of first appearance.
 
 `create_target()` builds this table for you. The simplest targets are one single-year population per
@@ -113,30 +114,41 @@ by_range
 ```
 
 The `cohort` of a range is the cohort of its **oldest** age, and each younger age belongs to the
-correspondingly later cohort. A range with a fractional end, such as `age_max = 18.5`, weights the
-partly covered age by the fraction of the year covered.
+correspondingly later cohort. A range with a fractional bound, such as `[4.5, 18.5)`, mixes the
+whole ages inside it (5 through 18), and scales the weight of the points nearest a fractional bound by
+the width they cover: here half for 5 and 18, while `[4.2, 18.3)` scales them by 0.8 and 0.3.
 
 ## 4. Age Ranges, Your Weights by Age
 
 Equal weights assume the populations at each age are the same size. If you know better, for example
-from census counts, give `weight` as relative weights for each single-year age. You can use a
-numeric vector named by age:
+from census counts, give `weight` as a list with one numeric vector for each age range, with a
+weight for each whole age in the range, in order. For the ranges `[5, 11)` and `[11, 19)` these are
+vectors of 6 and 8 weights:
 
-```{r age-weights-vector}
-age_counts <- setNames(c(120, 110, 100, 95, 90, 85), 5:10)
-weighted_range <- create_target(
+```{r age-weights-list}
+age_counts <- list(
+  c(120, 110, 100, 95, 90, 85),
+  c(80, 78, 75, 70, 66, 60, 55, 50)
+)
+weighted_ranges <- create_target(
   location = two_schools,
-  age_min = 5,
-  age_max = 11,
+  age_min = c(5, 11),
+  age_max = c(11, 19),
   cohort = reference_cohort,
   dose = 2,
   mode = "snapshot",
   weight = age_counts
 )
-weighted_range[obs_c_id == 1L]
+weighted_ranges[obs_c_id == 1L]
 ```
 
-or a function of age, which is convenient for a smooth rule:
+In the `"enumerate"` and `"snapshot"` modes, `age_min`, `age_max`, and `weight` form tuples, one for
+each age range, and `create_target()` combines each tuple with every location, cohort, and dose.
+Your weights are relative: `create_target()` normalizes them to sum to 1 within each observation, and
+tells you when it does.
+
+If a simple rule gives the weights, give `weight` as a function of age instead. It applies to every
+range, location, and dose in the call:
 
 ```{r age-weights-function}
 declining <- create_target(
@@ -151,46 +163,30 @@ declining <- create_target(
 declining[obs_c_id == 1L]
 ```
 
-Your weights are relative: `create_target()` normalizes them to sum to 1 within each range. They
-apply to every range, location, and dose in the call, and you must supply a positive weight for
-every age the ranges cover, or `create_target()` stops and lists the ages that lack one.
+A weight function must return a positive weight for every age in the ranges, or `create_target()`
+stops and lists the ages that lack one.
 
-## 5. Full Control: One Row per Population
+## 5. Different Weights for Each Observation
 
-When the weights depend on the location, or you have another structure in mind, supply every
-argument at full length, along with `obs_id`, and use `mode = "error"` (all arguments the same
-length). Rows with the same `obs_id` form one observation, and `weight` is each row's share. Build
-the rows yourself, for example with `expand.grid()`:
+When the weights depend on the location, or on anything else that varies by observation, use the
+default `mode = "strict"`. Each argument then provides one value for each target observation, and
+`weight` is a list with one vector for each. An argument of length 1 is reused for every
+observation, and `create_target()` tells you when it does so:
 
 ```{r full-control}
-rows <- as.data.table(expand.grid(
+by_location <- create_target(
   location = two_schools,
-  age = 5:7,
-  stringsAsFactors = FALSE
-))
-# counts of 5 to 7 year-olds that differ by location
-counts <- list(c(50, 30, 20), c(20, 30, 50))
-names(counts) <- two_schools
-rows[, count := counts[[location[1L]]][age - 4L], by = location]
-rows[, weight := count / sum(count), by = location]
-
-# a snapshot: the cohort falls by one for each year of age
-full <- create_target(
-  location = rows$location,
-  age_min = rows$age,
-  cohort = reference_cohort + max(rows$age) - rows$age,
-  dose = rep(2, nrow(rows)),
-  obs_id = rows$location,
-  weight = rows$weight,
-  mode = "error"
+  age_min = 5,
+  age_max = 8,
+  cohort = reference_cohort,
+  dose = 2,
+  weight = list(c(50, 30, 20), c(20, 30, 50))
 )
-full
+by_location
 ```
 
-Here `obs_id` names each observation, and `obs_c_id` numbers them. `mode = "recycle"` also accepts
-`obs_id` and `weight`, if they recycle exactly across the target rows. In the `"enumerate"` and
-`"snapshot"` modes, `create_target()` does not accept `obs_id` or `weight`, because per-row values
-are ambiguous in a grid of combinations; create the grid, then edit it as in the next section.
+Here the two observations share the age range `[5, 8)`, but each location mixes the ages with its own
+weights. In `"recycle"` mode, `weight` must recycle exactly across the observations.
 
 ## 6. Adjusting Weights After Creating the Target
 
@@ -213,8 +209,7 @@ adjusted[obs_c_id %in% 1:2]
 ```
 
 Re-normalize the weights within each `obs_c_id` after any edit, since the weights of an observation
-must sum to 1. You can also change `obs_id` and `obs_c_id` to combine different rows into
-observations. `obs_c_id` must number the observations consecutively from 1, and agree with `obs_id`
+must sum to 1. To combine different rows into observations, change the `obs_id` and `obs_c_id` columns. `obs_c_id` must number the observations consecutively from 1, and agree with `obs_id`
 if both are present, and each observation must have one location, one dose, distinct contiguous
 ages, and a consistent snapshot in time. `predict()` checks all of this, and stops with an
 informative message if your edits break a rule.
@@ -229,6 +224,5 @@ preds <- predict(fit_sim, adjusted, posterior_size = 100)
 summary(preds)
 ```
 
-The `age_min` and `age_max` columns of the summary give the range each observation covers. For an
-age range, they are whole years that contain the range, so a fractional `age_max` such as 18.5
-appears as 19.
+The `age_min` and `age_max` columns of the summary give the range each observation covers. They
+are whole ages: the first and last point of the observation, with the last plus one.

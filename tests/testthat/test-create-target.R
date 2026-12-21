@@ -15,14 +15,14 @@ make_mock_fit <- function() {
   fit
 }
 
-test_that("create_target builds a grid with mode='error'", {
+test_that("create_target builds a grid with mode='strict'", {
   # Successful case
   res <- create_target(
     location = c("schlA", "schlB"),
     age_min = c(2L, 3L),
     cohort = c(5L, 6L),
     dose = c(1L, 2L),
-    mode = "error"
+    mode = "strict"
   )
 
   expect_s3_class(res, "data.table")
@@ -38,12 +38,12 @@ test_that("create_target builds a grid with mode='error'", {
   expect_error(
     create_target(
       location = c("schlA", "schlB"),
-      age_min = c(2L),
+      age_min = c(2L, 3L, 4L),
       cohort = c(5L, 6L),
       dose = c(1L, 2L),
-      mode = "error"
+      mode = "strict"
     ),
-    "all arguments must have the same length"
+    err_pattern(ERR_HELP_STRICT_MODE_LEN)
   )
 
   # Zero length cases
@@ -53,7 +53,7 @@ test_that("create_target builds a grid with mode='error'", {
       age_min = c(2L),
       cohort = c(5L),
       dose = c(1L),
-      mode = "error"
+      mode = "strict"
     ),
     "arguments cannot have length zero; the following do: location"
   )
@@ -64,7 +64,7 @@ test_that("create_target builds a grid with mode='error'", {
       age_min = integer(0),
       cohort = c(5L),
       dose = c(1L),
-      mode = "error"
+      mode = "strict"
     ),
     "arguments cannot have length zero; the following do: location, age_min"
   )
@@ -73,7 +73,7 @@ test_that("create_target builds a grid with mode='error'", {
   expect_error(
     create_target(
       location = c("schlA", "schlB"),
-      mode = "error"
+      mode = "strict"
     ),
     "`age_min`, `cohort`, and `dose` must be supplied"
   )
@@ -85,7 +85,7 @@ test_that("create_target builds a grid with mode='error'", {
       age_min = c(2L),
       cohort = c(5L),
       dose = c(1L),
-      mode = "error"
+      mode = "strict"
     ),
     "arguments cannot contain NA values; the following do: location"
   )
@@ -96,7 +96,7 @@ test_that("create_target builds a grid with mode='error'", {
       age_min = c(NA_integer_),
       cohort = c(NA_integer_),
       dose = c(1L),
-      mode = "error"
+      mode = "strict"
     ),
     "arguments cannot contain NA values; the following do: age_min, cohort"
   )
@@ -134,13 +134,13 @@ test_that("create_target builds a grid with mode='enumerate'", {
 })
 
 test_that("create_target builds a grid with mode='recycle'", {
-  res <- create_target(
+  res <- suppressMessages(create_target(
     location = c("schlA", "schlB"),
     age_min = c(2L, 3L, 4L),
     cohort = c(5L),
     dose = c(1L, 2L),
     mode = "recycle"
-  )
+  ))
 
   # LCM of 2, 3, 1, 2 is 6
   expect_equal(nrow(res), 6)
@@ -396,7 +396,7 @@ test_that("canonicalize_target maps loc_c_id for create_target output and data.f
       age_min = c(2L, 3L),
       cohort = c(5L, 6L),
       dose = c(1L, 2L),
-      mode = "error"
+      mode = "strict"
     ),
     fit
   )
@@ -573,7 +573,34 @@ test_that("create_target works with mode='snapshot' and validates output", {
   )
 })
 
-test_that("create_target expands age groups into equally weighted single-year populations", {
+test_that("create_target output canonicalizes against a fit", {
+  fit <- make_mock_fit()
+  grp <- suppressMessages(create_target(
+    location = "schlA",
+    age_min = 1,
+    age_max = 4,
+    cohort = 5,
+    dose = 1
+  ))
+  res <- canonicalize_target(grp, fit)
+  expect_equal(res$obs_c_id, rep(1L, 3L))
+  expect_equal(sum(res$weight), 1)
+  expect_equal(target_observations(res)$age_max, 4L)
+})
+
+test_that("create_target accepts the deprecated age argument with a warning", {
+  expect_warning(
+    res <- create_target("A", age = 5, cohort = 14, dose = 2),
+    err_pattern(MSG_TARGET_AGE_DEPRECATED)
+  )
+  expect_equal(res$age, 5)
+  expect_error(
+    create_target("A", age_min = 5, age = 5, cohort = 14, dose = 2),
+    err_pattern(ERR_TARGET_AGE_DEPRECATED_BOTH)
+  )
+})
+
+test_that("create_target expands age ranges into uniformly weighted single-year points", {
   expect_message(
     res <- create_target(
       location = "schlA",
@@ -582,7 +609,7 @@ test_that("create_target expands age groups into equally weighted single-year po
       cohort = 14,
       dose = 2
     ),
-    err_pattern(MSG_TARGET_EQUAL_AGE_WEIGHTS, n_groups = 1),
+    err_pattern(MSG_TARGET_UNIFORM_WEIGHTS, n_obs = 1),
     class = "imugap_message"
   )
 
@@ -598,18 +625,7 @@ test_that("create_target expands age groups into equally weighted single-year po
   expect_equal(res[age == 10L, cohort], 14L)
   expect_true(all(res$age + res$cohort == 24L))
 
-  # a partially covered age at the end of the range is weighted by its coverage
-  res_part <- suppressMessages(create_target(
-    location = "schlA",
-    age_min = 17,
-    age_max = 18.5,
-    cohort = 5,
-    dose = 1
-  ))
-  expect_equal(res_part$age, 17:18)
-  expect_equal(res_part$weight, c(2 / 3, 1 / 3))
-
-  # several groups are separate observations, and a one-year range is not a group
+  # several ranges are separate observations
   res_multi <- suppressMessages(create_target(
     location = c("schlA", "schlB"),
     age_min = c(2, 5),
@@ -632,7 +648,37 @@ test_that("create_target expands age groups into equally weighted single-year po
   ))
 })
 
-test_that("create_target snapshot mode anchors age groups on the oldest age", {
+test_that("create_target scales end-point weights by the width a fractional bound covers", {
+  res <- suppressMessages(create_target(
+    location = "schlA",
+    age_min = 4.5,
+    age_max = 18.5,
+    cohort = 5,
+    dose = 1
+  ))
+  # points 5 through 18, with half weight at both ends (0.5 of a year covered each)
+  expect_equal(res$age, 5:18)
+  expect_equal(res$weight, c(0.5, rep(1, 12L), 0.5) / 13)
+
+  # only the fractional bound is scaled
+  res_w <- suppressMessages(create_target("schlA", 4.2, 5, 1, age_max = 18.3))
+  expect_equal(res_w$age, 5:18)
+  expect_equal(res_w$weight, c(0.8, rep(1, 12L), 0.3) / 13.1)
+
+  # a range inside one point-to-point span: a single point has weight 1
+  res_one <- create_target("schlA", 4.2, 5, 1, age_max = 5.6)
+  expect_equal(res_one$weight, 1)
+
+  res_hi <- suppressMessages(create_target("schlA", 5, 5, 1, age_max = 8.5))
+  expect_equal(res_hi$age, 5:8)
+  expect_equal(res_hi$weight, c(1, 1, 1, 0.5) / 3.5)
+
+  # an age range is half-open: points are the whole ages in [age_min, age_max)
+  res_ho <- suppressMessages(create_target("schlA", 0, 5, 1, age_max = 5))
+  expect_equal(res_ho$age, 0:4)
+})
+
+test_that("create_target snapshot mode anchors age ranges on the oldest age", {
   res <- suppressMessages(create_target(
     location = "schlA",
     age_min = c(5, 11),
@@ -658,102 +704,114 @@ test_that("create_target snapshot mode anchors age groups on the oldest age", {
   expect_equal(res_single$cohort, c(7L, 6L, 5L))
 })
 
-test_that("create_target accepts explicit obs_id and weight", {
-  # 'recycle' mode: single values and exactly recycling vectors
-  res <- create_target(
-    location = "schlA",
-    age_min = 5:7,
-    cohort = c(16, 15, 14),
-    dose = 2,
-    mode = "recycle",
-    obs_id = "ages 5-7",
-    weight = c(0.5, 0.3, 0.2)
-  )
-  expect_equal(res$obs_c_id, rep(1L, 3L))
-  expect_equal(res$obs_id, rep("ages 5-7", 3L))
-  expect_equal(res$weight, c(0.5, 0.3, 0.2))
-  expect_equal(
-    names(res),
-    c("obs_c_id", "loc_id", "age", "cohort", "dose", "weight", "obs_id")
-  )
-
-  # observations are numbered by first appearance and rows grouped by observation
-  res_two <- create_target(
-    location = c("schlA", "schlB", "schlA"),
-    age_min = c(5, 6, 7),
-    cohort = c(16, 15, 14),
-    dose = c(2, 2, 2),
-    mode = "error",
-    obs_id = c("b", "a", "b"),
-    weight = c(0.5, 1, 0.5)
-  )
-  expect_equal(res_two$obs_id, c("b", "b", "a"))
-  expect_equal(res_two$obs_c_id, c(1L, 1L, 2L))
-  expect_equal(res_two$age, c(5, 7, 6))
-
-  # 'recycle' mode: must recycle exactly across the rows
-  res_rec <- create_target(
-    location = "schlA",
-    age_min = c(5, 6, 7, 8),
-    cohort = c(16, 15, 14, 13),
-    dose = 2,
-    mode = "recycle",
-    obs_id = c("x", "y"),
-    weight = 0.5
-  )
-  expect_equal(res_rec$obs_c_id, c(1L, 1L, 2L, 2L))
-  expect_equal(res_rec$age, c(5, 7, 6, 8))
-  expect_error(
-    create_target(
-      location = "schlA",
-      age_min = c(5, 6, 7, 8),
-      cohort = 16,
-      dose = 2,
-      mode = "recycle",
-      weight = c(0.5, 0.25, 0.25)
-    ),
-    err_pattern(ERR_TARGET_WEIGHT_LEN, mode = "recycle", args = "weight")
-  )
-
-  # a vector must recycle exactly, or in 'error' mode match the others
-  expect_error(
-    create_target(
-      location = c("schlA", "schlB", "schlA"),
-      age_min = c(5, 6, 7),
+test_that("create_target error mode reuses length-1 arguments with one message", {
+  expect_message(
+    res <- create_target(
+      location = c("schlA", "schlB", "schlC"),
+      age_min = 5,
       cohort = c(16, 15, 14),
-      dose = c(2, 2, 2),
-      mode = "error",
-      weight = c(0.5, 0.5)
+      dose = 2
     ),
-    err_pattern(ERR_TARGET_WEIGHT_LEN, mode = "error", args = "weight")
-  )
-  expect_error(
-    create_target(
-      location = c("schlA", "schlB"),
-      age_min = c(5, 6),
-      cohort = c(16, 15),
-      dose = 2,
-      mode = "recycle",
-      obs_id = c("a", "b", "c")
+    err_pattern(
+      MSG_TARGET_REUSED_ARGS,
+      args = "age_min, age_max, dose",
+      n_rows = 3
     ),
-    err_pattern(ERR_TARGET_WEIGHT_LEN, args = "obs_id")
+    class = "imugap_message"
   )
+  expect_equal(res$age, rep(5L, 3L))
+  expect_equal(res$dose, rep(2, 3L))
 
-  # grids of combinations take neither
-  expect_error(
-    create_target(
-      location = c("schlA", "schlB"),
-      age_min = c(5, 6),
-      cohort = 16,
-      dose = 2,
-      mode = "enumerate",
-      weight = c(0.5, 0.5)
-    ),
-    err_pattern(ERR_TARGET_GRID_WEIGHTS, mode = "enumerate", args = "weight")
-  )
+  # nothing to extend: no message
+  expect_no_message(create_target("schlA", age_min = 5, cohort = 14, dose = 2))
+  expect_no_message(create_target(
+    location = c("schlA", "schlB"),
+    age_min = c(5, 6),
+    cohort = c(14, 13),
+    dose = c(1, 2)
+  ))
 })
 
-test_that("create_target validates age ranges and observation labels", {
+test_that("create_target takes weights as a list with one vector per age range", {
+  w <- list(c(5, 4, 3, 2, 1), c(3, 2, 1))
+  expect_message(
+    res <- create_target(
+      location = c("schlA", "schlB"),
+      age_min = c(0, 5),
+      age_max = c(5, 8),
+      cohort = 14,
+      dose = 2,
+      mode = "enumerate",
+      weight = w
+    ),
+    err_pattern(MSG_TARGET_WEIGHTS_NORMALIZED, n_obs = 4),
+    class = "imugap_message"
+  )
+  expect_equal(res[obs_c_id == 1L, weight], w[[1L]] / 15)
+  expect_equal(res[obs_c_id == 4L, weight], w[[2L]] / 6)
+  expect_equal(res[, sum(weight), by = obs_c_id]$V1, rep(1, 4L))
+
+  # weights that already sum to 1 are not announced
+  expect_no_message(create_target(
+    "schlA",
+    age_min = 0,
+    age_max = 2,
+    cohort = 4,
+    dose = 1,
+    weight = list(c(0.25, 0.75))
+  ))
+
+  # fractional ends scale the supplied weight of the end points by the width covered
+  frac <- create_target(
+    "schlA",
+    age_min = 4.5,
+    age_max = 7,
+    cohort = 4,
+    dose = 1,
+    weight = list(c(1, 1))
+  ) |>
+    suppressMessages()
+  expect_equal(frac$weight, c(0.5, 1) / 1.5)
+
+  # 'strict' mode: one element per observation; 'recycle': recycling exactly
+  err <- suppressMessages(create_target(
+    location = c("schlA", "schlB"),
+    age_min = c(0, 5),
+    age_max = c(2, 7),
+    cohort = c(14, 14),
+    dose = 2,
+    weight = list(c(1, 3), c(1, 1))
+  ))
+  expect_equal(err$weight, c(0.25, 0.75, 0.5, 0.5))
+  rec <- suppressMessages(create_target(
+    location = c("schlA", "schlB", "schlC", "schlD"),
+    age_min = 0,
+    age_max = 2,
+    cohort = 14,
+    dose = 2,
+    mode = "recycle",
+    weight = list(c(1, 3), c(1, 1))
+  ))
+  expect_equal(rec$weight, c(0.25, 0.75, 0.5, 0.5, 0.25, 0.75, 0.5, 0.5))
+})
+
+test_that("create_target takes weights as a function of age", {
+  res <- create_target(
+    location = "schlA",
+    age_min = c(5, 11),
+    age_max = c(8, 13),
+    cohort = 14,
+    dose = 2,
+    mode = "enumerate",
+    weight = function(age) age - 3
+  ) |>
+    expect_silent()
+  first <- res[obs_c_id == 1L]
+  expect_equal(first$weight, (first$age - 3) / sum(first$age - 3))
+  expect_equal(res[, sum(weight), by = obs_c_id]$V1, rep(1, 2L))
+})
+
+test_that("create_target validates age ranges and weights", {
   expect_error(
     create_target(
       "schlA",
@@ -771,203 +829,111 @@ test_that("create_target validates age ranges and observation labels", {
       age_max = c(6, 8),
       cohort = 1,
       dose = 1,
-      mode = "recycle"
+      mode = "enumerate"
     ),
     err_pattern(ERR_TARGET_AGE_RANGE, rows = 2)
   )
   expect_error(
-    create_target(
-      "schlA",
-      age_min = 5,
-      age_max = 11,
-      cohort = 14,
-      dose = 2,
-      weight = 0.5
-    ),
-    err_pattern(ERR_TARGET_GROUP_WITH_WEIGHTS)
+    create_target("schlA", age_min = 4.2, age_max = 4.8, cohort = 1, dose = 1),
+    err_pattern(ERR_TARGET_RANGE_EMPTY, rows = 1)
+  )
+
+  # lists: one entry per observation, one positive finite number per whole age
+  base_args <- list("schlA", age_min = 0, age_max = 2, cohort = 1, dose = 1)
+  expect_error(
+    do.call(create_target, c(base_args, list(weight = c(1, 1)))),
+    err_pattern(ERR_TARGET_WEIGHT_LIST, mode = "strict", n_entries = 1)
+  )
+  expect_error(
+    do.call(create_target, c(base_args, list(weight = list(c(1, 1), c(1, 1))))),
+    err_pattern(ERR_TARGET_WEIGHT_LIST, mode = "strict")
+  )
+  expect_error(
+    do.call(create_target, c(base_args, list(weight = list(c(1, 1, 1))))),
+    err_pattern(ERR_TARGET_WEIGHT_POINTS, entries = 1)
+  )
+  expect_error(
+    do.call(create_target, c(base_args, list(weight = list(c(1, -1))))),
+    err_pattern(ERR_TARGET_WEIGHT_POINTS, entries = 1)
   )
   expect_error(
     create_target(
-      "schlA",
-      age_min = 5,
-      age_max = 11,
-      cohort = 14,
-      dose = 2,
-      obs_id = "a"
+      c("schlA", "schlB"),
+      age_min = c(0, 0),
+      age_max = c(2, 2),
+      cohort = 1,
+      dose = 1,
+      mode = "recycle",
+      weight = list(c(1, 1), c(1, 1), c(1, 1))
     ),
-    err_pattern(ERR_TARGET_GROUP_WITH_WEIGHTS)
+    err_pattern(ERR_TARGET_WEIGHT_LIST, mode = "recycle")
   )
   expect_error(
-    create_target(
-      location = c("schlA", "schlB"),
-      age_min = c(5, 6),
-      cohort = c(16, 15),
-      dose = 2,
-      obs_id = c("a", NA)
-    ),
-    err_pattern(ERR_TARGET_OBS_ID_PARTIAL)
-  )
-})
-
-test_that("create_target output canonicalizes against a fit", {
-  fit <- make_mock_fit()
-  grp <- suppressMessages(create_target(
-    location = "schlA",
-    age_min = 1,
-    age_max = 4,
-    cohort = 5,
-    dose = 1
-  ))
-  res <- canonicalize_target(grp, fit)
-  expect_equal(res$obs_c_id, rep(1L, 3L))
-  expect_equal(sum(res$weight), 1)
-  expect_equal(target_observations(res)$age_max, 4L)
-})
-
-test_that("create_target weights ages within age groups by a function or a named vector", {
-  by_name <- c("5" = 50, "6" = 30, "7" = 20)
-  named <- create_target(
-    "schlA",
-    age_min = 5,
-    age_max = 8,
-    cohort = 14,
-    dose = 2,
-    weight = by_name
-  ) |>
-    expect_silent()
-  expect_equal(named$age, 5:7)
-  expect_equal(named$weight, unname(by_name) / sum(by_name))
-
-  by_fn <- create_target(
-    "schlA",
-    age_min = 5,
-    age_max = 8,
-    cohort = 14,
-    dose = 2,
-    weight = function(age) c(50, 30, 20)[age - 4]
-  )
-  expect_equal(by_fn$weight, named$weight)
-
-  # relative weights apply to every group, normalized within each; partial years scale
-  groups <- create_target(
-    c("schlA", "schlB"),
-    age_min = c(5, 5),
-    age_max = c(7, 8),
-    cohort = 14,
-    dose = 2,
-    mode = "enumerate",
-    weight = function(age) age - 3
-  )
-  sums <- groups[, list(total = sum(weight)), by = obs_c_id]
-  expect_equal(sums$total, rep(1, nrow(sums)))
-  first <- groups[obs_c_id == 1L]
-  expect_equal(first$weight, (first$age - 3) / sum(first$age - 3))
-
-  frac <- create_target(
-    "schlA",
-    age_min = 5,
-    age_max = 7.5,
-    cohort = 14,
-    dose = 2,
-    weight = function(age) rep(1, length(age))
-  )
-  expect_equal(frac$weight, c(1, 1, 0.5) / 2.5)
-})
-
-test_that("create_target validates weights by age", {
-  expect_error(
-    create_target(
-      "schlA",
-      age_min = 5,
-      age_max = 8,
-      cohort = 14,
-      dose = 2,
-      weight = c("5" = 1, "6" = 1)
-    ),
-    err_pattern(ERR_TARGET_AGE_WEIGHT, ages = "7")
-  )
-  expect_error(
-    create_target(
-      "schlA",
-      age_min = 5,
-      age_max = 7,
-      cohort = 14,
-      dose = 2,
-      weight = function(age) c(1, -1)
-    ),
-    err_pattern(ERR_TARGET_AGE_WEIGHT, ages = "6")
-  )
-  expect_error(
-    create_target(
-      "schlA",
-      age_min = 5,
-      age_max = 7,
-      cohort = 14,
-      dose = 2,
-      weight = function(age) 1
-    ),
+    do.call(create_target, c(base_args, list(weight = function(age) -age))),
     err_pattern(ERR_TARGET_AGE_WEIGHT)
   )
   expect_error(
-    create_target(
-      "schlA",
+    do.call(create_target, c(base_args, list(weight = function(age) 1))),
+    err_pattern(ERR_TARGET_AGE_WEIGHT)
+  )
+})
+
+test_that("create_target recycle mode announces the arguments it extends", {
+  expect_message(
+    res <- create_target(
+      location = c("schlA", "schlB", "schlC", "schlD"),
+      age_min = c(5, 6),
+      cohort = 14,
+      dose = c(1, 2, 3, 4),
+      mode = "recycle"
+    ),
+    err_pattern(
+      MSG_TARGET_RECYCLED_ARGS,
+      args = "age_min, age_max, cohort",
+      n_rows = 4
+    ),
+    class = "imugap_message"
+  )
+  expect_equal(res$age, c(5, 6, 5, 6))
+
+  # a weight list shorter than the observations is extended too
+  expect_message(
+    suppressWarnings(create_target(
+      location = c("schlA", "schlB"),
+      age_min = 0,
+      age_max = 2,
+      cohort = 1,
+      dose = 1,
+      mode = "recycle",
+      weight = list(c(0.5, 0.5))
+    )),
+    err_pattern(
+      MSG_TARGET_RECYCLED_ARGS,
+      args = "age_min, age_max, cohort, dose, weight"
+    ),
+    class = "imugap_message"
+  )
+
+  # nothing extended: no message
+  expect_no_message(create_target(
+    location = c("schlA", "schlB"),
+    age_min = c(5, 6),
+    cohort = c(14, 13),
+    dose = c(1, 2),
+    mode = "recycle"
+  ))
+})
+
+test_that("create_target accepts the deprecated 'error' mode with a warning", {
+  expect_warning(
+    res <- create_target(
+      "A",
       age_min = 5,
       cohort = 14,
       dose = 2,
-      weight = function(age) 1
+      mode = "error"
     ),
-    err_pattern(ERR_TARGET_AGE_WEIGHT_NO_GROUP)
-  )
-})
-
-test_that("create_target rejects explicit obs_id or weight in grid modes", {
-  for (m in c("enumerate", "snapshot")) {
-    expect_error(
-      create_target(
-        "A",
-        age_min = 5:7,
-        cohort = 14,
-        dose = 2,
-        mode = m,
-        obs_id = "g"
-      ),
-      err_pattern(ERR_TARGET_GRID_WEIGHTS, mode = m, args = "obs_id")
-    )
-    expect_error(
-      create_target(
-        "A",
-        age_min = 5:7,
-        cohort = 14,
-        dose = 2,
-        mode = m,
-        weight = 1
-      ),
-      err_pattern(ERR_TARGET_GRID_WEIGHTS, mode = m, args = "weight")
-    )
-  }
-})
-
-test_that("create_target treats a unit weight with age groups as no weights", {
-  res <- create_target(
-    "A",
-    age_min = 5,
-    age_max = 8,
-    cohort = 14,
-    dose = 2,
-    weight = 1
-  ) |>
-    suppressMessages()
-  expect_equal(res$weight, rep(1 / 3, 3))
-})
-
-test_that("create_target accepts the deprecated age argument with a warning", {
-  expect_warning(
-    res <- create_target("A", age = 5, cohort = 14, dose = 2),
-    err_pattern(MSG_TARGET_AGE_DEPRECATED)
+    err_pattern(MSG_TARGET_MODE_DEPRECATED)
   )
   expect_equal(res$age, 5)
-  expect_error(
-    create_target("A", age_min = 5, age = 5, cohort = 14, dose = 2),
-    err_pattern(ERR_TARGET_AGE_DEPRECATED_BOTH)
-  )
 })
