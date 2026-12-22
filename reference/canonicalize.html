@@ -26,6 +26,7 @@ by the [sampling()] sampler and the underlying Stan models."><meta property="og:
     <li><hr class="dropdown-divider"></li>
     <li><h6 class="dropdown-header" data-toc-skip>User Guides &amp; Deep Dives</h6></li>
     <li><a class="dropdown-item" href="../articles/example_data.html">Included Example Data &amp; Validation</a></li>
+    <li><a class="dropdown-item" href="../articles/predict_targets.html">Building Prediction Targets</a></li>
     <li><a class="dropdown-item" href="../articles/user_specified_layers.html">Flexible Location Layers</a></li>
     <li><a class="dropdown-item" href="../articles/examining_fits.html">Fit Inspection &amp; Stan Diagnostics</a></li>
     <li><a class="dropdown-item" href="../articles/leave_some_out.html">Model Evaluation &amp; PSIS-LOO Cross-Validation</a></li>
@@ -106,7 +107,8 @@ will be assumed <code>NA</code>. See Details.</p></li>
 
 
 <dt id="arg-populations">populations<a class="anchor" aria-label="anchor" href="#arg-populations"></a></dt>
-<dd><p>a <code>[data.frame()]</code> containing observation metadata, with columns:</p><ul><li><p><code>obs_id</code>, any type; the observation the row concerns (i.e. id shared with
+<dd><p>a <code>[data.frame()]</code> containing observation metadata, one row per
+point population, with columns:</p><ul><li><p><code>obs_id</code>, any type; the observation the row concerns (i.e. id shared with
 an observations data object)</p></li>
 <li><p><code>loc_id</code>, any type; the location the row concerns (i.e. id shared with a
 locations data object)</p></li>
@@ -247,10 +249,13 @@ as converting that meta-data to use the canonical id formats.</p>
 <p>Weights must be non-negative, finite numbers with no <code>NA</code> values. If not
 explicitly supplied, weights default to 1 for observations with a single
 contributing row.</p>
-<p>Regarding "cohorts" and "ages": these are counted from 1, by 1 "unit". You
-can imagine the units are whatever resolution is appropriate for your data:
-months, quarters, years, etc. As long as these are used consistently,
-estimation will work, and take on the unit meaning you used for input.</p>
+<p>Regarding "cohorts" and "ages": these are counted from 1, in <em>time steps</em>. A time
+step is whatever resolution suits your data (e.g. weeks, months, quarters, or
+years); <code>imuGAP</code> does not assume any particular one. As long as you use it
+consistently, including in the <code>dose_schedule</code> of <code>[imugap_options()]</code>, estimation
+takes on the meaning of your unit. Examples in this package use yearly steps.</p>
+<p>A <em>point</em> population is a single location, age, cohort, and dose. Each row of
+<code>populations</code>, and of a prediction target, describes one point population.</p>
 </div>
 
     </div>

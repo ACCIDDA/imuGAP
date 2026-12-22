@@ -134,6 +134,13 @@ observations or composite observations that mix multiple age groups or
 populations), see **[our example
 datasets](https://accidda.github.io/imuGAP/articles/example_data.md)**.
 
+`imuGAP` counts ages and cohorts in *time steps*, in whatever unit your
+data use (weeks, months, years, and so on). The example data use yearly
+steps, so ages here are years. If your steps differ, set the
+`dose_schedule` in
+[`imugap_options()`](https://accidda.github.io/imuGAP/reference/imugap_options.md)
+to match.
+
 ------------------------------------------------------------------------
 
 ### 2. Fitting the Model
@@ -180,17 +187,17 @@ fit_sim
 #> post-warmup draws per chain=125, total post-warmup draws=500.
 #> 
 #>                 mean se_mean   sd  2.5%   50% 97.5% n_eff Rhat
-#> beta_bs[1]     -1.67    0.00 0.03 -1.73 -1.67 -1.60  1202 1.00
-#> beta_bs[2]     -1.87    0.00 0.05 -1.98 -1.87 -1.77   995 1.00
-#> beta_bs[3]     -2.46    0.00 0.09 -2.64 -2.46 -2.29   971 1.00
-#> beta_bs[4]     -3.12    0.00 0.10 -3.34 -3.12 -2.93   971 1.00
-#> beta_bs[5]     -2.56    0.00 0.09 -2.73 -2.56 -2.37  1014 1.00
-#> sigma_layer[1]  0.58    0.02 0.31  0.21  0.50  1.41   265 1.00
-#> sigma_layer[2]  0.71    0.01 0.12  0.51  0.69  1.00   222 1.01
-#> lambda_raw[1]   1.03    0.00 0.03  0.97  1.02  1.08  1053 1.00
-#> lambda_raw[2]   1.07    0.00 0.02  1.04  1.07  1.10   875 1.00
+#> beta_bs[1]     -1.67    0.00 0.03 -1.73 -1.66 -1.61   888 1.01
+#> beta_bs[2]     -1.87    0.00 0.05 -1.97 -1.87 -1.78   935 1.01
+#> beta_bs[3]     -2.46    0.00 0.08 -2.63 -2.46 -2.30   893 1.01
+#> beta_bs[4]     -3.12    0.00 0.10 -3.31 -3.13 -2.93   853 1.00
+#> beta_bs[5]     -2.55    0.00 0.09 -2.73 -2.55 -2.39   483 1.01
+#> sigma_layer[1]  0.64    0.05 0.41  0.20  0.50  1.74    74 1.05
+#> sigma_layer[2]  0.70    0.01 0.12  0.52  0.68  1.00   270 1.01
+#> lambda_raw[1]   1.03    0.00 0.03  0.97  1.03  1.08   758 1.00
+#> lambda_raw[2]   1.07    0.00 0.02  1.04  1.07  1.10   444 1.01
 #> 
-#> Samples were drawn using NUTS(diag_e) at Wed Dec  9 19:35:47 2026.
+#> Samples were drawn using NUTS(diag_e) at Tue Dec 22 20:41:03 2026.
 #> For each parameter, n_eff is a crude measure of effective sample size,
 #> and Rhat is the potential scale reduction factor on split chains (at 
 #> convergence, Rhat=1).
@@ -261,14 +268,14 @@ reference_cohort <- max(populations_sim$cohort) - diff(range(ages))
 
 target_sim <- create_target(
   location = locs$loc_id,
-  age = ages,
+  age_min = ages,
   cohort = reference_cohort,
   dose = c(1, 2),
   mode = "snapshot"
 )
 head(target_sim)
 #>    obs_c_id                   loc_id   age cohort  dose weight
-#>       <int>                   <char> <int>  <int> <num>  <num>
+#>       <int>                   <char> <int>  <num> <num>  <num>
 #> 1:        1                    State     2     30     1      1
 #> 2:        2                  Scruggs     2     30     1      1
 #> 3:        3                   Simone     2     30     1      1
@@ -276,6 +283,56 @@ head(target_sim)
 #> 5:        5        Blue Heron School     2     30     1      1
 #> 6:        6 Bluebird Learning Center     2     30     1      1
 ```
+
+Each row of this target is a point population (a single location, age,
+cohort, and dose), and
+[`predict()`](https://rdrr.io/r/stats/predict.html) returns one coverage
+for each row. You can also predict a coverage for an age group, as the
+observations in your fit can cover several ages. Give the half-open
+range `[age_min, age_max)` of each group, and `imuGAP` predicts one
+coverage by combining the point populations at the ages the group spans,
+weighting them equally. For example, the following target asks for
+state-wide two-dose coverage at ages 5 to 10 (`[5, 11)`) and 11 to 18
+(`[11, 19)`). In snapshot mode, `cohort` remains the cohort of the
+oldest age, 18 here:
+
+``` r
+
+target_groups <- create_target(
+  location = locs[layer == 1L, loc_id],
+  age_min = c(5, 11),
+  age_max = c(11, 19),
+  cohort = reference_cohort,
+  dose = 2,
+  mode = "snapshot"
+)
+#> weighting the ages within 2 target observation(s) uniformly, as population sizes by age are assumed equal; to weight them differently, supply `weight`
+target_groups
+#>     obs_c_id loc_id   age cohort  dose    weight
+#>        <int> <char> <int>  <num> <num>     <num>
+#>  1:        1  State     5     27     2 0.1666667
+#>  2:        1  State     6     26     2 0.1666667
+#>  3:        1  State     7     25     2 0.1666667
+#>  4:        1  State     8     24     2 0.1666667
+#>  5:        1  State     9     23     2 0.1666667
+#>  6:        1  State    10     22     2 0.1666667
+#>  7:        2  State    11     21     2 0.1250000
+#>  8:        2  State    12     20     2 0.1250000
+#>  9:        2  State    13     19     2 0.1250000
+#> 10:        2  State    14     18     2 0.1250000
+#> 11:        2  State    15     17     2 0.1250000
+#> 12:        2  State    16     16     2 0.1250000
+#> 13:        2  State    17     15     2 0.1250000
+#> 14:        2  State    18     14     2 0.1250000
+```
+
+The `obs_c_id` column numbers the age groups, and each row’s `weight` is
+its share of its group. To weight ages differently, for example by
+population size, give
+[`create_target()`](https://accidda.github.io/imuGAP/reference/create_target.md)
+a `weight` as a list of weights for each age range, or a function of
+age. The “Building Prediction Targets” vignette covers this and the
+other ways to build targets.
 
 ------------------------------------------------------------------------
 
@@ -293,16 +350,22 @@ series_preds <- predict(object = fit_sim, target = series_target, posterior_size
 #> sub-sample of 100 posterior draws and does not check whether it is adequate
 #> (chain mixing, effective sample size); verify sufficiency statistics yourself
 #> 
-#>  Elapsed Time: 0.011 seconds (Generated Quantities)
+#>  Elapsed Time: 0.014 seconds (Generated Quantities)
 predict_sim <- predict(object = fit_sim, target = target_sim, posterior_size = 100)
 #> Warning in subset_draws_tail(draws_array, posterior_size): predict() is using a
 #> sub-sample of 100 posterior draws and does not check whether it is adequate
 #> (chain mixing, effective sample size); verify sufficiency statistics yourself
 #> 
-#>  Elapsed Time: 0.011 seconds (Generated Quantities)
+#>  Elapsed Time: 0.015 seconds (Generated Quantities)
+predict_groups <- predict(object = fit_sim, target = target_groups, posterior_size = 100)
+#> Warning in subset_draws_tail(draws_array, posterior_size): predict() is using a
+#> sub-sample of 100 posterior draws and does not check whether it is adequate
+#> (chain mixing, effective sample size); verify sufficiency statistics yourself
+#> 
+#>  Elapsed Time: 0.012 seconds (Generated Quantities)
 predict_sim
 #> An imuGAP predictions object (`imugap_predict`):
-#>   Targets:   952 target population slices across 28 locations
+#>   Targets:   952 target observations across 28 locations
 #>   Posterior: 100 draws (4 chains x 25 iterations)
 #> 
 #> Use summary() to compute quantiles or as.data.frame() to convert to a long table.
@@ -395,42 +458,59 @@ summary_predict <- summary(predict_sim)
 # Filter coverage estimate statistics to a specific target slice (e.g. age 5, dose 2)
 subset(
   summary_predict,
-  age == 5 & dose == 2,
-  select = -c(age, dose, weight, cohort, obs_c_id, loc_c_id)
+  age_min == 5 & dose == 2,
+  select = -c(age_min, age_max, dose, cohort, obs_c_id)
 ) |>
   print(row.names = FALSE)
 #>                     loc_id      mean      q2_5       q50     q97_5
 #>                     <char>     <num>     <num>     <num>     <num>
-#>                      State 0.8912016 0.8880800 0.8910096 0.8941336
-#>                    Scruggs 0.8943771 0.8911760 0.8943626 0.8973219
-#>                     Simone 0.8691434 0.8644486 0.8691003 0.8738411
-#>                     Watson 0.9099162 0.9065375 0.9099203 0.9132879
-#>          Blue Heron School 0.9127644 0.9058114 0.9127965 0.9195902
-#>   Bluebird Learning Center 0.9246222 0.9165624 0.9250418 0.9326483
-#>            Catbird Academy 0.8917183 0.8872549 0.8918851 0.8964170
-#>       Chickadee Elementary 0.9079190 0.8972879 0.9083981 0.9175796
-#>           Finch Elementary 0.8960367 0.8844863 0.8949824 0.9105456
-#>      Flycatcher Elementary 0.9291490 0.9221167 0.9291687 0.9378188
-#>           Nuthatch Academy 0.9042049 0.8995113 0.9041543 0.9085886
-#>             Sparrow School 0.9210138 0.9144651 0.9209221 0.9262816
-#>  Towhee Children's Academy 0.8407805 0.8331998 0.8408325 0.8486131
-#>         Warbler Elementary 0.8558191 0.8400872 0.8559662 0.8706235
-#>             Bunting School 0.7989606 0.7837046 0.7995507 0.8137589
-#>           Cardinal Academy 0.6850781 0.6425215 0.6862573 0.7229440
-#>           Egret Elementary 0.9200927 0.9139441 0.9198731 0.9266714
-#>   Grosbeak Learning Center 0.6932202 0.6572839 0.6939025 0.7228155
-#>           Junco Elementary 0.8917979 0.8860748 0.8919543 0.8973684
-#>       Oriole Youth Academy 0.8731304 0.8641895 0.8729297 0.8811415
-#>            Tanager Academy 0.9354695 0.9288302 0.9357707 0.9416153
-#>       Cormorant Elementary 0.9099245 0.9031256 0.9102365 0.9152876
-#>       Goldfinch Elementary 0.9081209 0.8996640 0.9084043 0.9179746
-#>         Kingfisher Academy 0.8889430 0.8742870 0.8883529 0.9018398
-#>    Kinglet Learning Center 0.9336563 0.9272365 0.9336089 0.9375984
-#>          Meadowlark School 0.8932766 0.8829845 0.8933782 0.9024599
-#>        Mockingbird Academy 0.8953780 0.8854725 0.8945159 0.9043698
-#>               Vireo School 0.9338341 0.9263355 0.9337062 0.9411122
+#>                      State 0.8915152 0.8889092 0.8918560 0.8931719
+#>                    Scruggs 0.8947067 0.8916475 0.8949372 0.8968374
+#>                     Simone 0.8694146 0.8648146 0.8697059 0.8735276
+#>                     Watson 0.9102417 0.9076564 0.9099009 0.9137589
+#>          Blue Heron School 0.9132440 0.9083899 0.9133809 0.9173315
+#>   Bluebird Learning Center 0.9257842 0.9167308 0.9275097 0.9338191
+#>            Catbird Academy 0.8925421 0.8872278 0.8930801 0.8961871
+#>       Chickadee Elementary 0.9049691 0.8956757 0.9035020 0.9148826
+#>           Finch Elementary 0.8979066 0.8850734 0.8990868 0.9083011
+#>      Flycatcher Elementary 0.9312974 0.9250166 0.9312771 0.9366909
+#>           Nuthatch Academy 0.9047688 0.9003352 0.9053126 0.9076697
+#>             Sparrow School 0.9207646 0.9078074 0.9213839 0.9286044
+#>  Towhee Children's Academy 0.8413119 0.8319178 0.8414831 0.8480339
+#>         Warbler Elementary 0.8556604 0.8407712 0.8540125 0.8686005
+#>             Bunting School 0.7962317 0.7862598 0.7950294 0.8102248
+#>           Cardinal Academy 0.6948016 0.6523243 0.6975327 0.7203055
+#>           Egret Elementary 0.9215721 0.9121049 0.9226345 0.9279682
+#>   Grosbeak Learning Center 0.6859629 0.6619383 0.6833793 0.7156067
+#>           Junco Elementary 0.8926895 0.8874979 0.8928338 0.8982197
+#>       Oriole Youth Academy 0.8726882 0.8656378 0.8722142 0.8811807
+#>            Tanager Academy 0.9357614 0.9288684 0.9360416 0.9420380
+#>       Cormorant Elementary 0.9090038 0.9045462 0.9088974 0.9130664
+#>       Goldfinch Elementary 0.9106800 0.8999904 0.9121328 0.9179229
+#>         Kingfisher Academy 0.8887241 0.8770440 0.8884030 0.8979059
+#>    Kinglet Learning Center 0.9348161 0.9291975 0.9357102 0.9404676
+#>          Meadowlark School 0.8915990 0.8814929 0.8932618 0.9028255
+#>        Mockingbird Academy 0.8963488 0.8877534 0.8965657 0.9064741
+#>               Vireo School 0.9338094 0.9275245 0.9342033 0.9391127
 #>                     loc_id      mean      q2_5       q50     q97_5
 #>                     <char>     <num>     <num>     <num>     <num>
+```
+
+The predictions have one entry per observation, with its age range
+`[age_min, age_max)`. For the age groups, the summary gives one coverage
+for each group:
+
+``` r
+
+summary(predict_groups)
+#>    obs_c_id loc_id age_min age_max cohort  dose      mean      q2_5       q50
+#>       <int> <char>   <int>   <int>  <int> <int>     <num>     <num>     <num>
+#> 1:        1  State       5      11     22     2 0.9352385 0.9315578 0.9353478
+#> 2:        2  State      11      19     14     2 0.9297754 0.9251799 0.9298228
+#>        q97_5
+#>        <num>
+#> 1: 0.9390062
+#> 2: 0.9346406
 ```
 
 ------------------------------------------------------------------------
@@ -447,7 +527,7 @@ county:
 school_now <- summary_predict[
   locs[layer == 3L, .(loc_id, county = parent_id)],
   on = .(loc_id)
-][dose == 2 & age >= 5]
+][dose == 2 & age_min >= 5]
 
 plot_coverage_snapshot(school_now) +
   facet_grid(county ~ ., scales = "free_y", space = "free_y")
@@ -559,7 +639,7 @@ ages <- 2:18
 reference_cohort <- max(populations_sim$cohort) - diff(range(ages))
 target_sim <- create_target(
   location = locs$loc_id,
-  age = ages,
+  age_min = ages,
   cohort = reference_cohort,
   dose = c(1, 2),
   mode = "snapshot"
@@ -612,7 +692,7 @@ summary_predict <- summary(predict_sim)
 school_now <- summary_predict[
   locs[layer == 3L, .(loc_id, county = parent_id)],
   on = .(loc_id)
-][dose == 2 & age >= 5]
+][dose == 2 & age_min >= 5]
 p_now <- plot_coverage_snapshot(school_now) +
   facet_grid(county ~ ., scales = "free_y", space = "free_y")
 print(p_now)

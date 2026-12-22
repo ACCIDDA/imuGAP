@@ -11,7 +11,7 @@
   : Canonicalize imuGAP Data Objects
 
 - [`canonicalize_target()`](https://accidda.github.io/imuGAP/reference/canonicalize_target.md)
-  : Canonicalize a target grid against a fit
+  : Canonicalize a target against a fit
 
 - [`compute_phi()`](https://accidda.github.io/imuGAP/reference/compute_phi.md)
   : Compute hierarchical saturation probabilities and link parameters
@@ -20,7 +20,7 @@
   : Create observation populations
 
 - [`create_target()`](https://accidda.github.io/imuGAP/reference/create_target.md)
-  : Construct a target grid for prediction
+  : Construct a target for prediction
 
 - [`extract_imugap()`](https://accidda.github.io/imuGAP/reference/extract_imugap.md)
   : Custom imuGAP fit extraction

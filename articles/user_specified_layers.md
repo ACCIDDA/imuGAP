@@ -135,16 +135,16 @@ fit_sim_2layer
 #> post-warmup draws per chain=125, total post-warmup draws=500.
 #> 
 #>                 mean se_mean   sd  2.5%   50% 97.5% n_eff Rhat
-#> beta_bs[1]     -1.68    0.00 0.03 -1.74 -1.68 -1.61   406 1.01
-#> beta_bs[2]     -1.89    0.00 0.06 -1.99 -1.88 -1.78   927 1.00
-#> beta_bs[3]     -2.50    0.00 0.09 -2.68 -2.50 -2.32   701 1.01
-#> beta_bs[4]     -3.36    0.00 0.12 -3.61 -3.35 -3.14   753 1.00
-#> beta_bs[5]     -2.63    0.00 0.10 -2.81 -2.62 -2.44   694 1.01
-#> sigma_layer[1]  0.75    0.06 0.47  0.23  0.60  2.11    67 1.07
-#> lambda_raw[1]   0.99    0.00 0.03  0.94  0.99  1.04   841 1.00
-#> lambda_raw[2]   1.03    0.00 0.01  1.00  1.03  1.05   441 1.01
+#> beta_bs[1]     -1.68    0.00 0.04 -1.76 -1.68 -1.62   202 1.02
+#> beta_bs[2]     -1.88    0.00 0.06 -2.00 -1.88 -1.77   427 1.02
+#> beta_bs[3]     -2.52    0.01 0.10 -2.70 -2.51 -2.34   231 1.03
+#> beta_bs[4]     -3.35    0.00 0.12 -3.59 -3.34 -3.13   650 1.01
+#> beta_bs[5]     -2.63    0.00 0.09 -2.81 -2.63 -2.45   895 1.00
+#> sigma_layer[1]  0.76    0.06 0.47  0.25  0.63  2.01    55 1.07
+#> lambda_raw[1]   0.99    0.00 0.03  0.94  0.99  1.04   736 1.01
+#> lambda_raw[2]   1.03    0.00 0.01  1.00  1.03  1.05   744 1.01
 #> 
-#> Samples were drawn using NUTS(diag_e) at Wed Dec  9 19:36:11 2026.
+#> Samples were drawn using NUTS(diag_e) at Tue Dec 22 20:41:45 2026.
 #> For each parameter, n_eff is a crude measure of effective sample size,
 #> and Rhat is the potential scale reduction factor on split chains (at 
 #> convergence, Rhat=1).
@@ -166,7 +166,7 @@ and filter it to match each location resolution:
 # Snapshot of ages 2 to 18, for the cohorts reaching age 18 at the last observed cohort
 target_sim <- create_target(
   location = locs_3layer$loc_id,
-  age = 2:18,
+  age_min = 2:18,
   cohort = max(populations_sim$cohort) - 18,
   dose = c(1, 2),
   mode = "snapshot"
@@ -200,7 +200,7 @@ to each hierarchy):
 
 target_sim <- create_target(
   location = locs_3layer$loc_id,
-  age = 2:18,
+  age_min = 2:18,
   cohort = max(populations_sim$cohort) - 18,
   dose = c(1, 2),
   mode = "snapshot"
@@ -215,7 +215,7 @@ predict_sim <- predict(
 #> sub-sample of 100 posterior draws and does not check whether it is adequate
 #> (chain mixing, effective sample size); verify sufficiency statistics yourself
 #> 
-#>  Elapsed Time: 0.012 seconds (Generated Quantities)
+#>  Elapsed Time: 0.014 seconds (Generated Quantities)
 predict_sim_2layer <- predict(
   object = fit_sim_2layer,
   target = target_sim[
@@ -228,7 +228,7 @@ predict_sim_2layer <- predict(
 #> sub-sample of 100 posterior draws and does not check whether it is adequate
 #> (chain mixing, effective sample size); verify sufficiency statistics yourself
 #> 
-#>  Elapsed Time: 0.003 seconds (Generated Quantities)
+#>  Elapsed Time: 0.004 seconds (Generated Quantities)
 predict_sim_1layer <- predict(
   object = fit_sim_1layer,
   target = target_sim[
@@ -241,11 +241,11 @@ predict_sim_1layer <- predict(
 #> sub-sample of 100 posterior draws and does not check whether it is adequate
 #> (chain mixing, effective sample size); verify sufficiency statistics yourself
 #> 
-#>  Elapsed Time: 0 seconds (Generated Quantities)
+#>  Elapsed Time: 0.001 seconds (Generated Quantities)
 
 predict_sim_2layer
 #> An imuGAP predictions object (`imugap_predict`):
-#>   Targets:   136 target population slices across 4 locations
+#>   Targets:   136 target observations across 4 locations
 #>   Posterior: 100 draws (4 chains x 25 iterations)
 #> 
 #> Use summary() to compute quantiles or as.data.frame() to convert to a long table.
@@ -285,13 +285,13 @@ independent observations of higher resolution populations:
 state_name <- locations_sim[is.na(parent_id), loc_id]
 
 state_1layer_pred <- summary_1layer[
-  loc_id == state_name & dose == 2 & age > 4
+  loc_id == state_name & dose == 2 & age_min > 4
 ][, hierarchy := "1-Layer (State Only)"]
 state_2layer_pred <- summary_2layer[
-  loc_id == state_name & dose == 2 & age > 4
+  loc_id == state_name & dose == 2 & age_min > 4
 ][, hierarchy := "2-Layer (State/County)"]
 state_3layer_pred <- summary_3layer[
-  loc_id == state_name & dose == 2 & age > 4
+  loc_id == state_name & dose == 2 & age_min > 4
 ][, hierarchy := "3-Layer (State/County/School)"]
 
 state_cov_pred <- rbindlist(list(
@@ -307,9 +307,9 @@ h_levels_3 <- c(
 state_cov_pred[, hierarchy := factor(hierarchy, levels = h_levels_3)]
 
 true_state_df <- latent_params_sim$coverage[
-  predict_sim$target[loc_id == state_name & dose == 2 & age > 4],
-  on = .(loc_id, cohort, age, dose),
-  .(age, coverage)
+  predict_sim$target[loc_id == state_name & dose == 2 & age_min > 4],
+  on = .(loc_id, cohort, age = age_min, dose),
+  .(age_min = age, coverage)
 ]
 
 true_state_faceted <- rbindlist(lapply(h_levels_3, function(h) {
@@ -321,17 +321,17 @@ true_state_faceted <- rbindlist(lapply(h_levels_3, function(h) {
 ggplot() +
   geom_ribbon(
     data = state_cov_pred,
-    aes(x = age, ymin = q2_5, ymax = q97_5, fill = "Estimated (95% CI)"),
+    aes(x = age_min, ymin = q2_5, ymax = q97_5, fill = "Estimated (95% CI)"),
     alpha = 0.2
   ) +
   geom_line(
     data = state_cov_pred,
-    aes(x = age, y = q50, color = "Estimated (Median)"),
+    aes(x = age_min, y = q50, color = "Estimated (Median)"),
     linewidth = 1
   ) +
   geom_point(
     data = true_state_faceted,
-    aes(x = age, y = coverage, shape = "True Coverage"),
+    aes(x = age_min, y = coverage, shape = "True Coverage"),
     color = "black",
     size = 2.2
   ) +
@@ -375,10 +375,10 @@ The following plot compares County-level coverage estimates between the
 counties <- locations_sim[parent_id == state_name, loc_id]
 
 county_2layer_pred <- summary_2layer[
-  loc_id %in% counties & dose == 2 & age > 4
+  loc_id %in% counties & dose == 2 & age_min > 4
 ][, hierarchy := "2-Layer (State/County)"]
 county_3layer_pred <- summary_3layer[
-  loc_id %in% counties & dose == 2 & age > 4
+  loc_id %in% counties & dose == 2 & age_min > 4
 ][, hierarchy := "3-Layer (State/County/School)"]
 
 county_cov_pred <- rbindlist(list(county_2layer_pred, county_3layer_pred))
@@ -390,9 +390,9 @@ county_cov_pred[, loc_id := factor(
 )]
 
 true_county_df <- latent_params_sim$coverage[
-  predict_sim$target[loc_id %in% counties & dose == 2 & age > 4],
-  on = .(loc_id, cohort, age, dose),
-  .(loc_id = factor(loc_id, levels = c("Simone", "Watson", "Scruggs")), age, coverage)
+  predict_sim$target[loc_id %in% counties & dose == 2 & age_min > 4],
+  on = .(loc_id, cohort, age = age_min, dose),
+  .(loc_id = factor(loc_id, levels = c("Simone", "Watson", "Scruggs")), age_min = age, coverage)
 ]
 
 true_county_faceted <- rbindlist(lapply(h_levels_county, function(h) {
@@ -404,17 +404,17 @@ true_county_faceted <- rbindlist(lapply(h_levels_county, function(h) {
 ggplot() +
   geom_ribbon(
     data = county_cov_pred,
-    aes(x = age, ymin = q2_5, ymax = q97_5, fill = loc_id),
+    aes(x = age_min, ymin = q2_5, ymax = q97_5, fill = loc_id),
     alpha = 0.15
   ) +
   geom_line(
     data = county_cov_pred,
-    aes(x = age, y = q50, color = loc_id),
+    aes(x = age_min, y = q50, color = loc_id),
     linewidth = 0.9
   ) +
   geom_point(
     data = true_county_faceted,
-    aes(x = age, y = coverage, color = loc_id, shape = "True Coverage"),
+    aes(x = age_min, y = coverage, color = loc_id, shape = "True Coverage"),
     size = 2
   ) +
   facet_grid(. ~ hierarchy) +

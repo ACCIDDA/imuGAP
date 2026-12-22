@@ -30,7 +30,7 @@ invisibly returns `x`.
 data("fit_sim", package = "imuGAP")
 target <- create_target(
   location = "State",
-  age = 2:18,
+  age_min = 2:18,
   cohort = 12,
   dose = c(1, 2),
   mode = "snapshot"
@@ -42,7 +42,7 @@ predict_sim <- predict(fit_sim, target = target, posterior_size = 20)
 #> 
 print(predict_sim)
 #> An imuGAP predictions object (`imugap_predict`):
-#>   Targets:   34 target population slices across 1 location
+#>   Targets:   34 target observations across 1 location
 #>   Posterior: 20 draws (4 chains x 5 iterations)
 #> 
 #> Use summary() to compute quantiles or as.data.frame() to convert to a long table.

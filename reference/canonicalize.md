@@ -55,7 +55,8 @@ canonicalize_populations(
 
 - populations:
 
-  a `[data.frame()]` containing observation metadata, with columns:
+  a `[data.frame()]` containing observation metadata, one row per point
+  population, with columns:
 
   - `obs_id`, any type; the observation the row concerns (i.e. id shared
     with an observations data object)
@@ -236,11 +237,16 @@ Weights must be non-negative, finite numbers with no `NA` values. If not
 explicitly supplied, weights default to 1 for observations with a single
 contributing row.
 
-Regarding "cohorts" and "ages": these are counted from 1, by 1 "unit".
-You can imagine the units are whatever resolution is appropriate for
-your data: months, quarters, years, etc. As long as these are used
-consistently, estimation will work, and take on the unit meaning you
-used for input.
+Regarding "cohorts" and "ages": these are counted from 1, in *time
+steps*. A time step is whatever resolution suits your data (e.g. weeks,
+months, quarters, or years); `imuGAP` does not assume any particular
+one. As long as you use it consistently, including in the
+`dose_schedule` of `[imugap_options()]`, estimation takes on the meaning
+of your unit. Examples in this package use yearly steps.
+
+A *point* population is a single location, age, cohort, and dose. Each
+row of `populations`, and of a prediction target, describes one point
+population.
 
 ## Examples
 

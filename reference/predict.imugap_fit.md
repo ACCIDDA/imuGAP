@@ -18,7 +18,10 @@ predict(object, target = NULL, posterior_size = NULL, ...)
 
 - target:
 
-  a `[data.frame()]` of target populations to predict for.
+  a prediction target: the output of `[create_target()]`, or a
+  `[data.frame()]` of point populations to predict for (see
+  `[canonicalize_target()]`), optionally grouped into weighted
+  observations.
 
 - posterior_size:
 
@@ -35,14 +38,27 @@ predict(object, target = NULL, posterior_size = NULL, ...)
 ## Value
 
 an object of class `imugap_predict`, wrapping the 3D array of predicted
-draws and the canonical target dataset.
+draws (iterations x chains x observations) and a `[data.table()]`
+describing the observations, with columns `obs_c_id`, `loc_id`,
+`age_min`, `age_max`, `cohort`, and `dose` (and `obs_id`, if the target
+has one), in the order of the draws.
 
 ## Details
 
 The `[predict()]` method takes an `imugap_fit` object (typically the
-output of `[sampling()]`) and a target grid (typically output from
+output of `[sampling()]`) and a target (typically output from
 `[create_target()]`), and generates predicted coverage probabilities for
-each entry in the target.
+each observation in the target.
+
+A target works like the `observations` and `populations` used to fit a
+model: an observation is one coverage to predict, and its point
+populations (each a single location, cohort, age, and dose), with
+weights summing to 1, say how the latent coverage combines into it.
+Predicting an age group is then a weighted combination of point
+coverage, computed draw by draw, as when fitting observations that
+combine populations. The predictions have one entry per observation: its
+location, age range `[age_min, age_max)`, cohort (that of the oldest
+age), and dose.
 
 The `[predict()]` method can be used to generate estimated coverage for
 any location, cohort, or age considered within the bounds of the
@@ -72,7 +88,7 @@ data("locations_sim", package = "imuGAP")
 # through 28 (age 2), both doses
 target <- create_target(
   location = locations_sim$loc_id,
-  age = 2:18,
+  age_min = 2:18,
   cohort = 12,
   dose = c(1, 2),
   mode = "snapshot"
@@ -80,6 +96,13 @@ target <- create_target(
 
 # Generate predictions over 100 posterior draws
 preds <- predict(fit_sim, target = target, posterior_size = 100)
+
+# Predict an age group: one coverage for ages 5 to 10 (the half-open range
+# [5, 11)), combining those point populations with uniform weights
+group_target <- create_target(
+  location = "State", age_min = 5, age_max = 11, cohort = 12, dose = 2
+)
+predict(fit_sim, target = group_target, posterior_size = 100)
 # }
 }
 ```

@@ -24,6 +24,7 @@ predicted coverage probabilities."><meta property="og:image" content="https://ac
     <li><hr class="dropdown-divider"></li>
     <li><h6 class="dropdown-header" data-toc-skip>User Guides &amp; Deep Dives</h6></li>
     <li><a class="dropdown-item" href="../articles/example_data.html">Included Example Data &amp; Validation</a></li>
+    <li><a class="dropdown-item" href="../articles/predict_targets.html">Building Prediction Targets</a></li>
     <li><a class="dropdown-item" href="../articles/user_specified_layers.html">Flexible Location Layers</a></li>
     <li><a class="dropdown-item" href="../articles/examining_fits.html">Fit Inspection &amp; Stan Diagnostics</a></li>
     <li><a class="dropdown-item" href="../articles/leave_some_out.html">Model Evaluation &amp; PSIS-LOO Cross-Validation</a></li>
@@ -72,7 +73,9 @@ predicted coverage probabilities.</p>
 
 
 <dt id="arg-target">target<a class="anchor" aria-label="anchor" href="#arg-target"></a></dt>
-<dd><p>a <code>[data.frame()]</code> of target populations to predict for.</p></dd>
+<dd><p>a prediction target: the output of <code>[create_target()]</code>, or a
+<code>[data.frame()]</code> of point populations to predict for (see
+<code>[canonicalize_target()]</code>), optionally grouped into weighted observations.</p></dd>
 
 
 <dt id="arg-posterior-size">posterior_size<a class="anchor" aria-label="anchor" href="#arg-posterior-size"></a></dt>
@@ -90,13 +93,23 @@ of draws in the fit (default: <code>NULL</code>, which uses every draw).</p></dd
     <div class="section level2">
     <h2 id="value">Value<a class="anchor" aria-label="anchor" href="#value"></a></h2>
     <p>an object of class <code>imugap_predict</code>, wrapping the 3D array of predicted
-draws and the canonical target dataset.</p>
+draws (iterations x chains x observations) and a <code>[data.table()]</code> describing the
+observations, with columns <code>obs_c_id</code>, <code>loc_id</code>, <code>age_min</code>, <code>age_max</code>, <code>cohort</code>, and
+<code>dose</code> (and <code>obs_id</code>, if the target has one), in the order of the draws.</p>
     </div>
     <div class="section level2">
     <h2 id="details">Details<a class="anchor" aria-label="anchor" href="#details"></a></h2>
     <p>The <code>[predict()]</code> method takes an <code>imugap_fit</code> object (typically the output of
-<code>[sampling()]</code>) and a target grid (typically output from <code>[create_target()]</code>),
-and generates predicted coverage probabilities for each entry in the target.</p>
+<code>[sampling()]</code>) and a target (typically output from <code>[create_target()]</code>), and
+generates predicted coverage probabilities for each observation in the target.</p>
+<p>A target works like the <code>observations</code> and <code>populations</code> used to fit a model: an
+observation is one coverage to predict, and its point populations (each a single
+location, cohort, age, and dose), with weights summing to 1, say how
+the latent coverage combines into it. Predicting an age group is then a weighted
+combination of point coverage, computed draw by draw, as when fitting
+observations that combine populations. The predictions have one entry per
+observation: its location, age range <code>[age_min, age_max)</code>, cohort (that of the
+oldest age), and dose.</p>
 <p>The <code>[predict()]</code> method can be used to generate estimated coverage for any
 location, cohort, or age considered within the bounds of the original
 sampling fit. Particularly, this includes enclosing locations without specific
@@ -122,7 +135,7 @@ those draws are adequate (chain mixing, effective sample size).</p>
 <span class="r-in"><span><span class="co"># through 28 (age 2), both doses</span></span></span>
 <span class="r-in"><span><span class="va">target</span> <span class="op">&lt;-</span> <span class="fu"><a href="create_target.html">create_target</a></span><span class="op">(</span></span></span>
 <span class="r-in"><span>  location <span class="op">=</span> <span class="va">locations_sim</span><span class="op">$</span><span class="va">loc_id</span>,</span></span>
-<span class="r-in"><span>  age <span class="op">=</span> <span class="fl">2</span><span class="op">:</span><span class="fl">18</span>,</span></span>
+<span class="r-in"><span>  age_min <span class="op">=</span> <span class="fl">2</span><span class="op">:</span><span class="fl">18</span>,</span></span>
 <span class="r-in"><span>  cohort <span class="op">=</span> <span class="fl">12</span>,</span></span>
 <span class="r-in"><span>  dose <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="fl">1</span>, <span class="fl">2</span><span class="op">)</span>,</span></span>
 <span class="r-in"><span>  mode <span class="op">=</span> <span class="st">"snapshot"</span></span></span>
@@ -130,6 +143,13 @@ those draws are adequate (chain mixing, effective sample size).</p>
 <span class="r-in"><span></span></span>
 <span class="r-in"><span><span class="co"># Generate predictions over 100 posterior draws</span></span></span>
 <span class="r-in"><span><span class="va">preds</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/stats/predict.html" class="external-link">predict</a></span><span class="op">(</span><span class="va">fit_sim</span>, target <span class="op">=</span> <span class="va">target</span>, posterior_size <span class="op">=</span> <span class="fl">100</span><span class="op">)</span></span></span>
+<span class="r-in"><span></span></span>
+<span class="r-in"><span><span class="co"># Predict an age group: one coverage for ages 5 to 10 (the half-open range</span></span></span>
+<span class="r-in"><span><span class="co"># [5, 11)), combining those point populations with uniform weights</span></span></span>
+<span class="r-in"><span><span class="va">group_target</span> <span class="op">&lt;-</span> <span class="fu"><a href="create_target.html">create_target</a></span><span class="op">(</span></span></span>
+<span class="r-in"><span>  location <span class="op">=</span> <span class="st">"State"</span>, age_min <span class="op">=</span> <span class="fl">5</span>, age_max <span class="op">=</span> <span class="fl">11</span>, cohort <span class="op">=</span> <span class="fl">12</span>, dose <span class="op">=</span> <span class="fl">2</span></span></span>
+<span class="r-in"><span><span class="op">)</span></span></span>
+<span class="r-in"><span><span class="fu"><a href="https://rdrr.io/r/stats/predict.html" class="external-link">predict</a></span><span class="op">(</span><span class="va">fit_sim</span>, target <span class="op">=</span> <span class="va">group_target</span>, posterior_size <span class="op">=</span> <span class="fl">100</span><span class="op">)</span></span></span>
 <span class="r-in"><span><span class="co"># }</span></span></span>
 <span class="r-in"><span><span class="op">}</span></span></span>
 </code></pre></div>

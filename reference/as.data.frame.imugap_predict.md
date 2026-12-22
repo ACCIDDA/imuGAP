@@ -42,7 +42,7 @@ metadata columns, and `coverage`.
 data("fit_sim", package = "imuGAP")
 target <- create_target(
   location = "State",
-  age = 2:18,
+  age_min = 2:18,
   cohort = 12,
   dose = c(1, 2),
   mode = "snapshot"
@@ -56,12 +56,12 @@ predict_sim <- predict(fit_sim, target = target, posterior_size = 20)
 # Convert predictions to a data.frame/data.table
 df <- as.data.frame(predict_sim)
 head(df)
-#>    iteration chain obs_c_id loc_id   age cohort  dose weight loc_c_id  coverage
-#>        <int> <int>    <int> <char> <int>  <num> <num>  <num>    <int>     <num>
-#> 1:         1     1        1  State     2     28     1      1        1 0.8900747
-#> 2:         2     1        1  State     2     28     1      1        1 0.8919872
-#> 3:         3     1        1  State     2     28     1      1        1 0.8752588
-#> 4:         4     1        1  State     2     28     1      1        1 0.8881300
-#> 5:         5     1        1  State     2     28     1      1        1 0.8875824
-#> 6:         1     2        1  State     2     28     1      1        1 0.8897017
+#>    iteration chain obs_c_id loc_id age_min age_max cohort  dose  coverage
+#>        <int> <int>    <int> <char>   <int>   <int>  <int> <int>     <num>
+#> 1:         1     1        1  State       2       3     28     1 0.8800841
+#> 2:         2     1        1  State       2       3     28     1 0.8799424
+#> 3:         3     1        1  State       2       3     28     1 0.8799424
+#> 4:         4     1        1  State       2       3     28     1 0.8799424
+#> 5:         5     1        1  State       2       3     28     1 0.8792335
+#> 6:         1     2        1  State       2       3     28     1 0.8811482
 ```

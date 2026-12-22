@@ -22,6 +22,7 @@
     <li><hr class="dropdown-divider"></li>
     <li><h6 class="dropdown-header" data-toc-skip>User Guides &amp; Deep Dives</h6></li>
     <li><a class="dropdown-item" href="../articles/example_data.html">Included Example Data &amp; Validation</a></li>
+    <li><a class="dropdown-item" href="../articles/predict_targets.html">Building Prediction Targets</a></li>
     <li><a class="dropdown-item" href="../articles/user_specified_layers.html">Flexible Location Layers</a></li>
     <li><a class="dropdown-item" href="../articles/examining_fits.html">Fit Inspection &amp; Stan Diagnostics</a></li>
     <li><a class="dropdown-item" href="../articles/leave_some_out.html">Model Evaluation &amp; PSIS-LOO Cross-Validation</a></li>
@@ -78,7 +79,8 @@ basis expansion (default: 5L).</p></dd>
 
 <dt id="arg-dose-schedule">dose_schedule<a class="anchor" aria-label="anchor" href="#arg-dose-schedule"></a></dt>
 <dd><p>ascending integer vector of ages at which each dose <code>1..n</code>
-becomes eligible (default: <code>c(1, 4)</code> for 2-dose vaccines).</p></dd>
+becomes eligible, in time steps (default: <code>c(1, 4)</code>, for a 2-dose vaccine with
+yearly steps; set it to match your unit).</p></dd>
 
 
 <dt id="arg-compute-log-lik">compute_log_lik<a class="anchor" aria-label="anchor" href="#arg-compute-log-lik"></a></dt>

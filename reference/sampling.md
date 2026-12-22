@@ -38,7 +38,8 @@ sampling(
 
 - populations:
 
-  a `[data.frame()]` containing observation metadata, with columns:
+  a `[data.frame()]` containing observation metadata, one row per point
+  population, with columns:
 
   - `obs_id`, any type; the observation the row concerns (i.e. id shared
     with an observations data object)

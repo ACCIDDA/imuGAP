@@ -22,6 +22,7 @@
     <li><hr class="dropdown-divider"></li>
     <li><h6 class="dropdown-header" data-toc-skip>User Guides &amp; Deep Dives</h6></li>
     <li><a class="dropdown-item" href="../articles/example_data.html">Included Example Data &amp; Validation</a></li>
+    <li><a class="dropdown-item" href="../articles/predict_targets.html">Building Prediction Targets</a></li>
     <li><a class="dropdown-item" href="../articles/user_specified_layers.html">Flexible Location Layers</a></li>
     <li><a class="dropdown-item" href="../articles/examining_fits.html">Fit Inspection &amp; Stan Diagnostics</a></li>
     <li><a class="dropdown-item" href="../articles/leave_some_out.html">Model Evaluation &amp; PSIS-LOO Cross-Validation</a></li>
@@ -85,6 +86,25 @@
 <li>Removed the <code>target_sim</code> dataset; build prediction targets with <code><a href="../reference/create_target.html">create_target()</a></code>.</li>
 <li>
 <code>observations_sim</code> and <code>observations_sim_noiseless</code> gain a <code>source</code> factor column naming the data stream of each observation (e.g. <code>'childvaxview_A2'</code>, <code>'teenvaxview'</code>, <code>'school_kentry'</code>).</li>
+</ul></li>
+<li>
+<strong>Predicting Age Groups</strong> (<a href="https://github.com/ACCIDDA/imuGAP/issues/79" class="external-link">#79</a>):
+<ul><li>New vignette, “Building Prediction Targets”, walks through single ages, age ranges, weights by age, and full-control and post-hoc weighting of targets.</li>
+<li>
+<code><a href="../reference/create_target.html">create_target()</a></code> now takes <code>age_min</code> (renamed from <code>age</code>) and <code>age_max</code> (default <code>age_min + 1</code>), giving each target observation the half-open age range <code>[age_min, age_max)</code>, built from point populations (a single location, age, cohort, and dose) at the whole ages in the range (each the status on entering that age) as a snapshot in time, with <code>cohort</code> the cohort of the oldest age. Points are weighted uniformly (with a message) unless <code>weight</code> is given: a list with one vector of point weights per age range, or a function of age. Weights are normalized within each observation. A fractional bound scales the weight of the point nearest it by the width it covers (half for X.5). In <code>"strict"</code> mode, length-1 arguments are reused for every observation (with a message).</li>
+<li>
+<strong>Breaking:</strong> the <code>age</code> column of <code><a href="https://rdrr.io/r/stats/predict.html" class="external-link">predict()</a></code> output (and <code><a href="https://rdrr.io/r/base/summary.html" class="external-link">summary()</a></code>, <code><a href="https://rdrr.io/r/base/as.data.frame.html" class="external-link">as.data.frame()</a></code>, and <code><a href="https://rdrr.io/r/base/subset.html" class="external-link">subset()</a></code>) is now <code>age_min</code> and <code>age_max</code>; select <code>age_min</code> where you selected <code>age</code>. The <code>age</code> argument of <code><a href="../reference/create_target.html">create_target()</a></code> is deprecated in favor of <code>age_min</code> (with a warning).</li>
+<li>
+<code><a href="../reference/canonicalize_target.html">canonicalize_target()</a></code> rejects non-integer <code>age</code>, <code>cohort</code>, and <code>dose</code> (previously only their ranges were checked). Weights of targets and <code>populations</code> are now checked alike, and the error names the groups whose weights do not sum to 1.</li>
+<li>A target without a <code>weight</code> column is weighted uniformly within each observation (with a message).</li>
+<li>
+<code><a href="../reference/canonicalize_target.html">canonicalize_target()</a></code> accepts any <code>obs_c_id</code> numbering that corresponds one-to-one with <code>obs_id</code>.</li>
+<li>
+<code><a href="../reference/canonicalize_target.html">canonicalize_target()</a></code> accepts <code>obs_id</code> and <code>weight</code> columns: rows sharing an observation are combined, weighted, into one predicted coverage. <code>obs_c_id</code> numbers the observations, not the rows. Weights must lie in (0, 1] and sum to 1 within an observation (replacing the previous requirement that every weight equal 1).</li>
+<li>
+<code><a href="https://rdrr.io/r/stats/predict.html" class="external-link">predict()</a></code> returns one prediction per observation, combining the weighted populations of an age group draw by draw, as when fitting observations that combine populations. The prediction metadata (<code>predict()$target</code>, and <code><a href="https://rdrr.io/r/base/summary.html" class="external-link">summary()</a></code>, <code><a href="https://rdrr.io/r/base/as.data.frame.html" class="external-link">as.data.frame()</a></code>, and <code><a href="https://rdrr.io/r/base/subset.html" class="external-link">subset()</a></code>) now has <code>age_min</code> and <code>age_max</code> in place of <code>age</code>, and no longer has <code>weight</code> or <code>loc_c_id</code>.</li>
+<li>The Stan models return the predictions of mixed observations from <code>p_obs</code>, not only those of single populations.</li>
+<li>New informational message class <code>imugap_message</code>, signaled alongside <code>imugap_error</code> and <code>imugap_warning</code>.</li>
 </ul></li>
 </ul></div>
 <div class="section level3">

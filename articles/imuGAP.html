@@ -42,6 +42,7 @@
     <li><hr class="dropdown-divider"></li>
     <li><h6 class="dropdown-header" data-toc-skip>User Guides &amp; Deep Dives</h6></li>
     <li><a class="dropdown-item" href="../articles/example_data.html">Included Example Data &amp; Validation</a></li>
+    <li><a class="dropdown-item" href="../articles/predict_targets.html">Building Prediction Targets</a></li>
     <li><a class="dropdown-item" href="../articles/user_specified_layers.html">Flexible Location Layers</a></li>
     <li><a class="dropdown-item" href="../articles/examining_fits.html">Fit Inspection &amp; Stan Diagnostics</a></li>
     <li><a class="dropdown-item" href="../articles/leave_some_out.html">Model Evaluation &amp; PSIS-LOO Cross-Validation</a></li>
@@ -231,6 +232,11 @@ sampling via <code><a href="../reference/canonicalize.html">canonicalize_locatio
 observations or composite observations that mix multiple age groups or
 populations), see <strong><a href="example_data.html">our example
 datasets</a></strong>.</p>
+<p><code>imuGAP</code> counts ages and cohorts in <em>time steps</em>,
+in whatever unit your data use (weeks, months, years, and so on). The
+example data use yearly steps, so ages here are years. If your steps
+differ, set the <code>dose_schedule</code> in
+<code><a href="../reference/imugap_options.html">imugap_options()</a></code> to match.</p>
 <hr>
 </div>
 <div class="section level3">
@@ -270,17 +276,17 @@ ages) with <code><a href="../reference/imugap_options.html">imugap_options()</a>
 <span><span class="co">#&gt; post-warmup draws per chain=125, total post-warmup draws=500.</span></span>
 <span><span class="co">#&gt; </span></span>
 <span><span class="co">#&gt;                 mean se_mean   sd  2.5%   50% 97.5% n_eff Rhat</span></span>
-<span><span class="co">#&gt; beta_bs[1]     -1.67    0.00 0.03 -1.73 -1.67 -1.60  1202 1.00</span></span>
-<span><span class="co">#&gt; beta_bs[2]     -1.87    0.00 0.05 -1.98 -1.87 -1.77   995 1.00</span></span>
-<span><span class="co">#&gt; beta_bs[3]     -2.46    0.00 0.09 -2.64 -2.46 -2.29   971 1.00</span></span>
-<span><span class="co">#&gt; beta_bs[4]     -3.12    0.00 0.10 -3.34 -3.12 -2.93   971 1.00</span></span>
-<span><span class="co">#&gt; beta_bs[5]     -2.56    0.00 0.09 -2.73 -2.56 -2.37  1014 1.00</span></span>
-<span><span class="co">#&gt; sigma_layer[1]  0.58    0.02 0.31  0.21  0.50  1.41   265 1.00</span></span>
-<span><span class="co">#&gt; sigma_layer[2]  0.71    0.01 0.12  0.51  0.69  1.00   222 1.01</span></span>
-<span><span class="co">#&gt; lambda_raw[1]   1.03    0.00 0.03  0.97  1.02  1.08  1053 1.00</span></span>
-<span><span class="co">#&gt; lambda_raw[2]   1.07    0.00 0.02  1.04  1.07  1.10   875 1.00</span></span>
+<span><span class="co">#&gt; beta_bs[1]     -1.67    0.00 0.03 -1.73 -1.66 -1.61   888 1.01</span></span>
+<span><span class="co">#&gt; beta_bs[2]     -1.87    0.00 0.05 -1.97 -1.87 -1.78   935 1.01</span></span>
+<span><span class="co">#&gt; beta_bs[3]     -2.46    0.00 0.08 -2.63 -2.46 -2.30   893 1.01</span></span>
+<span><span class="co">#&gt; beta_bs[4]     -3.12    0.00 0.10 -3.31 -3.13 -2.93   853 1.00</span></span>
+<span><span class="co">#&gt; beta_bs[5]     -2.55    0.00 0.09 -2.73 -2.55 -2.39   483 1.01</span></span>
+<span><span class="co">#&gt; sigma_layer[1]  0.64    0.05 0.41  0.20  0.50  1.74    74 1.05</span></span>
+<span><span class="co">#&gt; sigma_layer[2]  0.70    0.01 0.12  0.52  0.68  1.00   270 1.01</span></span>
+<span><span class="co">#&gt; lambda_raw[1]   1.03    0.00 0.03  0.97  1.03  1.08   758 1.00</span></span>
+<span><span class="co">#&gt; lambda_raw[2]   1.07    0.00 0.02  1.04  1.07  1.10   444 1.01</span></span>
 <span><span class="co">#&gt; </span></span>
-<span><span class="co">#&gt; Samples were drawn using NUTS(diag_e) at Wed Dec  9 19:35:47 2026.</span></span>
+<span><span class="co">#&gt; Samples were drawn using NUTS(diag_e) at Tue Dec 22 20:41:03 2026.</span></span>
 <span><span class="co">#&gt; For each parameter, n_eff is a crude measure of effective sample size,</span></span>
 <span><span class="co">#&gt; and Rhat is the potential scale reduction factor on split chains (at </span></span>
 <span><span class="co">#&gt; convergence, Rhat=1).</span></span>
@@ -348,20 +354,64 @@ them:</p>
 <span></span>
 <span><span class="va">target_sim</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/create_target.html">create_target</a></span><span class="op">(</span></span>
 <span>  location <span class="op">=</span> <span class="va">locs</span><span class="op">$</span><span class="va">loc_id</span>,</span>
-<span>  age <span class="op">=</span> <span class="va">ages</span>,</span>
+<span>  age_min <span class="op">=</span> <span class="va">ages</span>,</span>
 <span>  cohort <span class="op">=</span> <span class="va">reference_cohort</span>,</span>
 <span>  dose <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="fl">1</span>, <span class="fl">2</span><span class="op">)</span>,</span>
 <span>  mode <span class="op">=</span> <span class="st">"snapshot"</span></span>
 <span><span class="op">)</span></span>
 <span><span class="fu"><a href="https://rdrr.io/r/utils/head.html" class="external-link">head</a></span><span class="op">(</span><span class="va">target_sim</span><span class="op">)</span></span>
 <span><span class="co">#&gt;    obs_c_id                   loc_id   age cohort  dose weight</span></span>
-<span><span class="co">#&gt;       &lt;int&gt;                   &lt;char&gt; &lt;int&gt;  &lt;int&gt; &lt;num&gt;  &lt;num&gt;</span></span>
+<span><span class="co">#&gt;       &lt;int&gt;                   &lt;char&gt; &lt;int&gt;  &lt;num&gt; &lt;num&gt;  &lt;num&gt;</span></span>
 <span><span class="co">#&gt; 1:        1                    State     2     30     1      1</span></span>
 <span><span class="co">#&gt; 2:        2                  Scruggs     2     30     1      1</span></span>
 <span><span class="co">#&gt; 3:        3                   Simone     2     30     1      1</span></span>
 <span><span class="co">#&gt; 4:        4                   Watson     2     30     1      1</span></span>
 <span><span class="co">#&gt; 5:        5        Blue Heron School     2     30     1      1</span></span>
 <span><span class="co">#&gt; 6:        6 Bluebird Learning Center     2     30     1      1</span></span></code></pre></div>
+<p>Each row of this target is a point population (a single location,
+age, cohort, and dose), and <code><a href="https://rdrr.io/r/stats/predict.html" class="external-link">predict()</a></code> returns one coverage
+for each row. You can also predict a coverage for an age group, as the
+observations in your fit can cover several ages. Give the half-open
+range <code>[age_min, age_max)</code> of each group, and
+<code>imuGAP</code> predicts one coverage by combining the point
+populations at the ages the group spans, weighting them equally. For
+example, the following target asks for state-wide two-dose coverage at
+ages 5 to 10 (<code>[5, 11)</code>) and 11 to 18
+(<code>[11, 19)</code>). In snapshot mode, <code>cohort</code> remains
+the cohort of the oldest age, 18 here:</p>
+<div class="sourceCode" id="cb6"><pre class="downlit sourceCode r">
+<code class="sourceCode R"><span><span class="va">target_groups</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/create_target.html">create_target</a></span><span class="op">(</span></span>
+<span>  location <span class="op">=</span> <span class="va">locs</span><span class="op">[</span><span class="va">layer</span> <span class="op">==</span> <span class="fl">1L</span>, <span class="va">loc_id</span><span class="op">]</span>,</span>
+<span>  age_min <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="fl">5</span>, <span class="fl">11</span><span class="op">)</span>,</span>
+<span>  age_max <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="fl">11</span>, <span class="fl">19</span><span class="op">)</span>,</span>
+<span>  cohort <span class="op">=</span> <span class="va">reference_cohort</span>,</span>
+<span>  dose <span class="op">=</span> <span class="fl">2</span>,</span>
+<span>  mode <span class="op">=</span> <span class="st">"snapshot"</span></span>
+<span><span class="op">)</span></span>
+<span><span class="co">#&gt; weighting the ages within 2 target observation(s) uniformly, as population sizes by age are assumed equal; to weight them differently, supply `weight`</span></span>
+<span><span class="va">target_groups</span></span>
+<span><span class="co">#&gt;     obs_c_id loc_id   age cohort  dose    weight</span></span>
+<span><span class="co">#&gt;        &lt;int&gt; &lt;char&gt; &lt;int&gt;  &lt;num&gt; &lt;num&gt;     &lt;num&gt;</span></span>
+<span><span class="co">#&gt;  1:        1  State     5     27     2 0.1666667</span></span>
+<span><span class="co">#&gt;  2:        1  State     6     26     2 0.1666667</span></span>
+<span><span class="co">#&gt;  3:        1  State     7     25     2 0.1666667</span></span>
+<span><span class="co">#&gt;  4:        1  State     8     24     2 0.1666667</span></span>
+<span><span class="co">#&gt;  5:        1  State     9     23     2 0.1666667</span></span>
+<span><span class="co">#&gt;  6:        1  State    10     22     2 0.1666667</span></span>
+<span><span class="co">#&gt;  7:        2  State    11     21     2 0.1250000</span></span>
+<span><span class="co">#&gt;  8:        2  State    12     20     2 0.1250000</span></span>
+<span><span class="co">#&gt;  9:        2  State    13     19     2 0.1250000</span></span>
+<span><span class="co">#&gt; 10:        2  State    14     18     2 0.1250000</span></span>
+<span><span class="co">#&gt; 11:        2  State    15     17     2 0.1250000</span></span>
+<span><span class="co">#&gt; 12:        2  State    16     16     2 0.1250000</span></span>
+<span><span class="co">#&gt; 13:        2  State    17     15     2 0.1250000</span></span>
+<span><span class="co">#&gt; 14:        2  State    18     14     2 0.1250000</span></span></code></pre></div>
+<p>The <code>obs_c_id</code> column numbers the age groups, and each
+row’s <code>weight</code> is its share of its group. To weight ages
+differently, for example by population size, give
+<code><a href="../reference/create_target.html">create_target()</a></code> a <code>weight</code> as a list of weights
+for each age range, or a function of age. The “Building Prediction
+Targets” vignette covers this and the other ways to build targets.</p>
 <hr>
 </div>
 </div>
@@ -371,23 +421,29 @@ them:</p>
 <p>Pass the model fit and each target to <code><a href="https://rdrr.io/r/stats/predict.html" class="external-link">predict()</a></code> to
 generate posterior draws of coverage on the natural (probability)
 scale:</p>
-<div class="sourceCode" id="cb6"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb7"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="co"># Generate posterior draws for each target slice</span></span>
 <span><span class="va">series_preds</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/stats/predict.html" class="external-link">predict</a></span><span class="op">(</span>object <span class="op">=</span> <span class="va">fit_sim</span>, target <span class="op">=</span> <span class="va">series_target</span>, posterior_size <span class="op">=</span> <span class="fl">100</span><span class="op">)</span></span>
 <span><span class="co">#&gt; Warning in subset_draws_tail(draws_array, posterior_size): predict() is using a</span></span>
 <span><span class="co">#&gt; sub-sample of 100 posterior draws and does not check whether it is adequate</span></span>
 <span><span class="co">#&gt; (chain mixing, effective sample size); verify sufficiency statistics yourself</span></span>
 <span><span class="co">#&gt; </span></span>
-<span><span class="co">#&gt;  Elapsed Time: 0.011 seconds (Generated Quantities)</span></span>
+<span><span class="co">#&gt;  Elapsed Time: 0.014 seconds (Generated Quantities)</span></span>
 <span><span class="va">predict_sim</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/stats/predict.html" class="external-link">predict</a></span><span class="op">(</span>object <span class="op">=</span> <span class="va">fit_sim</span>, target <span class="op">=</span> <span class="va">target_sim</span>, posterior_size <span class="op">=</span> <span class="fl">100</span><span class="op">)</span></span>
 <span><span class="co">#&gt; Warning in subset_draws_tail(draws_array, posterior_size): predict() is using a</span></span>
 <span><span class="co">#&gt; sub-sample of 100 posterior draws and does not check whether it is adequate</span></span>
 <span><span class="co">#&gt; (chain mixing, effective sample size); verify sufficiency statistics yourself</span></span>
 <span><span class="co">#&gt; </span></span>
-<span><span class="co">#&gt;  Elapsed Time: 0.011 seconds (Generated Quantities)</span></span>
+<span><span class="co">#&gt;  Elapsed Time: 0.015 seconds (Generated Quantities)</span></span>
+<span><span class="va">predict_groups</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/stats/predict.html" class="external-link">predict</a></span><span class="op">(</span>object <span class="op">=</span> <span class="va">fit_sim</span>, target <span class="op">=</span> <span class="va">target_groups</span>, posterior_size <span class="op">=</span> <span class="fl">100</span><span class="op">)</span></span>
+<span><span class="co">#&gt; Warning in subset_draws_tail(draws_array, posterior_size): predict() is using a</span></span>
+<span><span class="co">#&gt; sub-sample of 100 posterior draws and does not check whether it is adequate</span></span>
+<span><span class="co">#&gt; (chain mixing, effective sample size); verify sufficiency statistics yourself</span></span>
+<span><span class="co">#&gt; </span></span>
+<span><span class="co">#&gt;  Elapsed Time: 0.012 seconds (Generated Quantities)</span></span>
 <span><span class="va">predict_sim</span></span>
 <span><span class="co">#&gt; An imuGAP predictions object (`imugap_predict`):</span></span>
-<span><span class="co">#&gt;   Targets:   952 target population slices across 28 locations</span></span>
+<span><span class="co">#&gt;   Targets:   952 target observations across 28 locations</span></span>
 <span><span class="co">#&gt;   Posterior: 100 draws (4 chains x 25 iterations)</span></span>
 <span><span class="co">#&gt; </span></span>
 <span><span class="co">#&gt; Use summary() to compute quantiles or as.data.frame() to convert to a long table.</span></span></code></pre></div>
@@ -398,7 +454,7 @@ scale:</p>
 </h3>
 <p>To validate the fit, pair each series’ expected values with its
 observations:</p>
-<div class="sourceCode" id="cb7"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb8"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">series_cmp</span> <span class="op">&lt;-</span> <span class="fu">compare_series</span><span class="op">(</span></span>
 <span>  <span class="va">obs</span>,</span>
 <span>  <span class="va">pops</span>,</span>
@@ -417,7 +473,7 @@ usual.</p>
 </h4>
 <p>The following plot compares the state-wide observation series with
 their predicted trends:</p>
-<div class="sourceCode" id="cb8"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb9"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="fu">plot_series_comparison</span><span class="op">(</span><span class="va">series_cmp</span><span class="op">[</span><span class="va">layer</span> <span class="op">==</span> <span class="fl">1L</span><span class="op">]</span><span class="op">)</span> <span class="op">+</span></span>
 <span>  <span class="fu"><a href="https://ggplot2.tidyverse.org/reference/coord_cartesian.html" class="external-link">coord_cartesian</a></span><span class="op">(</span>ylim <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="fl">0.75</span>, <span class="fl">1</span><span class="op">)</span><span class="op">)</span></span></code></pre></div>
 <p><img src="imuGAP_files/figure-html/series-state-1.png" class="r-plt" alt="" width="100%"></p>
@@ -428,7 +484,7 @@ their predicted trends:</p>
 <p>The following plot compares each county’s middle school survey series
 with its predicted trend. These surveys are right-censored (lower bounds
 on true coverage), so the trends sit above them:</p>
-<div class="sourceCode" id="cb9"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb10"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="fu">plot_series_comparison</span><span class="op">(</span><span class="va">series_cmp</span><span class="op">[</span><span class="va">layer</span> <span class="op">==</span> <span class="fl">2L</span><span class="op">]</span><span class="op">)</span> <span class="op">+</span></span>
 <span>  <span class="fu"><a href="https://ggplot2.tidyverse.org/reference/facet_wrap.html" class="external-link">facet_wrap</a></span><span class="op">(</span><span class="op">~</span><span class="va">loc_id</span><span class="op">)</span> <span class="op">+</span></span>
 <span>  <span class="fu"><a href="https://ggplot2.tidyverse.org/reference/coord_cartesian.html" class="external-link">coord_cartesian</a></span><span class="op">(</span>ylim <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="fl">0.6</span>, <span class="fl">1</span><span class="op">)</span><span class="op">)</span> <span class="op">+</span></span>
@@ -442,7 +498,7 @@ on true coverage), so the trends sit above them:</p>
 series with its predicted trend, colored by school and faceted by
 county. Some schools over-report, so their records are left-censored
 (upper bounds on true coverage):</p>
-<div class="sourceCode" id="cb10"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb11"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="fu">plot_series_comparison</span><span class="op">(</span><span class="va">series_cmp</span><span class="op">[</span><span class="va">layer</span> <span class="op">==</span> <span class="fl">3L</span><span class="op">]</span><span class="op">)</span> <span class="op">+</span></span>
 <span>  <span class="fu"><a href="https://ggplot2.tidyverse.org/reference/aes.html" class="external-link">aes</a></span><span class="op">(</span>color <span class="op">=</span> <span class="va">loc_id</span>, fill <span class="op">=</span> <span class="va">loc_id</span><span class="op">)</span> <span class="op">+</span></span>
 <span>  <span class="fu"><a href="https://ggplot2.tidyverse.org/reference/facet_wrap.html" class="external-link">facet_wrap</a></span><span class="op">(</span><span class="op">~</span><span class="va">parent_id</span><span class="op">)</span> <span class="op">+</span></span>
@@ -459,48 +515,61 @@ county. Some schools over-report, so their records are left-censored
 (posterior mean, median, and credible intervals) on the natural
 (probability) scale across your prediction targets using
 <code><a href="https://rdrr.io/r/base/summary.html" class="external-link">summary()</a></code>:</p>
-<div class="sourceCode" id="cb11"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb12"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">summary_predict</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/summary.html" class="external-link">summary</a></span><span class="op">(</span><span class="va">predict_sim</span><span class="op">)</span></span>
 <span></span>
 <span><span class="co"># Filter coverage estimate statistics to a specific target slice (e.g. age 5, dose 2)</span></span>
 <span><span class="fu"><a href="https://rdrr.io/r/base/subset.html" class="external-link">subset</a></span><span class="op">(</span></span>
 <span>  <span class="va">summary_predict</span>,</span>
-<span>  <span class="va">age</span> <span class="op">==</span> <span class="fl">5</span> <span class="op">&amp;</span> <span class="va">dose</span> <span class="op">==</span> <span class="fl">2</span>,</span>
-<span>  select <span class="op">=</span> <span class="op">-</span><span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="va">age</span>, <span class="va">dose</span>, <span class="va">weight</span>, <span class="va">cohort</span>, <span class="va">obs_c_id</span>, <span class="va">loc_c_id</span><span class="op">)</span></span>
+<span>  <span class="va">age_min</span> <span class="op">==</span> <span class="fl">5</span> <span class="op">&amp;</span> <span class="va">dose</span> <span class="op">==</span> <span class="fl">2</span>,</span>
+<span>  select <span class="op">=</span> <span class="op">-</span><span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="va">age_min</span>, <span class="va">age_max</span>, <span class="va">dose</span>, <span class="va">cohort</span>, <span class="va">obs_c_id</span><span class="op">)</span></span>
 <span><span class="op">)</span> <span class="op">|&gt;</span></span>
 <span>  <span class="fu"><a href="https://rdrr.io/r/base/print.html" class="external-link">print</a></span><span class="op">(</span>row.names <span class="op">=</span> <span class="cn">FALSE</span><span class="op">)</span></span>
 <span><span class="co">#&gt;                     loc_id      mean      q2_5       q50     q97_5</span></span>
 <span><span class="co">#&gt;                     &lt;char&gt;     &lt;num&gt;     &lt;num&gt;     &lt;num&gt;     &lt;num&gt;</span></span>
-<span><span class="co">#&gt;                      State 0.8912016 0.8880800 0.8910096 0.8941336</span></span>
-<span><span class="co">#&gt;                    Scruggs 0.8943771 0.8911760 0.8943626 0.8973219</span></span>
-<span><span class="co">#&gt;                     Simone 0.8691434 0.8644486 0.8691003 0.8738411</span></span>
-<span><span class="co">#&gt;                     Watson 0.9099162 0.9065375 0.9099203 0.9132879</span></span>
-<span><span class="co">#&gt;          Blue Heron School 0.9127644 0.9058114 0.9127965 0.9195902</span></span>
-<span><span class="co">#&gt;   Bluebird Learning Center 0.9246222 0.9165624 0.9250418 0.9326483</span></span>
-<span><span class="co">#&gt;            Catbird Academy 0.8917183 0.8872549 0.8918851 0.8964170</span></span>
-<span><span class="co">#&gt;       Chickadee Elementary 0.9079190 0.8972879 0.9083981 0.9175796</span></span>
-<span><span class="co">#&gt;           Finch Elementary 0.8960367 0.8844863 0.8949824 0.9105456</span></span>
-<span><span class="co">#&gt;      Flycatcher Elementary 0.9291490 0.9221167 0.9291687 0.9378188</span></span>
-<span><span class="co">#&gt;           Nuthatch Academy 0.9042049 0.8995113 0.9041543 0.9085886</span></span>
-<span><span class="co">#&gt;             Sparrow School 0.9210138 0.9144651 0.9209221 0.9262816</span></span>
-<span><span class="co">#&gt;  Towhee Children's Academy 0.8407805 0.8331998 0.8408325 0.8486131</span></span>
-<span><span class="co">#&gt;         Warbler Elementary 0.8558191 0.8400872 0.8559662 0.8706235</span></span>
-<span><span class="co">#&gt;             Bunting School 0.7989606 0.7837046 0.7995507 0.8137589</span></span>
-<span><span class="co">#&gt;           Cardinal Academy 0.6850781 0.6425215 0.6862573 0.7229440</span></span>
-<span><span class="co">#&gt;           Egret Elementary 0.9200927 0.9139441 0.9198731 0.9266714</span></span>
-<span><span class="co">#&gt;   Grosbeak Learning Center 0.6932202 0.6572839 0.6939025 0.7228155</span></span>
-<span><span class="co">#&gt;           Junco Elementary 0.8917979 0.8860748 0.8919543 0.8973684</span></span>
-<span><span class="co">#&gt;       Oriole Youth Academy 0.8731304 0.8641895 0.8729297 0.8811415</span></span>
-<span><span class="co">#&gt;            Tanager Academy 0.9354695 0.9288302 0.9357707 0.9416153</span></span>
-<span><span class="co">#&gt;       Cormorant Elementary 0.9099245 0.9031256 0.9102365 0.9152876</span></span>
-<span><span class="co">#&gt;       Goldfinch Elementary 0.9081209 0.8996640 0.9084043 0.9179746</span></span>
-<span><span class="co">#&gt;         Kingfisher Academy 0.8889430 0.8742870 0.8883529 0.9018398</span></span>
-<span><span class="co">#&gt;    Kinglet Learning Center 0.9336563 0.9272365 0.9336089 0.9375984</span></span>
-<span><span class="co">#&gt;          Meadowlark School 0.8932766 0.8829845 0.8933782 0.9024599</span></span>
-<span><span class="co">#&gt;        Mockingbird Academy 0.8953780 0.8854725 0.8945159 0.9043698</span></span>
-<span><span class="co">#&gt;               Vireo School 0.9338341 0.9263355 0.9337062 0.9411122</span></span>
+<span><span class="co">#&gt;                      State 0.8915152 0.8889092 0.8918560 0.8931719</span></span>
+<span><span class="co">#&gt;                    Scruggs 0.8947067 0.8916475 0.8949372 0.8968374</span></span>
+<span><span class="co">#&gt;                     Simone 0.8694146 0.8648146 0.8697059 0.8735276</span></span>
+<span><span class="co">#&gt;                     Watson 0.9102417 0.9076564 0.9099009 0.9137589</span></span>
+<span><span class="co">#&gt;          Blue Heron School 0.9132440 0.9083899 0.9133809 0.9173315</span></span>
+<span><span class="co">#&gt;   Bluebird Learning Center 0.9257842 0.9167308 0.9275097 0.9338191</span></span>
+<span><span class="co">#&gt;            Catbird Academy 0.8925421 0.8872278 0.8930801 0.8961871</span></span>
+<span><span class="co">#&gt;       Chickadee Elementary 0.9049691 0.8956757 0.9035020 0.9148826</span></span>
+<span><span class="co">#&gt;           Finch Elementary 0.8979066 0.8850734 0.8990868 0.9083011</span></span>
+<span><span class="co">#&gt;      Flycatcher Elementary 0.9312974 0.9250166 0.9312771 0.9366909</span></span>
+<span><span class="co">#&gt;           Nuthatch Academy 0.9047688 0.9003352 0.9053126 0.9076697</span></span>
+<span><span class="co">#&gt;             Sparrow School 0.9207646 0.9078074 0.9213839 0.9286044</span></span>
+<span><span class="co">#&gt;  Towhee Children's Academy 0.8413119 0.8319178 0.8414831 0.8480339</span></span>
+<span><span class="co">#&gt;         Warbler Elementary 0.8556604 0.8407712 0.8540125 0.8686005</span></span>
+<span><span class="co">#&gt;             Bunting School 0.7962317 0.7862598 0.7950294 0.8102248</span></span>
+<span><span class="co">#&gt;           Cardinal Academy 0.6948016 0.6523243 0.6975327 0.7203055</span></span>
+<span><span class="co">#&gt;           Egret Elementary 0.9215721 0.9121049 0.9226345 0.9279682</span></span>
+<span><span class="co">#&gt;   Grosbeak Learning Center 0.6859629 0.6619383 0.6833793 0.7156067</span></span>
+<span><span class="co">#&gt;           Junco Elementary 0.8926895 0.8874979 0.8928338 0.8982197</span></span>
+<span><span class="co">#&gt;       Oriole Youth Academy 0.8726882 0.8656378 0.8722142 0.8811807</span></span>
+<span><span class="co">#&gt;            Tanager Academy 0.9357614 0.9288684 0.9360416 0.9420380</span></span>
+<span><span class="co">#&gt;       Cormorant Elementary 0.9090038 0.9045462 0.9088974 0.9130664</span></span>
+<span><span class="co">#&gt;       Goldfinch Elementary 0.9106800 0.8999904 0.9121328 0.9179229</span></span>
+<span><span class="co">#&gt;         Kingfisher Academy 0.8887241 0.8770440 0.8884030 0.8979059</span></span>
+<span><span class="co">#&gt;    Kinglet Learning Center 0.9348161 0.9291975 0.9357102 0.9404676</span></span>
+<span><span class="co">#&gt;          Meadowlark School 0.8915990 0.8814929 0.8932618 0.9028255</span></span>
+<span><span class="co">#&gt;        Mockingbird Academy 0.8963488 0.8877534 0.8965657 0.9064741</span></span>
+<span><span class="co">#&gt;               Vireo School 0.9338094 0.9275245 0.9342033 0.9391127</span></span>
 <span><span class="co">#&gt;                     loc_id      mean      q2_5       q50     q97_5</span></span>
 <span><span class="co">#&gt;                     &lt;char&gt;     &lt;num&gt;     &lt;num&gt;     &lt;num&gt;     &lt;num&gt;</span></span></code></pre></div>
+<p>The predictions have one entry per observation, with its age range
+<code>[age_min, age_max)</code>. For the age groups, the summary gives
+one coverage for each group:</p>
+<div class="sourceCode" id="cb13"><pre class="downlit sourceCode r">
+<code class="sourceCode R"><span><span class="fu"><a href="https://rdrr.io/r/base/summary.html" class="external-link">summary</a></span><span class="op">(</span><span class="va">predict_groups</span><span class="op">)</span></span>
+<span><span class="co">#&gt;    obs_c_id loc_id age_min age_max cohort  dose      mean      q2_5       q50</span></span>
+<span><span class="co">#&gt;       &lt;int&gt; &lt;char&gt;   &lt;int&gt;   &lt;int&gt;  &lt;int&gt; &lt;int&gt;     &lt;num&gt;     &lt;num&gt;     &lt;num&gt;</span></span>
+<span><span class="co">#&gt; 1:        1  State       5      11     22     2 0.9352385 0.9315578 0.9353478</span></span>
+<span><span class="co">#&gt; 2:        2  State      11      19     14     2 0.9297754 0.9251799 0.9298228</span></span>
+<span><span class="co">#&gt;        q97_5</span></span>
+<span><span class="co">#&gt;        &lt;num&gt;</span></span>
+<span><span class="co">#&gt; 1: 0.9390062</span></span>
+<span><span class="co">#&gt; 2: 0.9346406</span></span></code></pre></div>
 <hr>
 </div>
 <div class="section level3">
@@ -510,11 +579,11 @@ county. Some schools over-report, so their records are left-censored
 age and location. The following plot shows predicted two-dose coverage
 for school-age children (ages 5 to 18) in each school, grouped by
 county:</p>
-<div class="sourceCode" id="cb12"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb14"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">school_now</span> <span class="op">&lt;-</span> <span class="va">summary_predict</span><span class="op">[</span></span>
 <span>  <span class="va">locs</span><span class="op">[</span><span class="va">layer</span> <span class="op">==</span> <span class="fl">3L</span>, <span class="fu">.</span><span class="op">(</span><span class="va">loc_id</span>, county <span class="op">=</span> <span class="va">parent_id</span><span class="op">)</span><span class="op">]</span>,</span>
 <span>  on <span class="op">=</span> <span class="fu">.</span><span class="op">(</span><span class="va">loc_id</span><span class="op">)</span></span>
-<span><span class="op">]</span><span class="op">[</span><span class="va">dose</span> <span class="op">==</span> <span class="fl">2</span> <span class="op">&amp;</span> <span class="va">age</span> <span class="op">&gt;=</span> <span class="fl">5</span><span class="op">]</span></span>
+<span><span class="op">]</span><span class="op">[</span><span class="va">dose</span> <span class="op">==</span> <span class="fl">2</span> <span class="op">&amp;</span> <span class="va">age_min</span> <span class="op">&gt;=</span> <span class="fl">5</span><span class="op">]</span></span>
 <span></span>
 <span><span class="fu">plot_coverage_snapshot</span><span class="op">(</span><span class="va">school_now</span><span class="op">)</span> <span class="op">+</span></span>
 <span>  <span class="fu"><a href="https://ggplot2.tidyverse.org/reference/facet_grid.html" class="external-link">facet_grid</a></span><span class="op">(</span><span class="va">county</span> <span class="op">~</span> <span class="va">.</span>, scales <span class="op">=</span> <span class="st">"free_y"</span>, space <span class="op">=</span> <span class="st">"free_y"</span><span class="op">)</span></span></code></pre></div>
@@ -531,7 +600,7 @@ script to run the fit yourself. You can run it with
 <code>demo("imuGAP", package = "imuGAP")</code>, or copy it from
 <code>system.file("demo", "imuGAP.R", package = "imuGAP")</code> and
 replace the example data with your own:</p>
-<div class="sourceCode" id="cb13"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb15"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="co"># imuGAP: start-to-finish analysis</span></span>
 <span><span class="co">#</span></span>
 <span><span class="co"># This demo runs the analysis from the introductory vignette,</span></span>
@@ -623,7 +692,7 @@ replace the example data with your own:</p>
 <span><span class="va">reference_cohort</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/Extremes.html" class="external-link">max</a></span><span class="op">(</span><span class="va">populations_sim</span><span class="op">$</span><span class="va">cohort</span><span class="op">)</span> <span class="op">-</span> <span class="fu"><a href="https://rdrr.io/r/base/diff.html" class="external-link">diff</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/range.html" class="external-link">range</a></span><span class="op">(</span><span class="va">ages</span><span class="op">)</span><span class="op">)</span></span>
 <span><span class="va">target_sim</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/create_target.html">create_target</a></span><span class="op">(</span></span>
 <span>  location <span class="op">=</span> <span class="va">locs</span><span class="op">$</span><span class="va">loc_id</span>,</span>
-<span>  age <span class="op">=</span> <span class="va">ages</span>,</span>
+<span>  age_min <span class="op">=</span> <span class="va">ages</span>,</span>
 <span>  cohort <span class="op">=</span> <span class="va">reference_cohort</span>,</span>
 <span>  dose <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="fl">1</span>, <span class="fl">2</span><span class="op">)</span>,</span>
 <span>  mode <span class="op">=</span> <span class="st">"snapshot"</span></span>
@@ -676,7 +745,7 @@ replace the example data with your own:</p>
 <span><span class="va">school_now</span> <span class="op">&lt;-</span> <span class="va">summary_predict</span><span class="op">[</span></span>
 <span>  <span class="va">locs</span><span class="op">[</span><span class="va">layer</span> <span class="op">==</span> <span class="fl">3L</span>, <span class="fu">.</span><span class="op">(</span><span class="va">loc_id</span>, county <span class="op">=</span> <span class="va">parent_id</span><span class="op">)</span><span class="op">]</span>,</span>
 <span>  on <span class="op">=</span> <span class="fu">.</span><span class="op">(</span><span class="va">loc_id</span><span class="op">)</span></span>
-<span><span class="op">]</span><span class="op">[</span><span class="va">dose</span> <span class="op">==</span> <span class="fl">2</span> <span class="op">&amp;</span> <span class="va">age</span> <span class="op">&gt;=</span> <span class="fl">5</span><span class="op">]</span></span>
+<span><span class="op">]</span><span class="op">[</span><span class="va">dose</span> <span class="op">==</span> <span class="fl">2</span> <span class="op">&amp;</span> <span class="va">age_min</span> <span class="op">&gt;=</span> <span class="fl">5</span><span class="op">]</span></span>
 <span><span class="va">p_now</span> <span class="op">&lt;-</span> <span class="fu">plot_coverage_snapshot</span><span class="op">(</span><span class="va">school_now</span><span class="op">)</span> <span class="op">+</span></span>
 <span>  <span class="fu"><a href="https://ggplot2.tidyverse.org/reference/facet_grid.html" class="external-link">facet_grid</a></span><span class="op">(</span><span class="va">county</span> <span class="op">~</span> <span class="va">.</span>, scales <span class="op">=</span> <span class="st">"free_y"</span>, space <span class="op">=</span> <span class="st">"free_y"</span><span class="op">)</span></span>
 <span><span class="fu"><a href="https://rdrr.io/r/base/print.html" class="external-link">print</a></span><span class="op">(</span><span class="va">p_now</span><span class="op">)</span></span></code></pre></div>

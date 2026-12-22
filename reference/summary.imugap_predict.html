@@ -24,6 +24,7 @@ by location, cohort, age, and dose for the requested quantiles."><meta property=
     <li><hr class="dropdown-divider"></li>
     <li><h6 class="dropdown-header" data-toc-skip>User Guides &amp; Deep Dives</h6></li>
     <li><a class="dropdown-item" href="../articles/example_data.html">Included Example Data &amp; Validation</a></li>
+    <li><a class="dropdown-item" href="../articles/predict_targets.html">Building Prediction Targets</a></li>
     <li><a class="dropdown-item" href="../articles/user_specified_layers.html">Flexible Location Layers</a></li>
     <li><a class="dropdown-item" href="../articles/examining_fits.html">Fit Inspection &amp; Stan Diagnostics</a></li>
     <li><a class="dropdown-item" href="../articles/leave_some_out.html">Model Evaluation &amp; PSIS-LOO Cross-Validation</a></li>
@@ -92,7 +93,7 @@ coverage (<code>mean</code>), and the requested quantiles (e.g. <code>q2.5</code
 <span class="r-in"><span><span class="fu"><a href="https://rdrr.io/r/utils/data.html" class="external-link">data</a></span><span class="op">(</span><span class="st">"fit_sim"</span>, package <span class="op">=</span> <span class="st">"imuGAP"</span><span class="op">)</span></span></span>
 <span class="r-in"><span><span class="va">target</span> <span class="op">&lt;-</span> <span class="fu"><a href="create_target.html">create_target</a></span><span class="op">(</span></span></span>
 <span class="r-in"><span>  location <span class="op">=</span> <span class="st">"State"</span>,</span></span>
-<span class="r-in"><span>  age <span class="op">=</span> <span class="fl">2</span><span class="op">:</span><span class="fl">18</span>,</span></span>
+<span class="r-in"><span>  age_min <span class="op">=</span> <span class="fl">2</span><span class="op">:</span><span class="fl">18</span>,</span></span>
 <span class="r-in"><span>  cohort <span class="op">=</span> <span class="fl">12</span>,</span></span>
 <span class="r-in"><span>  dose <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="fl">1</span>, <span class="fl">2</span><span class="op">)</span>,</span></span>
 <span class="r-in"><span>  mode <span class="op">=</span> <span class="st">"snapshot"</span></span></span>
@@ -105,161 +106,161 @@ coverage (<code>mean</code>), and the requested quantiles (e.g. <code>q2.5</code
 <span class="r-in"><span></span></span>
 <span class="r-in"><span><span class="co"># Summarize coverage predictions</span></span></span>
 <span class="r-in"><span><span class="fu"><a href="https://rdrr.io/r/base/summary.html" class="external-link">summary</a></span><span class="op">(</span><span class="va">predict_sim</span><span class="op">)</span></span></span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>     obs_c_id loc_id   age cohort  dose weight loc_c_id          mean</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>        &lt;int&gt; &lt;char&gt; &lt;int&gt;  &lt;num&gt; &lt;num&gt;  &lt;num&gt;    &lt;int&gt;         &lt;num&gt;</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>  1:        1  State     2     28     1      1        1  8.833273e-01</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>  2:        2  State     3     27     1      1        1  9.397403e-01</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>  3:        3  State     4     26     1      1        1  9.450067e-01</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>  4:        4  State     5     25     1      1        1  9.462232e-01</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>  5:        5  State     6     24     1      1        1  9.463844e-01</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>  6:        6  State     7     23     1      1        1  9.457687e-01</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>  7:        7  State     8     22     1      1        1  9.444611e-01</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>  8:        8  State     9     21     1      1        1  9.425174e-01</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>  9:        9  State    10     20     1      1        1  9.399832e-01</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 10:       10  State    11     19     1      1        1  9.369025e-01</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 11:       11  State    12     18     1      1        1  9.333257e-01</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 12:       12  State    13     17     1      1        1  9.293160e-01</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 13:       13  State    14     16     1      1        1  9.249565e-01</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 14:       14  State    15     15     1      1        1  9.203519e-01</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 15:       15  State    16     14     1      1        1  9.155650e-01</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 16:       16  State    17     13     1      1        1  9.106003e-01</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 17:       17  State    18     12     1      1        1  9.054604e-01</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 18:       18  State     2     28     2      1        1 -1.043020e-17</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 19:       19  State     3     27     2      1        1 -1.117768e-17</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 20:       20  State     4     26     2      1        1 -1.125434e-17</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 21:       21  State     5     25     2      1        1  8.941615e-01</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 22:       22  State     6     24     2      1        1  9.435175e-01</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 23:       23  State     7     23     2      1        1  9.456109e-01</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 24:       24  State     8     22     2      1        1  9.444525e-01</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 25:       25  State     9     21     2      1        1  9.425170e-01</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 26:       26  State    10     20     2      1        1  9.399832e-01</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 27:       27  State    11     19     2      1        1  9.369025e-01</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 28:       28  State    12     18     2      1        1  9.333257e-01</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 29:       29  State    13     17     2      1        1  9.293160e-01</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 30:       30  State    14     16     2      1        1  9.249565e-01</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 31:       31  State    15     15     2      1        1  9.203519e-01</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 32:       32  State    16     14     2      1        1  9.155650e-01</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 33:       33  State    17     13     2      1        1  9.106003e-01</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 34:       34  State    18     12     2      1        1  9.054604e-01</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>     obs_c_id loc_id   age cohort  dose weight loc_c_id          mean</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>        &lt;int&gt; &lt;char&gt; &lt;int&gt;  &lt;num&gt; &lt;num&gt;  &lt;num&gt;    &lt;int&gt;         &lt;num&gt;</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>              q2_5       q50        q97_5</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>             &lt;num&gt;     &lt;num&gt;        &lt;num&gt;</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>  1:  8.757561e-01 0.8844927 8.910788e-01</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>  2:  9.361096e-01 0.9394512 9.421704e-01</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>  3:  9.416287e-01 0.9452534 9.469985e-01</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>  4:  9.428822e-01 0.9467039 9.480869e-01</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>  5:  9.431485e-01 0.9467588 9.482550e-01</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>  6:  9.426479e-01 0.9460852 9.477759e-01</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>  7:  9.413299e-01 0.9447061 9.466594e-01</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>  8:  9.394822e-01 0.9427806 9.448319e-01</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>  9:  9.371332e-01 0.9403069 9.423508e-01</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 10:  9.343088e-01 0.9372042 9.393686e-01</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 11:  9.310040e-01 0.9333955 9.358936e-01</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 12:  9.270099e-01 0.9293037 9.319739e-01</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 13:  9.226826e-01 0.9248071 9.276917e-01</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 14:  9.181211e-01 0.9203197 9.231507e-01</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 15:  9.133807e-01 0.9155280 9.183908e-01</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 16:  9.084307e-01 0.9105762 9.134354e-01</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 17:  9.032942e-01 0.9053044 9.082737e-01</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 18: -2.089863e-16 0.0000000 1.046691e-16</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 19: -2.224276e-16 0.0000000 1.109244e-16</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 20: -2.238892e-16 0.0000000 1.114828e-16</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 21:  8.914652e-01 0.8941147 8.961795e-01</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 22:  9.403438e-01 0.9437913 9.453642e-01</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 23:  9.424984e-01 0.9459192 9.476151e-01</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 24:  9.413218e-01 0.9446968 9.466505e-01</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 25:  9.394818e-01 0.9427801 9.448314e-01</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 26:  9.371332e-01 0.9403069 9.423508e-01</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 27:  9.343088e-01 0.9372042 9.393686e-01</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 28:  9.310040e-01 0.9333955 9.358936e-01</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 29:  9.270099e-01 0.9293037 9.319739e-01</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 30:  9.226826e-01 0.9248071 9.276917e-01</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 31:  9.181211e-01 0.9203197 9.231507e-01</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 32:  9.133807e-01 0.9155280 9.183908e-01</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 33:  9.084307e-01 0.9105762 9.134354e-01</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 34:  9.032942e-01 0.9053044 9.082737e-01</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>              q2_5       q50        q97_5</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>             &lt;num&gt;     &lt;num&gt;        &lt;num&gt;</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>     obs_c_id loc_id age_min age_max cohort  dose         mean      q2_5</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>        &lt;int&gt; &lt;char&gt;   &lt;int&gt;   &lt;int&gt;  &lt;int&gt; &lt;int&gt;        &lt;num&gt;     &lt;num&gt;</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>  1:        1  State       2       3     28     1 8.815963e-01 0.8768448</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>  2:        2  State       3       4     27     1 9.373531e-01 0.9339416</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>  3:        3  State       4       5     26     1 9.429137e-01 0.9391690</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>  4:        4  State       5       6     25     1 9.444523e-01 0.9407498</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>  5:        5  State       6       7     24     1 9.448705e-01 0.9412500</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>  6:        6  State       7       8     23     1 9.444524e-01 0.9409481</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>  7:        7  State       8       9     22     1 9.432938e-01 0.9399318</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>  8:        8  State       9      10     21     1 9.414587e-01 0.9380150</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>  9:        9  State      10      11     20     1 9.389979e-01 0.9353488</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 10:       10  State      11      12     19     1 9.359590e-01 0.9320615</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 11:       11  State      12      13     18     1 9.323941e-01 0.9282290</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 12:       12  State      13      14     17     1 9.283672e-01 0.9239449</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 13:       13  State      14      15     16     1 9.239614e-01 0.9193288</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 14:       14  State      15      16     15     1 9.192814e-01 0.9145286</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 15:       15  State      16      17     14     1 9.143927e-01 0.9096312</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 16:       16  State      17      18     13     1 9.093062e-01 0.9046397</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 17:       17  State      18      19     12     1 9.040330e-01 0.8995516</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 18:       18  State       2       3     28     2 1.555943e-17 0.0000000</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 19:       19  State       3       4     27     2 1.647887e-17 0.0000000</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 20:       20  State       4       5     26     2 1.656945e-17 0.0000000</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 21:       21  State       5       6     25     2 8.947848e-01 0.8926070</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 22:       22  State       6       7     24     2 9.422515e-01 0.9388955</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 23:       23  State       7       8     23     2 9.443141e-01 0.9408304</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 24:       24  State       8       9     22     2 9.432865e-01 0.9399259</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 25:       25  State       9      10     21     2 9.414583e-01 0.9380147</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 26:       26  State      10      11     20     2 9.389979e-01 0.9353487</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 27:       27  State      11      12     19     2 9.359590e-01 0.9320615</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 28:       28  State      12      13     18     2 9.323941e-01 0.9282290</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 29:       29  State      13      14     17     2 9.283672e-01 0.9239449</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 30:       30  State      14      15     16     2 9.239614e-01 0.9193288</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 31:       31  State      15      16     15     2 9.192814e-01 0.9145286</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 32:       32  State      16      17     14     2 9.143927e-01 0.9096312</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 33:       33  State      17      18     13     2 9.093062e-01 0.9046397</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 34:       34  State      18      19     12     2 9.040330e-01 0.8995516</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>     obs_c_id loc_id age_min age_max cohort  dose         mean      q2_5</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>        &lt;int&gt; &lt;char&gt;   &lt;int&gt;   &lt;int&gt;  &lt;int&gt; &lt;int&gt;        &lt;num&gt;     &lt;num&gt;</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>           q50        q97_5</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>         &lt;num&gt;        &lt;num&gt;</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>  1: 0.8813922 8.864781e-01</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>  2: 0.9374920 9.410520e-01</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>  3: 0.9431150 9.464403e-01</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>  4: 0.9450547 9.477234e-01</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>  5: 0.9453082 9.479725e-01</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>  6: 0.9450079 9.475122e-01</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>  7: 0.9440091 9.464111e-01</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>  8: 0.9421530 9.447093e-01</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>  9: 0.9394888 9.424430e-01</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 10: 0.9364241 9.396444e-01</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 11: 0.9328439 9.363472e-01</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 12: 0.9288178 9.325924e-01</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 13: 0.9244460 9.284340e-01</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 14: 0.9197453 9.239417e-01</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 15: 0.9146378 9.191602e-01</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 16: 0.9093695 9.140991e-01</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 17: 0.9039425 9.087713e-01</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 18: 0.0000000 1.039211e-16</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 19: 0.0000000 1.103188e-16</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 20: 0.0000000 1.109140e-16</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 21: 0.8945115 8.965071e-01</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 22: 0.9428017 9.448709e-01</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 23: 0.9448652 9.473343e-01</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 24: 0.9440015 9.464009e-01</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 25: 0.9421525 9.447087e-01</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 26: 0.9394888 9.424430e-01</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 27: 0.9364241 9.396444e-01</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 28: 0.9328439 9.363472e-01</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 29: 0.9288178 9.325924e-01</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 30: 0.9244460 9.284340e-01</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 31: 0.9197453 9.239417e-01</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 32: 0.9146378 9.191602e-01</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 33: 0.9093695 9.140991e-01</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 34: 0.9039425 9.087713e-01</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>           q50        q97_5</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>         &lt;num&gt;        &lt;num&gt;</span>
 <span class="r-in"><span></span></span>
 <span class="r-in"><span><span class="co"># Summarize with custom quantiles</span></span></span>
 <span class="r-in"><span><span class="fu"><a href="https://rdrr.io/r/base/summary.html" class="external-link">summary</a></span><span class="op">(</span><span class="va">predict_sim</span>, probs <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="fl">0.1</span>, <span class="fl">0.5</span>, <span class="fl">0.9</span><span class="op">)</span><span class="op">)</span></span></span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>     obs_c_id loc_id   age cohort  dose weight loc_c_id          mean</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>        &lt;int&gt; &lt;char&gt; &lt;int&gt;  &lt;num&gt; &lt;num&gt;  &lt;num&gt;    &lt;int&gt;         &lt;num&gt;</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>  1:        1  State     2     28     1      1        1  8.833273e-01</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>  2:        2  State     3     27     1      1        1  9.397403e-01</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>  3:        3  State     4     26     1      1        1  9.450067e-01</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>  4:        4  State     5     25     1      1        1  9.462232e-01</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>  5:        5  State     6     24     1      1        1  9.463844e-01</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>  6:        6  State     7     23     1      1        1  9.457687e-01</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>  7:        7  State     8     22     1      1        1  9.444611e-01</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>  8:        8  State     9     21     1      1        1  9.425174e-01</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>  9:        9  State    10     20     1      1        1  9.399832e-01</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 10:       10  State    11     19     1      1        1  9.369025e-01</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 11:       11  State    12     18     1      1        1  9.333257e-01</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 12:       12  State    13     17     1      1        1  9.293160e-01</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 13:       13  State    14     16     1      1        1  9.249565e-01</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 14:       14  State    15     15     1      1        1  9.203519e-01</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 15:       15  State    16     14     1      1        1  9.155650e-01</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 16:       16  State    17     13     1      1        1  9.106003e-01</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 17:       17  State    18     12     1      1        1  9.054604e-01</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 18:       18  State     2     28     2      1        1 -1.043020e-17</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 19:       19  State     3     27     2      1        1 -1.117768e-17</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 20:       20  State     4     26     2      1        1 -1.125434e-17</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 21:       21  State     5     25     2      1        1  8.941615e-01</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 22:       22  State     6     24     2      1        1  9.435175e-01</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 23:       23  State     7     23     2      1        1  9.456109e-01</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 24:       24  State     8     22     2      1        1  9.444525e-01</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 25:       25  State     9     21     2      1        1  9.425170e-01</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 26:       26  State    10     20     2      1        1  9.399832e-01</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 27:       27  State    11     19     2      1        1  9.369025e-01</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 28:       28  State    12     18     2      1        1  9.333257e-01</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 29:       29  State    13     17     2      1        1  9.293160e-01</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 30:       30  State    14     16     2      1        1  9.249565e-01</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 31:       31  State    15     15     2      1        1  9.203519e-01</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 32:       32  State    16     14     2      1        1  9.155650e-01</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 33:       33  State    17     13     2      1        1  9.106003e-01</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 34:       34  State    18     12     2      1        1  9.054604e-01</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>     obs_c_id loc_id   age cohort  dose weight loc_c_id          mean</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>        &lt;int&gt; &lt;char&gt; &lt;int&gt;  &lt;num&gt; &lt;num&gt;  &lt;num&gt;    &lt;int&gt;         &lt;num&gt;</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>               q10       q50          q90</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>             &lt;num&gt;     &lt;num&gt;        &lt;num&gt;</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>  1:  8.779798e-01 0.8844927 8.897390e-01</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>  2:  9.375328e-01 0.9394512 9.418969e-01</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>  3:  9.434690e-01 0.9452534 9.465683e-01</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>  4:  9.445816e-01 0.9467039 9.477359e-01</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>  5:  9.445822e-01 0.9467588 9.480756e-01</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>  6:  9.436572e-01 0.9460852 9.476114e-01</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>  7:  9.425490e-01 0.9447061 9.462968e-01</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>  8:  9.408237e-01 0.9427806 9.442128e-01</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>  9:  9.380701e-01 0.9403069 9.414700e-01</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 10:  9.347720e-01 0.9372042 9.381411e-01</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 11:  9.310441e-01 0.9333955 9.343172e-01</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 12:  9.273770e-01 0.9293037 9.305576e-01</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 13:  9.233294e-01 0.9248071 9.263996e-01</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 14:  9.189453e-01 0.9203197 9.218914e-01</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 15:  9.142623e-01 0.9155280 9.171014e-01</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 16:  9.093539e-01 0.9105762 9.120049e-01</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 17:  9.042047e-01 0.9053044 9.067303e-01</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 18: -2.081694e-16 0.0000000 1.042349e-16</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 19: -2.212620e-16 0.0000000 1.105960e-16</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 20: -2.220890e-16 0.0000000 1.110877e-16</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 21:  8.921156e-01 0.8941147 8.955379e-01</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 22:  9.416769e-01 0.9437913 9.453011e-01</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 23:  9.435024e-01 0.9459192 9.474613e-01</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 24:  9.425405e-01 0.9446968 9.462887e-01</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 25:  9.408233e-01 0.9427801 9.442124e-01</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 26:  9.380701e-01 0.9403069 9.414700e-01</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 27:  9.347720e-01 0.9372042 9.381411e-01</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 28:  9.310441e-01 0.9333955 9.343172e-01</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 29:  9.273770e-01 0.9293037 9.305576e-01</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 30:  9.233294e-01 0.9248071 9.263996e-01</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 31:  9.189453e-01 0.9203197 9.218914e-01</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 32:  9.142623e-01 0.9155280 9.171014e-01</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 33:  9.093539e-01 0.9105762 9.120049e-01</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 34:  9.042047e-01 0.9053044 9.067303e-01</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>               q10       q50          q90</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>             &lt;num&gt;     &lt;num&gt;        &lt;num&gt;</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>     obs_c_id loc_id age_min age_max cohort  dose         mean       q10</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>        &lt;int&gt; &lt;char&gt;   &lt;int&gt;   &lt;int&gt;  &lt;int&gt; &lt;int&gt;        &lt;num&gt;     &lt;num&gt;</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>  1:        1  State       2       3     28     1 8.815963e-01 0.8776795</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>  2:        2  State       3       4     27     1 9.373531e-01 0.9341203</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>  3:        3  State       4       5     26     1 9.429137e-01 0.9392441</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>  4:        4  State       5       6     25     1 9.444523e-01 0.9410682</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>  5:        5  State       6       7     24     1 9.448705e-01 0.9416889</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>  6:        6  State       7       8     23     1 9.444524e-01 0.9413100</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>  7:        7  State       8       9     22     1 9.432938e-01 0.9400581</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>  8:        8  State       9      10     21     1 9.414587e-01 0.9384447</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>  9:        9  State      10      11     20     1 9.389979e-01 0.9362384</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 10:       10  State      11      12     19     1 9.359590e-01 0.9329215</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 11:       11  State      12      13     18     1 9.323941e-01 0.9291343</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 12:       12  State      13      14     17     1 9.283672e-01 0.9249679</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 13:       13  State      14      15     16     1 9.239614e-01 0.9205379</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 14:       14  State      15      16     15     1 9.192814e-01 0.9159860</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 15:       15  State      16      17     14     1 9.143927e-01 0.9113924</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 16:       16  State      17      18     13     1 9.093062e-01 0.9067552</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 17:       17  State      18      19     12     1 9.040330e-01 0.9020650</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 18:       18  State       2       3     28     2 1.555943e-17 0.0000000</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 19:       19  State       3       4     27     2 1.647887e-17 0.0000000</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 20:       20  State       4       5     26     2 1.656945e-17 0.0000000</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 21:       21  State       5       6     25     2 8.947848e-01 0.8929928</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 22:       22  State       6       7     24     2 9.422515e-01 0.9394871</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 23:       23  State       7       8     23     2 9.443141e-01 0.9412036</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 24:       24  State       8       9     22     2 9.432865e-01 0.9400529</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 25:       25  State       9      10     21     2 9.414583e-01 0.9384444</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 26:       26  State      10      11     20     2 9.389979e-01 0.9362384</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 27:       27  State      11      12     19     2 9.359590e-01 0.9329215</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 28:       28  State      12      13     18     2 9.323941e-01 0.9291343</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 29:       29  State      13      14     17     2 9.283672e-01 0.9249679</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 30:       30  State      14      15     16     2 9.239614e-01 0.9205379</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 31:       31  State      15      16     15     2 9.192814e-01 0.9159860</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 32:       32  State      16      17     14     2 9.143927e-01 0.9113924</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 33:       33  State      17      18     13     2 9.093062e-01 0.9067552</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 34:       34  State      18      19     12     2 9.040330e-01 0.9020650</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>     obs_c_id loc_id age_min age_max cohort  dose         mean       q10</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>        &lt;int&gt; &lt;char&gt;   &lt;int&gt;   &lt;int&gt;  &lt;int&gt; &lt;int&gt;        &lt;num&gt;     &lt;num&gt;</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>           q50          q90</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>         &lt;num&gt;        &lt;num&gt;</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>  1: 0.8813922 8.858197e-01</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>  2: 0.9374920 9.400411e-01</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>  3: 0.9431150 9.453329e-01</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>  4: 0.9450547 9.466995e-01</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>  5: 0.9453082 9.468746e-01</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>  6: 0.9450079 9.463292e-01</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>  7: 0.9440091 9.454301e-01</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>  8: 0.9421530 9.437487e-01</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>  9: 0.9394888 9.413443e-01</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 10: 0.9364241 9.382673e-01</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 11: 0.9328439 9.345696e-01</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 12: 0.9288178 9.307113e-01</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 13: 0.9244460 9.265288e-01</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 14: 0.9197453 9.219581e-01</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 15: 0.9146378 9.170435e-01</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 16: 0.9093695 9.118085e-01</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 17: 0.9039425 9.063348e-01</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 18: 0.0000000 1.034004e-16</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 19: 0.0000000 1.090725e-16</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 20: 0.0000000 1.096909e-16</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 21: 0.8945115 8.965071e-01</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 22: 0.9428017 9.440496e-01</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 23: 0.9448652 9.461749e-01</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 24: 0.9440015 9.454217e-01</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 25: 0.9421525 9.437482e-01</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 26: 0.9394888 9.413443e-01</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 27: 0.9364241 9.382673e-01</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 28: 0.9328439 9.345696e-01</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 29: 0.9288178 9.307113e-01</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 30: 0.9244460 9.265288e-01</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 31: 0.9197453 9.219581e-01</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 32: 0.9146378 9.170435e-01</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 33: 0.9093695 9.118085e-01</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 34: 0.9039425 9.063348e-01</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>           q50          q90</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>         &lt;num&gt;        &lt;num&gt;</span>
 <span class="r-in"><span></span></span>
 </code></pre></div>
     </div>

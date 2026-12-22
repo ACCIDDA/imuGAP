@@ -26,7 +26,8 @@ imugap_options(
 - dose_schedule:
 
   ascending integer vector of ages at which each dose `1..n` becomes
-  eligible (default: `c(1, 4)` for 2-dose vaccines).
+  eligible, in time steps (default: `c(1, 4)`, for a 2-dose vaccine with
+  yearly steps; set it to match your unit).
 
 - compute_log_lik:
 

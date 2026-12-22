@@ -42,6 +42,7 @@
     <li><hr class="dropdown-divider"></li>
     <li><h6 class="dropdown-header" data-toc-skip>User Guides &amp; Deep Dives</h6></li>
     <li><a class="dropdown-item" href="../articles/example_data.html">Included Example Data &amp; Validation</a></li>
+    <li><a class="dropdown-item" href="../articles/predict_targets.html">Building Prediction Targets</a></li>
     <li><a class="dropdown-item" href="../articles/user_specified_layers.html">Flexible Location Layers</a></li>
     <li><a class="dropdown-item" href="../articles/examining_fits.html">Fit Inspection &amp; Stan Diagnostics</a></li>
     <li><a class="dropdown-item" href="../articles/leave_some_out.html">Model Evaluation &amp; PSIS-LOO Cross-Validation</a></li>
@@ -262,16 +263,16 @@ data:</p>
 <span><span class="co">#&gt; post-warmup draws per chain=125, total post-warmup draws=500.</span></span>
 <span><span class="co">#&gt; </span></span>
 <span><span class="co">#&gt;                 mean se_mean   sd  2.5%   50% 97.5% n_eff Rhat</span></span>
-<span><span class="co">#&gt; beta_bs[1]     -1.68    0.00 0.03 -1.74 -1.68 -1.61   406 1.01</span></span>
-<span><span class="co">#&gt; beta_bs[2]     -1.89    0.00 0.06 -1.99 -1.88 -1.78   927 1.00</span></span>
-<span><span class="co">#&gt; beta_bs[3]     -2.50    0.00 0.09 -2.68 -2.50 -2.32   701 1.01</span></span>
-<span><span class="co">#&gt; beta_bs[4]     -3.36    0.00 0.12 -3.61 -3.35 -3.14   753 1.00</span></span>
-<span><span class="co">#&gt; beta_bs[5]     -2.63    0.00 0.10 -2.81 -2.62 -2.44   694 1.01</span></span>
-<span><span class="co">#&gt; sigma_layer[1]  0.75    0.06 0.47  0.23  0.60  2.11    67 1.07</span></span>
-<span><span class="co">#&gt; lambda_raw[1]   0.99    0.00 0.03  0.94  0.99  1.04   841 1.00</span></span>
-<span><span class="co">#&gt; lambda_raw[2]   1.03    0.00 0.01  1.00  1.03  1.05   441 1.01</span></span>
+<span><span class="co">#&gt; beta_bs[1]     -1.68    0.00 0.04 -1.76 -1.68 -1.62   202 1.02</span></span>
+<span><span class="co">#&gt; beta_bs[2]     -1.88    0.00 0.06 -2.00 -1.88 -1.77   427 1.02</span></span>
+<span><span class="co">#&gt; beta_bs[3]     -2.52    0.01 0.10 -2.70 -2.51 -2.34   231 1.03</span></span>
+<span><span class="co">#&gt; beta_bs[4]     -3.35    0.00 0.12 -3.59 -3.34 -3.13   650 1.01</span></span>
+<span><span class="co">#&gt; beta_bs[5]     -2.63    0.00 0.09 -2.81 -2.63 -2.45   895 1.00</span></span>
+<span><span class="co">#&gt; sigma_layer[1]  0.76    0.06 0.47  0.25  0.63  2.01    55 1.07</span></span>
+<span><span class="co">#&gt; lambda_raw[1]   0.99    0.00 0.03  0.94  0.99  1.04   736 1.01</span></span>
+<span><span class="co">#&gt; lambda_raw[2]   1.03    0.00 0.01  1.00  1.03  1.05   744 1.01</span></span>
 <span><span class="co">#&gt; </span></span>
-<span><span class="co">#&gt; Samples were drawn using NUTS(diag_e) at Wed Dec  9 19:36:11 2026.</span></span>
+<span><span class="co">#&gt; Samples were drawn using NUTS(diag_e) at Tue Dec 22 20:41:45 2026.</span></span>
 <span><span class="co">#&gt; For each parameter, n_eff is a crude measure of effective sample size,</span></span>
 <span><span class="co">#&gt; and Rhat is the potential scale reduction factor on split chains (at </span></span>
 <span><span class="co">#&gt; convergence, Rhat=1).</span></span>
@@ -290,7 +291,7 @@ resolution:</p>
 <code class="sourceCode R"><span><span class="co"># Snapshot of ages 2 to 18, for the cohorts reaching age 18 at the last observed cohort</span></span>
 <span><span class="va">target_sim</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/create_target.html">create_target</a></span><span class="op">(</span></span>
 <span>  location <span class="op">=</span> <span class="va">locs_3layer</span><span class="op">$</span><span class="va">loc_id</span>,</span>
-<span>  age <span class="op">=</span> <span class="fl">2</span><span class="op">:</span><span class="fl">18</span>,</span>
+<span>  age_min <span class="op">=</span> <span class="fl">2</span><span class="op">:</span><span class="fl">18</span>,</span>
 <span>  cohort <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/Extremes.html" class="external-link">max</a></span><span class="op">(</span><span class="va">populations_sim</span><span class="op">$</span><span class="va">cohort</span><span class="op">)</span> <span class="op">-</span> <span class="fl">18</span>,</span>
 <span>  dose <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="fl">1</span>, <span class="fl">2</span><span class="op">)</span>,</span>
 <span>  mode <span class="op">=</span> <span class="st">"snapshot"</span></span>
@@ -321,7 +322,7 @@ hierarchy):</p>
 <div class="sourceCode" id="cb6"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">target_sim</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/create_target.html">create_target</a></span><span class="op">(</span></span>
 <span>  location <span class="op">=</span> <span class="va">locs_3layer</span><span class="op">$</span><span class="va">loc_id</span>,</span>
-<span>  age <span class="op">=</span> <span class="fl">2</span><span class="op">:</span><span class="fl">18</span>,</span>
+<span>  age_min <span class="op">=</span> <span class="fl">2</span><span class="op">:</span><span class="fl">18</span>,</span>
 <span>  cohort <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/Extremes.html" class="external-link">max</a></span><span class="op">(</span><span class="va">populations_sim</span><span class="op">$</span><span class="va">cohort</span><span class="op">)</span> <span class="op">-</span> <span class="fl">18</span>,</span>
 <span>  dose <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="fl">1</span>, <span class="fl">2</span><span class="op">)</span>,</span>
 <span>  mode <span class="op">=</span> <span class="st">"snapshot"</span></span>
@@ -336,7 +337,7 @@ hierarchy):</p>
 <span><span class="co">#&gt; sub-sample of 100 posterior draws and does not check whether it is adequate</span></span>
 <span><span class="co">#&gt; (chain mixing, effective sample size); verify sufficiency statistics yourself</span></span>
 <span><span class="co">#&gt; </span></span>
-<span><span class="co">#&gt;  Elapsed Time: 0.012 seconds (Generated Quantities)</span></span>
+<span><span class="co">#&gt;  Elapsed Time: 0.014 seconds (Generated Quantities)</span></span>
 <span><span class="va">predict_sim_2layer</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/stats/predict.html" class="external-link">predict</a></span><span class="op">(</span></span>
 <span>  object <span class="op">=</span> <span class="va">fit_sim_2layer</span>,</span>
 <span>  target <span class="op">=</span> <span class="va">target_sim</span><span class="op">[</span></span>
@@ -349,7 +350,7 @@ hierarchy):</p>
 <span><span class="co">#&gt; sub-sample of 100 posterior draws and does not check whether it is adequate</span></span>
 <span><span class="co">#&gt; (chain mixing, effective sample size); verify sufficiency statistics yourself</span></span>
 <span><span class="co">#&gt; </span></span>
-<span><span class="co">#&gt;  Elapsed Time: 0.003 seconds (Generated Quantities)</span></span>
+<span><span class="co">#&gt;  Elapsed Time: 0.004 seconds (Generated Quantities)</span></span>
 <span><span class="va">predict_sim_1layer</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/stats/predict.html" class="external-link">predict</a></span><span class="op">(</span></span>
 <span>  object <span class="op">=</span> <span class="va">fit_sim_1layer</span>,</span>
 <span>  target <span class="op">=</span> <span class="va">target_sim</span><span class="op">[</span></span>
@@ -362,11 +363,11 @@ hierarchy):</p>
 <span><span class="co">#&gt; sub-sample of 100 posterior draws and does not check whether it is adequate</span></span>
 <span><span class="co">#&gt; (chain mixing, effective sample size); verify sufficiency statistics yourself</span></span>
 <span><span class="co">#&gt; </span></span>
-<span><span class="co">#&gt;  Elapsed Time: 0 seconds (Generated Quantities)</span></span>
+<span><span class="co">#&gt;  Elapsed Time: 0.001 seconds (Generated Quantities)</span></span>
 <span></span>
 <span><span class="va">predict_sim_2layer</span></span>
 <span><span class="co">#&gt; An imuGAP predictions object (`imugap_predict`):</span></span>
-<span><span class="co">#&gt;   Targets:   136 target population slices across 4 locations</span></span>
+<span><span class="co">#&gt;   Targets:   136 target observations across 4 locations</span></span>
 <span><span class="co">#&gt;   Posterior: 100 draws (4 chains x 25 iterations)</span></span>
 <span><span class="co">#&gt; </span></span>
 <span><span class="co">#&gt; Use summary() to compute quantiles or as.data.frame() to convert to a long table.</span></span></code></pre></div>
@@ -398,13 +399,13 @@ independent observations of higher resolution populations:</p>
 <code class="sourceCode R"><span><span class="va">state_name</span> <span class="op">&lt;-</span> <span class="va">locations_sim</span><span class="op">[</span><span class="fu"><a href="https://rdrr.io/r/base/NA.html" class="external-link">is.na</a></span><span class="op">(</span><span class="va">parent_id</span><span class="op">)</span>, <span class="va">loc_id</span><span class="op">]</span></span>
 <span></span>
 <span><span class="va">state_1layer_pred</span> <span class="op">&lt;-</span> <span class="va">summary_1layer</span><span class="op">[</span></span>
-<span>  <span class="va">loc_id</span> <span class="op">==</span> <span class="va">state_name</span> <span class="op">&amp;</span> <span class="va">dose</span> <span class="op">==</span> <span class="fl">2</span> <span class="op">&amp;</span> <span class="va">age</span> <span class="op">&gt;</span> <span class="fl">4</span></span>
+<span>  <span class="va">loc_id</span> <span class="op">==</span> <span class="va">state_name</span> <span class="op">&amp;</span> <span class="va">dose</span> <span class="op">==</span> <span class="fl">2</span> <span class="op">&amp;</span> <span class="va">age_min</span> <span class="op">&gt;</span> <span class="fl">4</span></span>
 <span><span class="op">]</span><span class="op">[</span>, <span class="va">hierarchy</span> <span class="op">:=</span> <span class="st">"1-Layer (State Only)"</span><span class="op">]</span></span>
 <span><span class="va">state_2layer_pred</span> <span class="op">&lt;-</span> <span class="va">summary_2layer</span><span class="op">[</span></span>
-<span>  <span class="va">loc_id</span> <span class="op">==</span> <span class="va">state_name</span> <span class="op">&amp;</span> <span class="va">dose</span> <span class="op">==</span> <span class="fl">2</span> <span class="op">&amp;</span> <span class="va">age</span> <span class="op">&gt;</span> <span class="fl">4</span></span>
+<span>  <span class="va">loc_id</span> <span class="op">==</span> <span class="va">state_name</span> <span class="op">&amp;</span> <span class="va">dose</span> <span class="op">==</span> <span class="fl">2</span> <span class="op">&amp;</span> <span class="va">age_min</span> <span class="op">&gt;</span> <span class="fl">4</span></span>
 <span><span class="op">]</span><span class="op">[</span>, <span class="va">hierarchy</span> <span class="op">:=</span> <span class="st">"2-Layer (State/County)"</span><span class="op">]</span></span>
 <span><span class="va">state_3layer_pred</span> <span class="op">&lt;-</span> <span class="va">summary_3layer</span><span class="op">[</span></span>
-<span>  <span class="va">loc_id</span> <span class="op">==</span> <span class="va">state_name</span> <span class="op">&amp;</span> <span class="va">dose</span> <span class="op">==</span> <span class="fl">2</span> <span class="op">&amp;</span> <span class="va">age</span> <span class="op">&gt;</span> <span class="fl">4</span></span>
+<span>  <span class="va">loc_id</span> <span class="op">==</span> <span class="va">state_name</span> <span class="op">&amp;</span> <span class="va">dose</span> <span class="op">==</span> <span class="fl">2</span> <span class="op">&amp;</span> <span class="va">age_min</span> <span class="op">&gt;</span> <span class="fl">4</span></span>
 <span><span class="op">]</span><span class="op">[</span>, <span class="va">hierarchy</span> <span class="op">:=</span> <span class="st">"3-Layer (State/County/School)"</span><span class="op">]</span></span>
 <span></span>
 <span><span class="va">state_cov_pred</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/pkg/data.table/man/rbindlist.html" class="external-link">rbindlist</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/list.html" class="external-link">list</a></span><span class="op">(</span></span>
@@ -420,9 +421,9 @@ independent observations of higher resolution populations:</p>
 <span><span class="va">state_cov_pred</span><span class="op">[</span>, <span class="va">hierarchy</span> <span class="op">:=</span> <span class="fu"><a href="https://rdrr.io/r/base/factor.html" class="external-link">factor</a></span><span class="op">(</span><span class="va">hierarchy</span>, levels <span class="op">=</span> <span class="va">h_levels_3</span><span class="op">)</span><span class="op">]</span></span>
 <span></span>
 <span><span class="va">true_state_df</span> <span class="op">&lt;-</span> <span class="va">latent_params_sim</span><span class="op">$</span><span class="va">coverage</span><span class="op">[</span></span>
-<span>  <span class="va">predict_sim</span><span class="op">$</span><span class="va">target</span><span class="op">[</span><span class="va">loc_id</span> <span class="op">==</span> <span class="va">state_name</span> <span class="op">&amp;</span> <span class="va">dose</span> <span class="op">==</span> <span class="fl">2</span> <span class="op">&amp;</span> <span class="va">age</span> <span class="op">&gt;</span> <span class="fl">4</span><span class="op">]</span>,</span>
-<span>  on <span class="op">=</span> <span class="fu">.</span><span class="op">(</span><span class="va">loc_id</span>, <span class="va">cohort</span>, <span class="va">age</span>, <span class="va">dose</span><span class="op">)</span>,</span>
-<span>  <span class="fu">.</span><span class="op">(</span><span class="va">age</span>, <span class="va">coverage</span><span class="op">)</span></span>
+<span>  <span class="va">predict_sim</span><span class="op">$</span><span class="va">target</span><span class="op">[</span><span class="va">loc_id</span> <span class="op">==</span> <span class="va">state_name</span> <span class="op">&amp;</span> <span class="va">dose</span> <span class="op">==</span> <span class="fl">2</span> <span class="op">&amp;</span> <span class="va">age_min</span> <span class="op">&gt;</span> <span class="fl">4</span><span class="op">]</span>,</span>
+<span>  on <span class="op">=</span> <span class="fu">.</span><span class="op">(</span><span class="va">loc_id</span>, <span class="va">cohort</span>, age <span class="op">=</span> <span class="va">age_min</span>, <span class="va">dose</span><span class="op">)</span>,</span>
+<span>  <span class="fu">.</span><span class="op">(</span>age_min <span class="op">=</span> <span class="va">age</span>, <span class="va">coverage</span><span class="op">)</span></span>
 <span><span class="op">]</span></span>
 <span></span>
 <span><span class="va">true_state_faceted</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/pkg/data.table/man/rbindlist.html" class="external-link">rbindlist</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/lapply.html" class="external-link">lapply</a></span><span class="op">(</span><span class="va">h_levels_3</span>, <span class="kw">function</span><span class="op">(</span><span class="va">h</span><span class="op">)</span> <span class="op">{</span></span>
@@ -434,17 +435,17 @@ independent observations of higher resolution populations:</p>
 <span><span class="fu"><a href="https://ggplot2.tidyverse.org/reference/ggplot.html" class="external-link">ggplot</a></span><span class="op">(</span><span class="op">)</span> <span class="op">+</span></span>
 <span>  <span class="fu"><a href="https://ggplot2.tidyverse.org/reference/geom_ribbon.html" class="external-link">geom_ribbon</a></span><span class="op">(</span></span>
 <span>    data <span class="op">=</span> <span class="va">state_cov_pred</span>,</span>
-<span>    <span class="fu"><a href="https://ggplot2.tidyverse.org/reference/aes.html" class="external-link">aes</a></span><span class="op">(</span>x <span class="op">=</span> <span class="va">age</span>, ymin <span class="op">=</span> <span class="va">q2_5</span>, ymax <span class="op">=</span> <span class="va">q97_5</span>, fill <span class="op">=</span> <span class="st">"Estimated (95% CI)"</span><span class="op">)</span>,</span>
+<span>    <span class="fu"><a href="https://ggplot2.tidyverse.org/reference/aes.html" class="external-link">aes</a></span><span class="op">(</span>x <span class="op">=</span> <span class="va">age_min</span>, ymin <span class="op">=</span> <span class="va">q2_5</span>, ymax <span class="op">=</span> <span class="va">q97_5</span>, fill <span class="op">=</span> <span class="st">"Estimated (95% CI)"</span><span class="op">)</span>,</span>
 <span>    alpha <span class="op">=</span> <span class="fl">0.2</span></span>
 <span>  <span class="op">)</span> <span class="op">+</span></span>
 <span>  <span class="fu"><a href="https://ggplot2.tidyverse.org/reference/geom_path.html" class="external-link">geom_line</a></span><span class="op">(</span></span>
 <span>    data <span class="op">=</span> <span class="va">state_cov_pred</span>,</span>
-<span>    <span class="fu"><a href="https://ggplot2.tidyverse.org/reference/aes.html" class="external-link">aes</a></span><span class="op">(</span>x <span class="op">=</span> <span class="va">age</span>, y <span class="op">=</span> <span class="va">q50</span>, color <span class="op">=</span> <span class="st">"Estimated (Median)"</span><span class="op">)</span>,</span>
+<span>    <span class="fu"><a href="https://ggplot2.tidyverse.org/reference/aes.html" class="external-link">aes</a></span><span class="op">(</span>x <span class="op">=</span> <span class="va">age_min</span>, y <span class="op">=</span> <span class="va">q50</span>, color <span class="op">=</span> <span class="st">"Estimated (Median)"</span><span class="op">)</span>,</span>
 <span>    linewidth <span class="op">=</span> <span class="fl">1</span></span>
 <span>  <span class="op">)</span> <span class="op">+</span></span>
 <span>  <span class="fu"><a href="https://ggplot2.tidyverse.org/reference/geom_point.html" class="external-link">geom_point</a></span><span class="op">(</span></span>
 <span>    data <span class="op">=</span> <span class="va">true_state_faceted</span>,</span>
-<span>    <span class="fu"><a href="https://ggplot2.tidyverse.org/reference/aes.html" class="external-link">aes</a></span><span class="op">(</span>x <span class="op">=</span> <span class="va">age</span>, y <span class="op">=</span> <span class="va">coverage</span>, shape <span class="op">=</span> <span class="st">"True Coverage"</span><span class="op">)</span>,</span>
+<span>    <span class="fu"><a href="https://ggplot2.tidyverse.org/reference/aes.html" class="external-link">aes</a></span><span class="op">(</span>x <span class="op">=</span> <span class="va">age_min</span>, y <span class="op">=</span> <span class="va">coverage</span>, shape <span class="op">=</span> <span class="st">"True Coverage"</span><span class="op">)</span>,</span>
 <span>    color <span class="op">=</span> <span class="st">"black"</span>,</span>
 <span>    size <span class="op">=</span> <span class="fl">2.2</span></span>
 <span>  <span class="op">)</span> <span class="op">+</span></span>
@@ -485,10 +486,10 @@ the 2-layer and 3-layer model fits across counties (<em>Scruggs</em>,
 <code class="sourceCode R"><span><span class="va">counties</span> <span class="op">&lt;-</span> <span class="va">locations_sim</span><span class="op">[</span><span class="va">parent_id</span> <span class="op">==</span> <span class="va">state_name</span>, <span class="va">loc_id</span><span class="op">]</span></span>
 <span></span>
 <span><span class="va">county_2layer_pred</span> <span class="op">&lt;-</span> <span class="va">summary_2layer</span><span class="op">[</span></span>
-<span>  <span class="va">loc_id</span> <span class="op"><a href="https://rdrr.io/r/base/match.html" class="external-link">%in%</a></span> <span class="va">counties</span> <span class="op">&amp;</span> <span class="va">dose</span> <span class="op">==</span> <span class="fl">2</span> <span class="op">&amp;</span> <span class="va">age</span> <span class="op">&gt;</span> <span class="fl">4</span></span>
+<span>  <span class="va">loc_id</span> <span class="op"><a href="https://rdrr.io/r/base/match.html" class="external-link">%in%</a></span> <span class="va">counties</span> <span class="op">&amp;</span> <span class="va">dose</span> <span class="op">==</span> <span class="fl">2</span> <span class="op">&amp;</span> <span class="va">age_min</span> <span class="op">&gt;</span> <span class="fl">4</span></span>
 <span><span class="op">]</span><span class="op">[</span>, <span class="va">hierarchy</span> <span class="op">:=</span> <span class="st">"2-Layer (State/County)"</span><span class="op">]</span></span>
 <span><span class="va">county_3layer_pred</span> <span class="op">&lt;-</span> <span class="va">summary_3layer</span><span class="op">[</span></span>
-<span>  <span class="va">loc_id</span> <span class="op"><a href="https://rdrr.io/r/base/match.html" class="external-link">%in%</a></span> <span class="va">counties</span> <span class="op">&amp;</span> <span class="va">dose</span> <span class="op">==</span> <span class="fl">2</span> <span class="op">&amp;</span> <span class="va">age</span> <span class="op">&gt;</span> <span class="fl">4</span></span>
+<span>  <span class="va">loc_id</span> <span class="op"><a href="https://rdrr.io/r/base/match.html" class="external-link">%in%</a></span> <span class="va">counties</span> <span class="op">&amp;</span> <span class="va">dose</span> <span class="op">==</span> <span class="fl">2</span> <span class="op">&amp;</span> <span class="va">age_min</span> <span class="op">&gt;</span> <span class="fl">4</span></span>
 <span><span class="op">]</span><span class="op">[</span>, <span class="va">hierarchy</span> <span class="op">:=</span> <span class="st">"3-Layer (State/County/School)"</span><span class="op">]</span></span>
 <span></span>
 <span><span class="va">county_cov_pred</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/pkg/data.table/man/rbindlist.html" class="external-link">rbindlist</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/list.html" class="external-link">list</a></span><span class="op">(</span><span class="va">county_2layer_pred</span>, <span class="va">county_3layer_pred</span><span class="op">)</span><span class="op">)</span></span>
@@ -500,9 +501,9 @@ the 2-layer and 3-layer model fits across counties (<em>Scruggs</em>,
 <span><span class="op">)</span><span class="op">]</span></span>
 <span></span>
 <span><span class="va">true_county_df</span> <span class="op">&lt;-</span> <span class="va">latent_params_sim</span><span class="op">$</span><span class="va">coverage</span><span class="op">[</span></span>
-<span>  <span class="va">predict_sim</span><span class="op">$</span><span class="va">target</span><span class="op">[</span><span class="va">loc_id</span> <span class="op"><a href="https://rdrr.io/r/base/match.html" class="external-link">%in%</a></span> <span class="va">counties</span> <span class="op">&amp;</span> <span class="va">dose</span> <span class="op">==</span> <span class="fl">2</span> <span class="op">&amp;</span> <span class="va">age</span> <span class="op">&gt;</span> <span class="fl">4</span><span class="op">]</span>,</span>
-<span>  on <span class="op">=</span> <span class="fu">.</span><span class="op">(</span><span class="va">loc_id</span>, <span class="va">cohort</span>, <span class="va">age</span>, <span class="va">dose</span><span class="op">)</span>,</span>
-<span>  <span class="fu">.</span><span class="op">(</span>loc_id <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/factor.html" class="external-link">factor</a></span><span class="op">(</span><span class="va">loc_id</span>, levels <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"Simone"</span>, <span class="st">"Watson"</span>, <span class="st">"Scruggs"</span><span class="op">)</span><span class="op">)</span>, <span class="va">age</span>, <span class="va">coverage</span><span class="op">)</span></span>
+<span>  <span class="va">predict_sim</span><span class="op">$</span><span class="va">target</span><span class="op">[</span><span class="va">loc_id</span> <span class="op"><a href="https://rdrr.io/r/base/match.html" class="external-link">%in%</a></span> <span class="va">counties</span> <span class="op">&amp;</span> <span class="va">dose</span> <span class="op">==</span> <span class="fl">2</span> <span class="op">&amp;</span> <span class="va">age_min</span> <span class="op">&gt;</span> <span class="fl">4</span><span class="op">]</span>,</span>
+<span>  on <span class="op">=</span> <span class="fu">.</span><span class="op">(</span><span class="va">loc_id</span>, <span class="va">cohort</span>, age <span class="op">=</span> <span class="va">age_min</span>, <span class="va">dose</span><span class="op">)</span>,</span>
+<span>  <span class="fu">.</span><span class="op">(</span>loc_id <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/factor.html" class="external-link">factor</a></span><span class="op">(</span><span class="va">loc_id</span>, levels <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"Simone"</span>, <span class="st">"Watson"</span>, <span class="st">"Scruggs"</span><span class="op">)</span><span class="op">)</span>, age_min <span class="op">=</span> <span class="va">age</span>, <span class="va">coverage</span><span class="op">)</span></span>
 <span><span class="op">]</span></span>
 <span></span>
 <span><span class="va">true_county_faceted</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/pkg/data.table/man/rbindlist.html" class="external-link">rbindlist</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/lapply.html" class="external-link">lapply</a></span><span class="op">(</span><span class="va">h_levels_county</span>, <span class="kw">function</span><span class="op">(</span><span class="va">h</span><span class="op">)</span> <span class="op">{</span></span>
@@ -514,17 +515,17 @@ the 2-layer and 3-layer model fits across counties (<em>Scruggs</em>,
 <span><span class="fu"><a href="https://ggplot2.tidyverse.org/reference/ggplot.html" class="external-link">ggplot</a></span><span class="op">(</span><span class="op">)</span> <span class="op">+</span></span>
 <span>  <span class="fu"><a href="https://ggplot2.tidyverse.org/reference/geom_ribbon.html" class="external-link">geom_ribbon</a></span><span class="op">(</span></span>
 <span>    data <span class="op">=</span> <span class="va">county_cov_pred</span>,</span>
-<span>    <span class="fu"><a href="https://ggplot2.tidyverse.org/reference/aes.html" class="external-link">aes</a></span><span class="op">(</span>x <span class="op">=</span> <span class="va">age</span>, ymin <span class="op">=</span> <span class="va">q2_5</span>, ymax <span class="op">=</span> <span class="va">q97_5</span>, fill <span class="op">=</span> <span class="va">loc_id</span><span class="op">)</span>,</span>
+<span>    <span class="fu"><a href="https://ggplot2.tidyverse.org/reference/aes.html" class="external-link">aes</a></span><span class="op">(</span>x <span class="op">=</span> <span class="va">age_min</span>, ymin <span class="op">=</span> <span class="va">q2_5</span>, ymax <span class="op">=</span> <span class="va">q97_5</span>, fill <span class="op">=</span> <span class="va">loc_id</span><span class="op">)</span>,</span>
 <span>    alpha <span class="op">=</span> <span class="fl">0.15</span></span>
 <span>  <span class="op">)</span> <span class="op">+</span></span>
 <span>  <span class="fu"><a href="https://ggplot2.tidyverse.org/reference/geom_path.html" class="external-link">geom_line</a></span><span class="op">(</span></span>
 <span>    data <span class="op">=</span> <span class="va">county_cov_pred</span>,</span>
-<span>    <span class="fu"><a href="https://ggplot2.tidyverse.org/reference/aes.html" class="external-link">aes</a></span><span class="op">(</span>x <span class="op">=</span> <span class="va">age</span>, y <span class="op">=</span> <span class="va">q50</span>, color <span class="op">=</span> <span class="va">loc_id</span><span class="op">)</span>,</span>
+<span>    <span class="fu"><a href="https://ggplot2.tidyverse.org/reference/aes.html" class="external-link">aes</a></span><span class="op">(</span>x <span class="op">=</span> <span class="va">age_min</span>, y <span class="op">=</span> <span class="va">q50</span>, color <span class="op">=</span> <span class="va">loc_id</span><span class="op">)</span>,</span>
 <span>    linewidth <span class="op">=</span> <span class="fl">0.9</span></span>
 <span>  <span class="op">)</span> <span class="op">+</span></span>
 <span>  <span class="fu"><a href="https://ggplot2.tidyverse.org/reference/geom_point.html" class="external-link">geom_point</a></span><span class="op">(</span></span>
 <span>    data <span class="op">=</span> <span class="va">true_county_faceted</span>,</span>
-<span>    <span class="fu"><a href="https://ggplot2.tidyverse.org/reference/aes.html" class="external-link">aes</a></span><span class="op">(</span>x <span class="op">=</span> <span class="va">age</span>, y <span class="op">=</span> <span class="va">coverage</span>, color <span class="op">=</span> <span class="va">loc_id</span>, shape <span class="op">=</span> <span class="st">"True Coverage"</span><span class="op">)</span>,</span>
+<span>    <span class="fu"><a href="https://ggplot2.tidyverse.org/reference/aes.html" class="external-link">aes</a></span><span class="op">(</span>x <span class="op">=</span> <span class="va">age_min</span>, y <span class="op">=</span> <span class="va">coverage</span>, color <span class="op">=</span> <span class="va">loc_id</span>, shape <span class="op">=</span> <span class="st">"True Coverage"</span><span class="op">)</span>,</span>
 <span>    size <span class="op">=</span> <span class="fl">2</span></span>
 <span>  <span class="op">)</span> <span class="op">+</span></span>
 <span>  <span class="fu"><a href="https://ggplot2.tidyverse.org/reference/facet_grid.html" class="external-link">facet_grid</a></span><span class="op">(</span><span class="va">.</span> <span class="op">~</span> <span class="va">hierarchy</span><span class="op">)</span> <span class="op">+</span></span>

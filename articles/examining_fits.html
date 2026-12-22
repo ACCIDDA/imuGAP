@@ -42,6 +42,7 @@
     <li><hr class="dropdown-divider"></li>
     <li><h6 class="dropdown-header" data-toc-skip>User Guides &amp; Deep Dives</h6></li>
     <li><a class="dropdown-item" href="../articles/example_data.html">Included Example Data &amp; Validation</a></li>
+    <li><a class="dropdown-item" href="../articles/predict_targets.html">Building Prediction Targets</a></li>
     <li><a class="dropdown-item" href="../articles/user_specified_layers.html">Flexible Location Layers</a></li>
     <li><a class="dropdown-item" href="../articles/examining_fits.html">Fit Inspection &amp; Stan Diagnostics</a></li>
     <li><a class="dropdown-item" href="../articles/leave_some_out.html">Model Evaluation &amp; PSIS-LOO Cross-Validation</a></li>
@@ -136,17 +137,17 @@ underlying Stan model fit along with dataset and options metadata:</p>
 <span><span class="co">#&gt; post-warmup draws per chain=125, total post-warmup draws=500.</span></span>
 <span><span class="co">#&gt; </span></span>
 <span><span class="co">#&gt;                 mean se_mean   sd  2.5%   50% 97.5% n_eff Rhat</span></span>
-<span><span class="co">#&gt; beta_bs[1]     -1.67    0.00 0.03 -1.73 -1.67 -1.60  1202 1.00</span></span>
-<span><span class="co">#&gt; beta_bs[2]     -1.87    0.00 0.05 -1.98 -1.87 -1.77   995 1.00</span></span>
-<span><span class="co">#&gt; beta_bs[3]     -2.46    0.00 0.09 -2.64 -2.46 -2.29   971 1.00</span></span>
-<span><span class="co">#&gt; beta_bs[4]     -3.12    0.00 0.10 -3.34 -3.12 -2.93   971 1.00</span></span>
-<span><span class="co">#&gt; beta_bs[5]     -2.56    0.00 0.09 -2.73 -2.56 -2.37  1014 1.00</span></span>
-<span><span class="co">#&gt; sigma_layer[1]  0.58    0.02 0.31  0.21  0.50  1.41   265 1.00</span></span>
-<span><span class="co">#&gt; sigma_layer[2]  0.71    0.01 0.12  0.51  0.69  1.00   222 1.01</span></span>
-<span><span class="co">#&gt; lambda_raw[1]   1.03    0.00 0.03  0.97  1.02  1.08  1053 1.00</span></span>
-<span><span class="co">#&gt; lambda_raw[2]   1.07    0.00 0.02  1.04  1.07  1.10   875 1.00</span></span>
+<span><span class="co">#&gt; beta_bs[1]     -1.67    0.00 0.03 -1.73 -1.66 -1.61   888 1.01</span></span>
+<span><span class="co">#&gt; beta_bs[2]     -1.87    0.00 0.05 -1.97 -1.87 -1.78   935 1.01</span></span>
+<span><span class="co">#&gt; beta_bs[3]     -2.46    0.00 0.08 -2.63 -2.46 -2.30   893 1.01</span></span>
+<span><span class="co">#&gt; beta_bs[4]     -3.12    0.00 0.10 -3.31 -3.13 -2.93   853 1.00</span></span>
+<span><span class="co">#&gt; beta_bs[5]     -2.55    0.00 0.09 -2.73 -2.55 -2.39   483 1.01</span></span>
+<span><span class="co">#&gt; sigma_layer[1]  0.64    0.05 0.41  0.20  0.50  1.74    74 1.05</span></span>
+<span><span class="co">#&gt; sigma_layer[2]  0.70    0.01 0.12  0.52  0.68  1.00   270 1.01</span></span>
+<span><span class="co">#&gt; lambda_raw[1]   1.03    0.00 0.03  0.97  1.03  1.08   758 1.00</span></span>
+<span><span class="co">#&gt; lambda_raw[2]   1.07    0.00 0.02  1.04  1.07  1.10   444 1.01</span></span>
 <span><span class="co">#&gt; </span></span>
-<span><span class="co">#&gt; Samples were drawn using NUTS(diag_e) at Wed Dec  9 19:35:47 2026.</span></span>
+<span><span class="co">#&gt; Samples were drawn using NUTS(diag_e) at Tue Dec 22 20:41:03 2026.</span></span>
 <span><span class="co">#&gt; For each parameter, n_eff is a crude measure of effective sample size,</span></span>
 <span><span class="co">#&gt; and Rhat is the potential scale reduction factor on split chains (at </span></span>
 <span><span class="co">#&gt; convergence, Rhat=1).</span></span>
@@ -159,7 +160,7 @@ underlying Stan model fit along with dataset and options metadata:</p>
 <span><span class="va">beta_draws</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/extract_imugap.html">extract_imugap</a></span><span class="op">(</span><span class="va">fit_sim</span>, pars <span class="op">=</span> <span class="st">"beta_bs"</span><span class="op">)</span></span>
 <span><span class="fu"><a href="https://rdrr.io/r/utils/str.html" class="external-link">str</a></span><span class="op">(</span><span class="va">beta_draws</span><span class="op">)</span></span>
 <span><span class="co">#&gt; List of 1</span></span>
-<span><span class="co">#&gt;  $ beta_bs: num [1:500, 1:5] -1.67 -1.64 -1.69 -1.65 -1.65 ...</span></span>
+<span><span class="co">#&gt;  $ beta_bs: num [1:500, 1:5] -1.67 -1.68 -1.69 -1.65 -1.64 ...</span></span>
 <span><span class="co">#&gt;   ..- attr(*, "dimnames")=List of 2</span></span>
 <span><span class="co">#&gt;   .. ..$ iterations: NULL</span></span>
 <span><span class="co">#&gt;   .. ..$           : NULL</span></span>
@@ -168,7 +169,7 @@ underlying Stan model fit along with dataset and options metadata:</p>
 <span><span class="va">lambda_draws</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/extract_imugap.html">extract_imugap</a></span><span class="op">(</span><span class="va">fit_sim</span>, pars <span class="op">=</span> <span class="st">"lambda_raw"</span><span class="op">)</span></span>
 <span><span class="fu"><a href="https://rdrr.io/r/utils/str.html" class="external-link">str</a></span><span class="op">(</span><span class="va">lambda_draws</span><span class="op">)</span></span>
 <span><span class="co">#&gt; List of 1</span></span>
-<span><span class="co">#&gt;  $ lambda_raw: num [1:500, 1:2] 1.05 1.02 1.04 1.02 1.02 ...</span></span>
+<span><span class="co">#&gt;  $ lambda_raw: num [1:500, 1:2] 1.02 1.01 1.02 1.04 1.03 ...</span></span>
 <span><span class="co">#&gt;   ..- attr(*, "dimnames")=List of 2</span></span>
 <span><span class="co">#&gt;   .. ..$ iterations: NULL</span></span>
 <span><span class="co">#&gt;   .. ..$           : NULL</span></span></code></pre></div>
@@ -543,7 +544,7 @@ and without binomial sampling noise against the ground-truth
 <span><span class="co"># last observed cohort</span></span>
 <span><span class="va">target_state</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/create_target.html">create_target</a></span><span class="op">(</span></span>
 <span>  location <span class="op">=</span> <span class="st">"State"</span>,</span>
-<span>  age <span class="op">=</span> <span class="fl">2</span><span class="op">:</span><span class="fl">18</span>,</span>
+<span>  age_min <span class="op">=</span> <span class="fl">2</span><span class="op">:</span><span class="fl">18</span>,</span>
 <span>  cohort <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/Extremes.html" class="external-link">max</a></span><span class="op">(</span><span class="va">populations_sim</span><span class="op">$</span><span class="va">cohort</span><span class="op">)</span> <span class="op">-</span> <span class="fl">18</span>,</span>
 <span>  dose <span class="op">=</span> <span class="fl">2</span>,</span>
 <span>  mode <span class="op">=</span> <span class="st">"snapshot"</span></span>
@@ -551,12 +552,12 @@ and without binomial sampling noise against the ground-truth
 <span></span>
 <span><span class="va">pred_noisy</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/stats/predict.html" class="external-link">predict</a></span><span class="op">(</span><span class="va">fit_sim</span>, target <span class="op">=</span> <span class="va">target_state</span>, posterior_size <span class="op">=</span> <span class="fl">100</span><span class="op">)</span></span></code></pre></div>
 </details><pre><code><span><span class="co">#&gt; </span></span>
-<span><span class="co">#&gt;  Elapsed Time: 0.01 seconds (Generated Quantities)</span></span></code></pre>
+<span><span class="co">#&gt;  Elapsed Time: 0.012 seconds (Generated Quantities)</span></span></code></pre>
 <details><summary><b>Show plot code</b>
 </summary><div class="sourceCode" id="cb10"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">pred_noiseless</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/stats/predict.html" class="external-link">predict</a></span><span class="op">(</span><span class="va">fit_sim_noiseless</span>, target <span class="op">=</span> <span class="va">target_state</span>, posterior_size <span class="op">=</span> <span class="fl">100</span><span class="op">)</span></span></code></pre></div>
 </details><pre><code><span><span class="co">#&gt; </span></span>
-<span><span class="co">#&gt;  Elapsed Time: 0.01 seconds (Generated Quantities)</span></span></code></pre>
+<span><span class="co">#&gt;  Elapsed Time: 0.012 seconds (Generated Quantities)</span></span></code></pre>
 <details><summary><b>Show plot code</b>
 </summary><div class="sourceCode" id="cb12"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span></span>
@@ -568,14 +569,16 @@ and without binomial sampling noise against the ground-truth
 <span>  <span class="fu">.</span><span class="op">(</span><span class="va">loc_id</span>, <span class="va">age</span>, <span class="va">dose</span>, truth <span class="op">=</span> <span class="va">coverage</span><span class="op">)</span></span>
 <span><span class="op">]</span></span>
 <span></span>
+<span><span class="co"># the summaries give each observation's age range; for single time steps, `age_min` is the age</span></span>
+<span><span class="va">by_age</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/list.html" class="external-link">list</a></span><span class="op">(</span>by.x <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"loc_id"</span>, <span class="st">"age_min"</span>, <span class="st">"dose"</span><span class="op">)</span>, by.y <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"loc_id"</span>, <span class="st">"age"</span>, <span class="st">"dose"</span><span class="op">)</span><span class="op">)</span></span>
 <span><span class="va">cmp_state</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/cbind.html" class="external-link">rbind</a></span><span class="op">(</span></span>
-<span>  <span class="fu"><a href="https://rdrr.io/r/base/merge.html" class="external-link">merge</a></span><span class="op">(</span><span class="va">sum_noisy</span>, <span class="va">truth_state</span>, by <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"loc_id"</span>, <span class="st">"age"</span>, <span class="st">"dose"</span><span class="op">)</span><span class="op">)</span><span class="op">[</span>, <span class="va">source</span> <span class="op">:=</span> <span class="st">"Noisy (fit_sim)"</span><span class="op">]</span>,</span>
-<span>  <span class="fu"><a href="https://rdrr.io/r/base/merge.html" class="external-link">merge</a></span><span class="op">(</span><span class="va">sum_noiseless</span>, <span class="va">truth_state</span>, by <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"loc_id"</span>, <span class="st">"age"</span>, <span class="st">"dose"</span><span class="op">)</span><span class="op">)</span><span class="op">[</span>,</span>
+<span>  <span class="fu"><a href="https://rdrr.io/r/base/do.call.html" class="external-link">do.call</a></span><span class="op">(</span><span class="va">merge</span>, <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/list.html" class="external-link">list</a></span><span class="op">(</span><span class="va">sum_noisy</span>, <span class="va">truth_state</span><span class="op">)</span>, <span class="va">by_age</span><span class="op">)</span><span class="op">)</span><span class="op">[</span>, <span class="va">source</span> <span class="op">:=</span> <span class="st">"Noisy (fit_sim)"</span><span class="op">]</span>,</span>
+<span>  <span class="fu"><a href="https://rdrr.io/r/base/do.call.html" class="external-link">do.call</a></span><span class="op">(</span><span class="va">merge</span>, <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/list.html" class="external-link">list</a></span><span class="op">(</span><span class="va">sum_noiseless</span>, <span class="va">truth_state</span><span class="op">)</span>, <span class="va">by_age</span><span class="op">)</span><span class="op">)</span><span class="op">[</span>,</span>
 <span>    <span class="va">source</span> <span class="op">:=</span> <span class="st">"Noiseless (fit_sim_noiseless)"</span></span>
 <span>  <span class="op">]</span></span>
 <span><span class="op">)</span></span>
 <span></span>
-<span><span class="fu">ggplot</span><span class="op">(</span><span class="va">cmp_state</span>, <span class="fu">aes</span><span class="op">(</span>x <span class="op">=</span> <span class="va">age</span><span class="op">)</span><span class="op">)</span> <span class="op">+</span></span>
+<span><span class="fu">ggplot</span><span class="op">(</span><span class="va">cmp_state</span>, <span class="fu">aes</span><span class="op">(</span>x <span class="op">=</span> <span class="va">age_min</span><span class="op">)</span><span class="op">)</span> <span class="op">+</span></span>
 <span>  <span class="fu">geom_ribbon</span><span class="op">(</span><span class="fu">aes</span><span class="op">(</span>ymin <span class="op">=</span> <span class="va">q2_5</span>, ymax <span class="op">=</span> <span class="va">q97_5</span>, fill <span class="op">=</span> <span class="va">source</span><span class="op">)</span>, alpha <span class="op">=</span> <span class="fl">0.18</span><span class="op">)</span> <span class="op">+</span></span>
 <span>  <span class="fu">geom_line</span><span class="op">(</span><span class="fu">aes</span><span class="op">(</span>y <span class="op">=</span> <span class="va">q50</span>, color <span class="op">=</span> <span class="va">source</span><span class="op">)</span>, linewidth <span class="op">=</span> <span class="fl">0.85</span><span class="op">)</span> <span class="op">+</span></span>
 <span>  <span class="fu">geom_line</span><span class="op">(</span><span class="fu">aes</span><span class="op">(</span>y <span class="op">=</span> <span class="va">truth</span>, linetype <span class="op">=</span> <span class="st">"True Coverage"</span><span class="op">)</span>, color <span class="op">=</span> <span class="st">"firebrick"</span>, linewidth <span class="op">=</span> <span class="fl">0.85</span><span class="op">)</span> <span class="op">+</span></span>
