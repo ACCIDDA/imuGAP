@@ -50,8 +50,15 @@ model {
   dummy ~ normal(0, 1);
 }
 generated quantities {
-  #include %s
-  #include generated_quantities/p_obs.stan
+  vector[n_obs_unmixed_uncensored] p_unmixed;
+  vector[n_obs_mixed_uncensored] p_mixed;
+  // nest as the full models do: these includes declare locally sized variables
+  {
+    #include %s
+    #include generated_quantities/p_obs.stan
+    p_unmixed = p_obs_unmixed_uncensored;
+    p_mixed = p_obs_mixed_uncensored;
+  }
 }
 ",
   target
@@ -111,12 +118,12 @@ test_that("single_phi.stan computes observation probabilities accurately", {
   p_mix <- run_stan_harness(
     model_single_phi,
     data = data_list,
-    p_obs_mixed_uncensored
+    p_mixed
   )
   p_unmix <- run_stan_harness(
     model_single_phi,
     data = data_list,
-    p_obs_unmixed_uncensored
+    p_unmixed
   )
 
   # Analytical closed form expectation:
