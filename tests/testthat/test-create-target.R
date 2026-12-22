@@ -196,29 +196,29 @@ test_that("canonicalize_target validates custom obs_c_id, weight, and obs_id col
   df_bad_id$obs_c_id <- c(1, 3)
   expect_error(
     canonicalize_target(df_bad_id, fit),
-    err_pattern(ERR_TARGET_INVALID_OBS_C_ID)
+    err_pattern(ERR_SET_EQUIV_MISSING, name = "target", col = "obs_c_id")
   )
 
-  # weights must be in (0, 1], without NAs
+  # weights must be positive, without NAs
   df_bad_wt <- df_custom
   df_bad_wt$weight <- c(1, -2)
   expect_error(
     canonicalize_target(df_bad_wt, fit),
-    err_pattern(ERR_TARGET_INVALID_WEIGHT)
+    err_pattern(ERR_MUST_BE_GT_ZERO, name = "target", col = "weight")
   )
 
   df_na_wt <- df_custom
   df_na_wt$weight <- c(1, NA_real_)
   expect_error(
     canonicalize_target(df_na_wt, fit),
-    err_pattern(ERR_TARGET_INVALID_WEIGHT)
+    err_pattern(ERR_CANNOT_HAVE_NA, name = "target", col = "weight")
   )
 
   df_big_wt <- df_custom
   df_big_wt$weight <- c(1, 2)
   expect_error(
     canonicalize_target(df_big_wt, fit),
-    err_pattern(ERR_TARGET_INVALID_WEIGHT)
+    err_pattern(ERR_WEIGHT_SUM, name = "target", col = "obs_c_id", groups = "2")
   )
 
   # an observation's weights must sum to 1
@@ -226,9 +226,9 @@ test_that("canonicalize_target validates custom obs_c_id, weight, and obs_id col
   df_short_wt$weight <- c(0.5, 1)
   err_sum <- expect_error(
     canonicalize_target(df_short_wt, fit),
-    err_pattern(ERR_TARGET_WEIGHT_SUM, obs_c_id = "1")
+    err_pattern(ERR_WEIGHT_SUM, name = "target", col = "obs_c_id", groups = "1")
   )
-  expect_equal(err_sum$fields$obs_c_id, 1L)
+  expect_equal(err_sum$fields$groups, 1L)
 
   # obs_id: no NAs
   df_na_obs <- df_custom
@@ -970,4 +970,50 @@ test_that("canonicalize_target keeps any obs_c_id numbering that matches obs_id 
       err_pattern(ERR_TARGET_INVALID_OBS_C_ID)
     )
   }
+})
+
+test_that("canonicalize_target rejects non-integer age, cohort, and dose", {
+  fit <- make_mock_fit()
+  good <- data.table::data.table(
+    loc_id = "schlA",
+    age = 1,
+    cohort = 5,
+    dose = 1
+  )
+  expect_type(canonicalize_target(good, fit)$age, "integer")
+  for (col in c("age", "cohort", "dose")) {
+    bad <- data.table::copy(good)
+    data.table::set(bad, j = col, value = 1.5)
+    expect_error(
+      canonicalize_target(bad, fit),
+      err_pattern(ERR_MUST_BE_INTEGER, name = "target", col = col)
+    )
+  }
+})
+
+test_that("canonicalize_target weights the rows of an observation uniformly by default", {
+  fit <- make_mock_fit()
+  rows <- data.table::data.table(
+    loc_id = "schlA",
+    age = c(1L, 2L, 3L, 1L),
+    cohort = c(5L, 4L, 3L, 5L),
+    dose = 1L,
+    obs_id = c("a", "a", "a", "b")
+  )
+  expect_message(
+    res <- canonicalize_target(rows, fit),
+    err_pattern(MSG_TARGET_UNIFORM_WEIGHTS, n_obs = 1),
+    class = "imugap_message"
+  )
+  expect_equal(res$weight, c(rep(1 / 3, 3L), 1))
+
+  # one row per observation: weight 1, silently
+  expect_no_message(res_single <- canonicalize_target(rows[, !"obs_id"], fit))
+  expect_equal(res_single$weight, rep(1, 4L))
+
+  # supplied weights are not rescaled
+  expect_error(
+    canonicalize_target(data.table::copy(rows)[, weight := 1], fit),
+    err_pattern(ERR_WEIGHT_SUM, groups = "1")
+  )
 })

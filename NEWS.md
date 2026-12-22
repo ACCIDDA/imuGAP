@@ -65,6 +65,11 @@
   - **Breaking:** the `age` column of `predict()` output (and `summary()`, `as.data.frame()`, and
     `subset()`) is now `age_min` and `age_max`; select `age_min` where you selected `age`. The
     `age` argument of `create_target()` is deprecated in favor of `age_min` (with a warning).
+  - `canonicalize_target()` rejects non-integer `age`, `cohort`, and `dose` (previously only
+    their ranges were checked). Weights of targets and `populations` are now checked alike, and
+    the error names the groups whose weights do not sum to 1.
+  - A target without a `weight` column is weighted uniformly within each observation (with a
+    message).
   - `canonicalize_target()` accepts any `obs_c_id` numbering that corresponds one-to-one with
     `obs_id`.
   - `canonicalize_target()` accepts `obs_id` and `weight` columns: rows sharing an

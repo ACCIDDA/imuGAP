@@ -235,7 +235,7 @@ test_that("canonicalize_populations errors when weights do not sum to 1 by obs_i
       max_cohort = 5L,
       max_age = 10L
     ),
-    "sum to 1"
+    err_pattern(ERR_WEIGHT_SUM, name = "populations", col = "obs_id")
   )
 })
 

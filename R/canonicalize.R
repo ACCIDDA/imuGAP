@@ -620,15 +620,8 @@ canonicalize_populations <- function(
   assert_maxed_pos_integer(populations, "cohort", max_cohort)
   assert_maxed_pos_integer(populations, "age", max_age)
 
-  # check that weight is a positive numeric; > 1 weights caught in next block
-  assert_positive_numeric(populations, "weight")
-
-  # check that weights sum to 1 by obs_id
-  wt_check <- populations[,
-    .(err = abs(sum(weight) - 1.0) >= 1e-8),
-    by = obs_id
-  ]
-  stop_fmt_if(any(wt_check$err), ERR_POP_WEIGHT_SUM)
+  # check that weights are positive and sum to 1 by obs_id
+  assert_unit_weights(populations, "obs_id")
 
   # introduce canonical id
   populations[observations, on = .(obs_id), obs_c_id := obs_c_id]
@@ -648,13 +641,14 @@ canonicalize_populations <- function(
 #' Normalizes a prediction target and validates it against a specific `imugap_fit`.
 #'
 #' @details
-#' Accepts either the output of `[create_target()]` or a plain `data.frame` /
-#' `data.table` with `loc_id`, `age`, `cohort`, and `dose` columns (optionally
-#' `weight`, `obs_id`, and `obs_c_id`). Each row is a *point* population (a single
-#' location, age, cohort, and dose), and rows sharing an observation (`obs_id` or
-#' `obs_c_id`) are combined into one predicted coverage, weighted by `weight`; without
-#' either column, each row is its own observation with weight 1. The rows of an
-#' observation must:
+#' Accepts either the output of `[create_target()]` or a plain `data.frame` / `data.table`
+#' with `loc_id`, `age`, `cohort`, and `dose` columns (optionally `weight`, `obs_id`, and
+#' `obs_c_id`). Each row is a *point* population (a single location, age, cohort, and dose),
+#' and rows sharing an observation (`obs_id` or `obs_c_id`) are combined into one predicted
+#' coverage, weighted by `weight`; without either column, each row is its own observation.
+#' Without a `weight` column, the rows of each observation are weighted uniformly (so a
+#' single row has weight 1), with a message when any observation has several rows; a
+#' supplied `weight` column is not rescaled. The rows of an observation must:
 #'
 #' - have weights in (0, 1] that sum to 1;
 #' - share one `loc_id` and one `dose`;
@@ -693,8 +687,12 @@ canonicalize_populations <- function(
 #' @autoglobal
 #' @export
 canonicalize_target <- function(target, fit) {
-  target <- data.table::as.data.table(target) # always a copy
+  target <- assert_dt_able(target, copy = TRUE) # the input is not modified
   assert_cols(target, c("loc_id", "age", "cohort", "dose"))
+  # whole numbers here; their ranges are checked against the fit below
+  assert_as_integer(target, "dose", name = "target")
+  assert_as_integer(target, "age", name = "target")
+  assert_as_integer(target, "cohort", name = "target")
 
   # observation ids: `obs_id` labels the observations and `obs_c_id` numbers them
   # from 1; with neither, each row is its own observation
@@ -714,42 +712,25 @@ canonicalize_target <- function(target, fit) {
     }
   }
   if ("obs_c_id" %in% names(target)) {
-    ids <- target$obs_c_id
-    stop_fmt_if(
-      !is.numeric(ids) ||
-        anyNA(ids) ||
-        any(ids != round(ids)) ||
-        !setequal(ids, seq_along(unique(ids))),
-      ERR_TARGET_INVALID_OBS_C_ID,
-      n = 0L
+    assert_positive_integer(target, "obs_c_id")
+    assert_set_equivalence(
+      target,
+      "obs_c_id",
+      seq_len(data.table::uniqueN(target$obs_c_id))
     )
-    target[, obs_c_id := as.integer(obs_c_id)]
   } else {
     target[, obs_c_id := seq_len(.N)]
   }
   data.table::setorderv(target, "obs_c_id")
 
-  # weight: default to 1, else a share of its observation; each observation's
-  # weights sum to 1
+  # weight: default to uniform within each observation; supplied weights are checked
+  # as they are
   if (!"weight" %in% names(target)) {
-    target[, weight := 1.0]
-  } else {
-    stop_fmt_if(
-      !is.numeric(target$weight) ||
-        anyNA(target$weight) ||
-        any(target$weight <= 0 | target$weight > 1),
-      ERR_TARGET_INVALID_WEIGHT,
-      n = 0L
-    )
+    target[, weight := 1 / .N, by = obs_c_id]
+    n_multi <- sum(tabulate(target$obs_c_id) > 1L)
+    inform_fmt_if(n_multi > 0L, MSG_TARGET_UNIFORM_WEIGHTS, n_obs = n_multi)
   }
-  weight_sums <- target[, list(total = sum(weight)), by = obs_c_id]
-  off_sum <- weight_sums[abs(total - 1) > sqrt(.Machine$double.eps), obs_c_id]
-  stop_fmt_if(
-    length(off_sum) > 0L,
-    ERR_TARGET_WEIGHT_SUM,
-    obs_c_id = off_sum,
-    n = 0L
-  )
+  assert_unit_weights(target, "obs_c_id")
 
   # observations of several rows must be representable as an age group at one
   # location, cohort, and dose: a snapshot in time over contiguous ages

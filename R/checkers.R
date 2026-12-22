@@ -360,3 +360,36 @@ assert_positive_int <- function(val, name, n = 1L) {
   stop_fmt_if(any(val < 1L), ERR_ARG_MUST_BE_GT_ZERO, name = name, n = n + 1L)
   as.integer(val)
 }
+
+#' @title Assert weights are positive and sum to one by group
+#'
+#' @description
+#' Verifies that column 'weight' in `dt` is numeric, non-NA, and strictly positive, and
+#' that the weights of each group sum to 1 (which also bounds each weight by 1).
+#'
+#' @param dt a `[data.table()]` with a `weight` column.
+#' @param by column name, as character string, identifying the groups.
+#' @param n frame offset integer specifying call stack depth for error attribution (default: `1L`).
+#' @param name table name for error messages (default: the expression passed as `dt`).
+#'
+#' @keywords internal
+#' @noRd
+assert_unit_weights <- function(
+  dt,
+  by,
+  n = 1L,
+  name = deparse(substitute(dt))
+) {
+  assert_positive_numeric(dt, "weight", n = n + 1L, name = name)
+  totals <- dt[, list(total = sum(get("weight"))), by = by]
+  off <- which(abs(totals$total - 1) > sqrt(.Machine$double.eps))
+  stop_fmt_if(
+    length(off) > 0L,
+    ERR_WEIGHT_SUM,
+    name = name,
+    col = by,
+    groups = totals[[by]][off],
+    n = n + 1L
+  )
+  dt[]
+}

@@ -231,6 +231,18 @@ ERR_MUST_BE_GTE_ZERO <- "`{name}` column '{col}' must contain values >= 0"
 #' @noRd
 ERR_MUST_BE_LTE_MAX <- "`{name}` column '{col}' must contain values <= {max_val}"
 
+#' @title Group Weight Sum Error
+#' @description Raised when the weights of a group do not sum to 1.
+#' @param {name} table name.
+#' @param {col} grouping column name.
+#' @param {groups} string list of groups whose weights do not sum to 1.
+#' @keywords internal
+#' @noRd
+ERR_WEIGHT_SUM <- paste0(
+  "`{name}` column 'weight' must sum to 1 within each '{col}'; ",
+  "the following do not: {groups}"
+)
+
 #' @title Missing Required Set Value Error
 #' @description Raised when column does not contain all required set values.
 #' @param {name} table name or expression.
@@ -506,12 +518,6 @@ ERR_POP_MISSING_WEIGHT_COL <- paste0(
   "use `subset(populations, duplicated(obs_id))` to inspect duplicate observation entries"
 )
 
-#' @title Population Weights Sum Error
-#' @description Raised when weights do not sum to 1 by `obs_id`.
-#' @keywords internal
-#' @noRd
-ERR_POP_WEIGHT_SUM <- "`populations` column 'weight' must sum to 1 by 'obs_id'"
-
 #' @title Maximum Layer Observation Requirement Error
 #' @description Raised when no observations exist at the deepest location layer.
 #' @param {max_depth} integer depth of the deepest location layer.
@@ -574,15 +580,53 @@ MSG_POP_OPTS_OVERRIDE_MAX_DOSE <- paste0(
 # 6. Target Construction & Canonicalization Templates
 # ------------------------------------------------------------------------------
 
-#' @title Target Observation Canonical ID Error
+#' @title Target Invalid Dose Value Error
+#' @description Raised when target `dose` values fall outside 1..n_doses.
+#' @param {n_doses} maximum dose in fitted model.
+#' @param {rows} string list of invalid row indices.
+#' @keywords internal
+#' @noRd
+ERR_TARGET_INVALID_DOSE <- paste0(
+  "`target` column 'dose' must contain values between 1 and ",
+  "fit$data$n_doses ({n_doses}); invalid row(s): {rows}; ",
+  "use `subset(target, dose < 1 | dose > {n_doses})` to resolve invalid entries"
+)
+
+#' @title Target Invalid Age Value Error
+#' @description Raised when target `age` values fall outside 1..n_yr.
+#' @param {n_yr} maximum age in fitted model.
+#' @param {rows} string list of invalid row indices.
+#' @keywords internal
+#' @noRd
+ERR_TARGET_INVALID_AGE <- paste0(
+  "`target` column 'age' must contain values between 1 and ",
+  "fit$data$n_yr ({n_yr}); invalid row(s): {rows}; ",
+  "use `subset(target, age < 1 | age > {n_yr})` to resolve invalid entries"
+)
+
+#' @title Target Invalid Cohort Value Error
+#' @description Raised when target `cohort` values fall outside 1..n_cohort.
+#' @param {n_cohort} maximum cohort in fitted model.
+#' @param {rows} string list of invalid row indices.
+#' @keywords internal
+#' @noRd
+ERR_TARGET_INVALID_COHORT <- paste0(
+  "`target` column 'cohort' must contain values between 1 and ",
+  "fit$data$n_cohort ({n_cohort}); invalid row(s): {rows}; ",
+  "use `subset(target, cohort < 1 | cohort > {n_cohort})` to resolve invalid entries"
+)
+
+# ------------------------------------------------------------------------------
+# 7. Helper Function Templates (create_observation_populations, create_target)
+# ------------------------------------------------------------------------------
+
+#' @title Target Observation ID Correspondence Error
 #' @description
-#' Raised when target `obs_c_id` does not number the observations 1 to the
-#' number of observations, or does not correspond one-to-one with `obs_id`.
+#' Raised when target `obs_c_id` does not correspond one-to-one with `obs_id`.
 #' @keywords internal
 #' @noRd
 ERR_TARGET_INVALID_OBS_C_ID <- paste0(
-  "`target` column 'obs_c_id' must number the observations consecutively from 1, ",
-  "and correspond one-to-one with column 'obs_id' when both are present"
+  "`target` column 'obs_c_id' must correspond one-to-one with column 'obs_id'"
 )
 
 #' @title Target Observation ID Error
@@ -590,22 +634,6 @@ ERR_TARGET_INVALID_OBS_C_ID <- paste0(
 #' @keywords internal
 #' @noRd
 ERR_TARGET_INVALID_OBS_ID <- "`target` column 'obs_id' must not contain NA values"
-
-#' @title Target Weight Value Error
-#' @description Raised when target `weight` contains NAs or values outside (0, 1].
-#' @keywords internal
-#' @noRd
-ERR_TARGET_INVALID_WEIGHT <- "`target` column 'weight' must contain numbers in (0, 1]"
-
-#' @title Target Weight Sum Error
-#' @description Raised when a target observation's weights do not sum to 1.
-#' @param {obs_c_id} string list of observations whose weights do not sum to 1.
-#' @keywords internal
-#' @noRd
-ERR_TARGET_WEIGHT_SUM <- paste0(
-  "`target` column 'weight' must sum to 1 within each observation ('obs_c_id'); ",
-  "the following do not: {obs_c_id}"
-)
 
 #' @title Target Observation Location and Dose Error
 #' @description
@@ -742,46 +770,6 @@ ERR_TARGET_INVALID_LOCS <- paste0(
   "invalid location(s): {invalid_locs}; ",
   "use `subset(target, !(loc_id %in% fit$locations$loc_id))` to resolve invalid entries"
 )
-
-#' @title Target Invalid Dose Value Error
-#' @description Raised when target `dose` values fall outside 1..n_doses.
-#' @param {n_doses} maximum dose in fitted model.
-#' @param {rows} string list of invalid row indices.
-#' @keywords internal
-#' @noRd
-ERR_TARGET_INVALID_DOSE <- paste0(
-  "`target` column 'dose' must contain values between 1 and ",
-  "fit$data$n_doses ({n_doses}); invalid row(s): {rows}; ",
-  "use `subset(target, dose < 1 | dose > {n_doses})` to resolve invalid entries"
-)
-
-#' @title Target Invalid Age Value Error
-#' @description Raised when target `age` values fall outside 1..n_yr.
-#' @param {n_yr} maximum age in fitted model.
-#' @param {rows} string list of invalid row indices.
-#' @keywords internal
-#' @noRd
-ERR_TARGET_INVALID_AGE <- paste0(
-  "`target` column 'age' must contain values between 1 and ",
-  "fit$data$n_yr ({n_yr}); invalid row(s): {rows}; ",
-  "use `subset(target, age < 1 | age > {n_yr})` to resolve invalid entries"
-)
-
-#' @title Target Invalid Cohort Value Error
-#' @description Raised when target `cohort` values fall outside 1..n_cohort.
-#' @param {n_cohort} maximum cohort in fitted model.
-#' @param {rows} string list of invalid row indices.
-#' @keywords internal
-#' @noRd
-ERR_TARGET_INVALID_COHORT <- paste0(
-  "`target` column 'cohort' must contain values between 1 and ",
-  "fit$data$n_cohort ({n_cohort}); invalid row(s): {rows}; ",
-  "use `subset(target, cohort < 1 | cohort > {n_cohort})` to resolve invalid entries"
-)
-
-# ------------------------------------------------------------------------------
-# 7. Helper Function Templates (create_observation_populations, create_target)
-# ------------------------------------------------------------------------------
 
 #' @title Missing Mode Columns Error
 #' @description Raised when required columns for helper mode are missing.
