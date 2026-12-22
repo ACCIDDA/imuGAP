@@ -112,6 +112,39 @@ test-fast filter="": bootstrap-namespace
 	  devtools::test(filter = "^stan-", invert = TRUE, stop_on_failure = TRUE)
 	}
 
+[doc('Run Stan harness tests on an R-only install, without compiling the full models')]
+test-stan:
+	#!/usr/bin/env bash
+	set -euo pipefail
+	work="$(mktemp -d)"
+	trap 'rm -rf "$work"' EXIT
+	mkdir "$work/pkg" "$work/lib"
+	# build from a copy: leaving out `configure` and `src/` means nothing gets compiled
+	cp -r DESCRIPTION NAMESPACE LICENSE R inst data tests "$work/pkg/"
+	rm -f "$work/pkg/R/stanmodels.R"
+	sed '/^useDynLib/d' NAMESPACE > "$work/pkg/NAMESPACE"
+	R CMD INSTALL --no-docs --library="$work/lib" "$work/pkg"
+	cd "$work/pkg"
+	export R_LIBS="$work/lib${R_LIBS:+:$R_LIBS}" CI=true TESTTHAT_CPUS="${TESTTHAT_CPUS:-4}"
+	unset IMUGAP_SKIP_STAN_TESTS
+	Rscript - <<'EOF'
+	library(testthat)
+	library(imuGAP)
+	stopifnot(!"imuGAP" %in% names(getLoadedDLLs()))
+	files <- list.files("tests/testthat", "^test-.*\\.R$", full.names = TRUE)
+	compiles <- vapply(files, \(f) any(grepl("compile_stan_harness", readLines(f))), logical(1))
+	contexts <- sub("^test-(.*)\\.R$", "\\1", basename(files[compiles]))
+	res <- test_dir(
+	  "tests/testthat",
+	  package = "imuGAP",
+	  load_package = "installed",
+	  filter = paste0("^(", paste(contexts, collapse = "|"), ")$"),
+	  stop_on_failure = TRUE
+	)
+	# a skip here means a harness silently did not run
+	if (any(as.data.frame(res)$skipped)) stop("Stan tests were skipped")
+	EOF
+
 [doc('Check test coverage using covr')]
 coverage: bootstrap-namespace
 	#!/usr/bin/env Rscript

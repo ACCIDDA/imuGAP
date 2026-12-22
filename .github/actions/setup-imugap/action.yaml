@@ -83,12 +83,17 @@ runs:
       shell: bash
       run: |
         mkdir -p ~/.R
-        echo "CXX17FLAGS += -Wa,-mbig-obj -O2" >> ~/.R/Makevars.win64
+        echo "CXX17FLAGS += -Wa,-mbig-obj -O2 -g0" >> ~/.R/Makevars.win64
         echo "CXX14FLAGS += -Wa,-mbig-obj -O2" >> ~/.R/Makevars.win64
 
     - name: Configure parallel compilation
       shell: bash
-      run: echo "MAKEFLAGS=-j2" >> "$GITHUB_ENV"
+      run: |
+        cores="$(nproc 2>/dev/null || sysctl -n hw.ncpu 2>/dev/null || echo 2)"
+        echo "MAKEFLAGS=-j${cores}" >> "$GITHUB_ENV"
+        # debug symbols cost compile time and memory, and CI never uses them
+        mkdir -p ~/.R
+        echo "CXX17FLAGS += -g0" >> ~/.R/Makevars
 
     - name: Setup R
       uses: r-lib/actions/setup-r@v2

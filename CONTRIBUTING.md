@@ -33,6 +33,7 @@ We use [`just`](https://github.com/casey/just) to automate development tasks. Th
 | `just demos [name=""]` | Reinstall, then run every demo in `demo/00Index` (or only the named one) | *(compound: install + `demo(..., ask = FALSE)`)* |
 | `just test` | Run complete unit test suite via `testthat` / `devtools` | `Rscript -e "devtools::test()"` |
 | `just test-fast` | Run tests, stopping on first failure | `Rscript -e "devtools::test(stop_on_failure = TRUE)"` |
+| `just test-stan` | Run Stan harness tests on an R-only install (no full model compilation) | *(compound: stripped install + `testthat::test_dir()`)* |
 | `just coverage` | Measure test coverage via `covr` | `Rscript -e "covr::package_coverage()"` |
 | `just spell` | Check spelling across docs and vignettes via `spelling` | `Rscript -e "spelling::spell_check_package()"` |
 | `just render` | Render all vignettes to HTML and PDF | `Rscript -e "rmarkdown::render(...)"` |
@@ -48,6 +49,12 @@ We use [`just`](https://github.com/casey/just) to automate development tasks. Th
 | `just check-cran` | Check package archive using strict CRAN settings | `R CMD check imuGAP_*.tar.gz --as-cran` |
 
 ---
+
+### Faster local builds
+
+Compiling the Stan models dominates the build. Add `MAKEFLAGS=-j6` (or a number that suits your
+cores and memory; each model needs a few GB) to `~/.R/Makevars` to compile them in parallel.
+Test files also run in parallel; set the `TESTTHAT_CPUS` environment variable to choose how many.
 
 ## Code Coverage and Spell Checking
 
@@ -473,7 +480,7 @@ To ensure clean rendering across GitHub, `pkgdown`, and Pandoc HTML/PDF engines:
 
 Every pull request triggers automated GitHub Actions workflows that delegate directly to `justfile` recipes for build, documentation, and validation:
 
-1. **`R-CMD-check`**: Runs `R CMD check --as-cran` across Ubuntu, macOS, and Windows on R release, oldrel, and devel (9 jobs), using shared build artifacts from `just data-fit`, `just diagrams`, and `just docs`.
+1. **`R-CMD-check`**: Runs `R CMD check --as-cran` across Ubuntu, macOS, and Windows on R release, oldrel, and devel (9 jobs), using shared build artifacts from `just data-fit`, `just diagrams`, and `just docs`. A separate `stan-tests` job runs `just test-stan`; the check jobs skip the Stan harness tests.
 2. **`lint`**: Runs `just lint` (verifying `air format . --check` and `lintr::lint_package()`).
 3. **`test-coverage`**: Computes code coverage with `covr` and uploads results to Codecov.
 4. **`pkgdown`**: Builds the documentation site and confirms that all vignettes compile cleanly. Deployed to GitHub Pages upon push to `main` and published releases.

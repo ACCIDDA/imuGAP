@@ -222,6 +222,7 @@ just diagrams      # Compile Mermaid diagrams (.mmd -> .svg/.pdf)
 just install       # Install package into R library
 just test          # Run full test suite
 just test-fast     # Run test suite, stopping on first failure
+just test-stan     # Run Stan harness tests without compiling the full models
 just coverage      # Check code coverage (covr)
 just spell         # Check spelling across docs and vignettes (spelling)
 just render        # Render HTML and PDF vignettes
