@@ -50,7 +50,14 @@ generated quantities {
     #include model/hierarchical_phi.stan
     #include generated_quantities/p_obs.stan
     if (predict_mode) {
-      p_obs = append_row(p_obs_unmixed_uncensored, p_obs_mixed_uncensored);
+      // all streams, in the order of `log_lik`; empty streams add nothing
+      p_obs = append_row(
+        append_row(
+          append_row(p_obs_unmixed_uncensored, p_obs_mixed_uncensored),
+          append_row(p_obs_unmixed_right, p_obs_mixed_right)
+        ),
+        append_row(p_obs_unmixed_left, p_obs_mixed_left)
+      );
     }
     if (compute_log_lik) {
       #include generated_quantities/pointwise_log_lik.stan

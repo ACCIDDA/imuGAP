@@ -457,7 +457,7 @@ truth_state <- latent_params_sim$coverage[
   .(loc_id, age, dose, truth = coverage)
 ]
 
-# the summaries give each observation's age range; for single years, `age_min` is the age
+# the summaries give each observation's age range; for single time steps, `age_min` is the age
 by_age <- list(by.x = c("loc_id", "age_min", "dose"), by.y = c("loc_id", "age", "dose"))
 cmp_state <- rbind(
   do.call(merge, c(list(sum_noisy, truth_state), by_age))[, source := "Noisy (fit_sim)"],

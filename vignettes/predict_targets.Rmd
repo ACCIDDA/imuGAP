@@ -46,12 +46,16 @@ populations with a *target*, the prediction counterpart of the observations and 
 - Each **observation** in a target is one predicted coverage, for an age range
   `[age_min, age_max)` (half-open, so `[5, 11)` covers ages 5 through 10), in one location, for one
   birth cohort and dose.
-- Each observation is built from **single-year points**, one row of the target each, combined by
-  `weight`. The weights of an observation sum to 1. An age stands for the status of a population as
-  it *enters* that age, so the range `[0, 5)` mixes the points at ages 0, 1, 2, 3, and 4.
+- Each observation is built from **point populations** (a single location, age, cohort, and dose),
+  one row of the target each, combined by `weight`. The weights of an observation sum to 1. An age
+  stands for the status of a population as it *enters* that age, so the range `[0, 5)` mixes the
+  points at ages 0, 1, 2, 3, and 4.
 - `obs_c_id` numbers the observations (not the rows), in order of first appearance.
 
-`create_target()` builds this table for you. The simplest targets are one single-year population per
+Ages and cohorts count *time steps*, in whatever unit your data use. The example data use yearly
+steps, so the ages here are years.
+
+`create_target()` builds this table for you. The simplest targets are one point population per
 observation with weight 1. The rest of this vignette covers the other cases, from least to most
 manual. For the examples, load the example fit and locations:
 
@@ -98,7 +102,7 @@ Each row is its own observation (`obs_c_id` counts the rows) with weight 1.
 ## 3. Age Ranges, Equal Weights
 
 To predict one coverage for each age range, add `age_max`. Each range is `[age_min, age_max)`, and
-`create_target()` expands it into the single-year populations it spans, weighting them equally, and
+`create_target()` expands it into the point populations it spans, weighting them equally, and
 tells you so with a message:
 
 ```{r age-ranges}

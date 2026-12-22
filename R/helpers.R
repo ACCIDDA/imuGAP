@@ -107,15 +107,14 @@ create_observation_populations <- function(
   }
 }
 
-#' @title Expand age groups into single-year populations
+#' @title Expand age groups into point populations
 #'
 #' @description
-#' Expands each row of a table of observations, each covering the half-open age range
-#' `[age_min, age_max)`, into one row per single-year age, as a snapshot in time:
-#' `cohort` is the birth cohort of the oldest age in the range, and each younger age
-#' belongs to the correspondingly later cohort. Weights are the fraction of the
-#' range each age covers (equal for whole years; proportionally smaller for a
-#' partially covered age at either end).
+#' Expands each row of a table of observations, each covering the half-open age range `[age_min,
+#' age_max)`, into one row per whole age (one point population each), as a snapshot in time:
+#' `cohort` is the birth cohort of the oldest age in the range, and each younger age belongs to the
+#' correspondingly later cohort. Weights are the fraction of the range each age covers (equal for
+#' whole time steps; proportionally smaller for a partially covered age at either end).
 #'
 #' @param obs_dt a `[data.table()]` with one row per `obs_id`, and columns `obs_id`,
 #'   `loc_id`, `cohort`, `age_min`, `age_max`, and `dose`, with `age_min` strictly
@@ -313,16 +312,15 @@ validate_vec_inputs <- function(location, age_min, age_max, cohort, dose) {
 #' @title Construct a target for prediction
 #'
 #' @description
-#' Builds a prediction target, for use with `[predict.imugap_fit()]`, from vectors of
-#' locations, age ranges, cohorts, and doses. Each target *observation* is one
-#' coverage value to predict, for an age range at a location, cohort, and dose, built
-#' by mixing single-year *point* contributions. The target table has one row per
-#' point, with a `weight` giving its share of its observation, so it parallels the
-#' `populations` table used to fit observations. This is pure construction and does
-#' not reference a fitted model, so it can be called without a fit. To validate a
-#' target against a specific fit, or to canonicalize a target you built yourself as a
-#' `data.frame`, use `[canonicalize_target()]`; `[predict.imugap_fit()]` does this for
-#' you.
+#' Builds a prediction target, for use with `[predict.imugap_fit()]`, from vectors of locations, age
+#' ranges, cohorts, and doses. Each target *observation* is one coverage value to predict, for an
+#' age range at a location, cohort, and dose, built by mixing *point* populations (each a single
+#' location, age, cohort, and dose). The target table has one row per point population, with a
+#' `weight` giving its share of its observation, so it parallels the `populations` table used to fit
+#' observations. This is pure construction and does not reference a fitted model, so it can be
+#' called without a fit. To validate a target against a specific fit, or to canonicalize a target
+#' you built yourself as a `data.frame`, use `[canonicalize_target()]`; `[predict.imugap_fit()]`
+#' does this for you.
 #'
 #' @param location a vector of location IDs to target.
 #' @param age_min numeric vector of the lower bounds (inclusive) of the age ranges
@@ -347,7 +345,7 @@ validate_vec_inputs <- function(location, age_min, age_max, cohort, dose) {
 #'     each age such that `age + cohort` is constant, using the **maximum** age
 #'     (`cohort_i = cohort_ref + max(age) - age_i`), i.e. a snapshot in time.
 #' @param age_max numeric vector of the upper bounds (exclusive) of the age ranges, the
-#'   same length as `age_min` (default: `age_min + 1`, i.e. single years). An age range
+#'   same length as `age_min` (default: `age_min + 1`, i.e. a single time step). An age range
 #'   is the half-open interval `[age_min, age_max)`.
 #' @param weight how to mix the points of each age range into its observation
 #'   (default: `NULL`, uniform weights, with a message when any range has several
@@ -362,14 +360,15 @@ validate_vec_inputs <- function(location, age_min, age_max, cohort, dose) {
 #' @param age deprecated; use `age_min`.
 #'
 #' @details
-#' An age `a` stands for the status of a population as it *enters* age `a`, as in the
-#' fitted model. The points of the range `[age_min, age_max)` are the whole ages `a`
-#' with `age_min <= a < age_max`; e.g. `[0, 5)` has points 0, 1, 2, 3, and 4, and
-#' `[4.5, 18.5)` has points 5 through 18. When a bound is not a whole age, the point
-#' nearest to it, the first or last of the range, has its weight scaled by the width of
-#' the range it covers: the first point, from `age_min` up to its age, and the last point,
-#' from its age up to `age_max`. For example, in `[4.2, 18.3)` the weights of points 5 and
-#' 18 are scaled by 0.8 and 0.3, and in `[4.5, 18.5)` both by 0.5.
+#' Ages and cohorts count time steps, in whatever unit your data use (see
+#' `[canonicalize_populations()]`). An age `a` stands for the status of a population as it *enters*
+#' age `a`, as in the fitted model. The points of the range `[age_min, age_max)` are the whole ages
+#' `a` with `age_min <= a < age_max`; e.g. `[0, 5)` has points 0, 1, 2, 3, and 4, and `[4.5, 18.5)`
+#' has points 5 through 18. When a bound is not a whole age, the point nearest to it, the first or
+#' last of the range, has its weight scaled by the width of the range it covers: the first point,
+#' from `age_min` up to its age, and the last point, from its age up to `age_max`. For example, in
+#' `[4.2, 18.3)` the weights of points 5 and 18 are scaled by 0.8 and 0.3, and in `[4.5, 18.5)` both
+#' by 0.5.
 #'
 #' The `cohort` of an observation is the cohort of its oldest point, and each younger
 #' point belongs to the correspondingly later cohort, as a snapshot in time.
@@ -381,7 +380,7 @@ validate_vec_inputs <- function(location, age_min, age_max, cohort, dose) {
 #' lengths 5, 5, and 10.
 #'
 #' @return a `[data.table()]`, the target, with columns `obs_c_id`, `loc_id`, `age`,
-#'   `cohort`, `dose`, and `weight`, one row per single-year point, and `obs_c_id`
+#'   `cohort`, `dose`, and `weight`, one row per point population, and `obs_c_id`
 #'   numbering the observations from 1 in order of first appearance, repeated for the
 #'   rows of an observation.
 #'

@@ -577,12 +577,12 @@ MSG_POP_OPTS_OVERRIDE_MAX_DOSE <- paste0(
 #' @title Target Observation Canonical ID Error
 #' @description
 #' Raised when target `obs_c_id` does not number the observations 1 to the
-#' number of observations, or disagrees with `obs_id`.
+#' number of observations, or does not correspond one-to-one with `obs_id`.
 #' @keywords internal
 #' @noRd
 ERR_TARGET_INVALID_OBS_C_ID <- paste0(
   "`target` column 'obs_c_id' must number the observations consecutively from 1, ",
-  "and agree with column 'obs_id' when both are present"
+  "and correspond one-to-one with column 'obs_id' when both are present"
 )
 
 #' @title Target Observation ID Error

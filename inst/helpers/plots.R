@@ -100,9 +100,9 @@ plot_series_comparison <- function(comparison) {
 #'
 #' @details
 #' Plots `mean` coverage as color, with ages across and locations down, faceted by
-#' dose when more than one dose is present. A prediction for a single year of age
+#' dose when more than one dose is present. A prediction for a single time step of age
 #' (`age_max = age_min + 1`) is a point at that age; a prediction for a wider age
-#' range `[age_min, age_max)` is a line segment from its first to its last whole-year
+#' range `[age_min, age_max)` is a line segment from its first to its last whole
 #' age (`age_min` to `age_max - 1`). The color runs from magenta (low coverage)
 #' through tan at 95% to green (high coverage), on the logit scale, with limits
 #' symmetric about 95% on that scale so equal color steps above and below 95%

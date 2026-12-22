@@ -175,6 +175,10 @@ For an in-depth walkthrough of data stream flexibility (e.g. censored observatio
 composite observations that mix multiple age groups or populations),
 see **[our example datasets](example_data.html)**.
 
+`imuGAP` counts ages and cohorts in *time steps*, in whatever unit your data use (weeks, months,
+years, and so on). The example data use yearly steps, so ages here are years. If your steps differ,
+set the `dose_schedule` in `imugap_options()` to match.
+
 ---
 
 ## 2. Fitting the Model
@@ -262,12 +266,13 @@ target_sim <- create_target(
 head(target_sim)
 ```
 
-Each row of this target is a single-year population, and `predict()` returns one coverage for each
-row. You can also predict a coverage for an age group, as the observations in your fit can cover
-several ages. Give the half-open range `[age_min, age_max)` of each group, and `imuGAP` predicts one
-coverage by combining the single-year ages the group spans, weighting them equally. For example,
-the following target asks for state-wide two-dose coverage at ages 5 to 10 (`[5, 11)`) and 11 to 18
-(`[11, 19)`). In snapshot mode, `cohort` remains the cohort of the oldest age, 18 here:
+Each row of this target is a point population (a single location, age, cohort, and dose), and
+`predict()` returns one coverage for each row. You can also predict a coverage for an age group, as
+the observations in your fit can cover several ages. Give the half-open range `[age_min, age_max)`
+of each group, and `imuGAP` predicts one coverage by combining the point populations at the ages the
+group spans, weighting them equally. For example, the following target asks for state-wide two-dose
+coverage at ages 5 to 10 (`[5, 11)`) and 11 to 18 (`[11, 19)`). In snapshot mode, `cohort` remains
+the cohort of the oldest age, 18 here:
 
 ```{r target-age-groups}
 target_groups <- create_target(

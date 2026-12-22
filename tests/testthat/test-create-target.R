@@ -276,9 +276,15 @@ test_that("canonicalize_target combines rows sharing an obs_id into one observat
   canonicalize_target(dt_group, fit)
   expect_false("obs_c_id" %in% names(dt_group))
 
-  # obs_c_id given alongside obs_id must agree with it
+  # obs_c_id given alongside obs_id may number the observations in any order
+  df_reordered <- df_group
+  df_reordered$obs_c_id <- c(2L, 1L, 2L)
+  res_reordered <- canonicalize_target(df_reordered, fit)
+  expect_equal(res_reordered$obs_c_id, c(1L, 2L, 2L))
+
+  # but it must correspond to obs_id one-to-one
   df_disagree <- df_group
-  df_disagree$obs_c_id <- c(2L, 1L, 2L)
+  df_disagree$obs_c_id <- c(1L, 1L, 2L)
   expect_error(
     canonicalize_target(df_disagree, fit),
     err_pattern(ERR_TARGET_INVALID_OBS_C_ID)
@@ -936,4 +942,32 @@ test_that("create_target accepts the deprecated 'error' mode with a warning", {
     err_pattern(MSG_TARGET_MODE_DEPRECATED)
   )
   expect_equal(res$age, 5)
+})
+
+test_that("canonicalize_target keeps any obs_c_id numbering that matches obs_id one-to-one", {
+  fit <- make_mock_fit()
+  rows <- data.table::data.table(
+    loc_id = "schlA",
+    age = c(1L, 2L, 1L),
+    cohort = c(5L, 4L, 5L),
+    dose = 1L,
+    obs_id = c("b", "b", "a"),
+    weight = c(0.5, 0.5, 1),
+    obs_c_id = c(2L, 2L, 1L)
+  )
+  res <- canonicalize_target(rows, fit)
+  expect_equal(res$obs_c_id, c(1L, 2L, 2L))
+  expect_equal(res$obs_id, c("a", "b", "b"))
+  # re-sorting canonical output leaves it valid, and the input is not modified
+  expect_equal(canonicalize_target(res[3:1], fit)$obs_c_id, c(1L, 2L, 2L))
+  expect_equal(rows$obs_c_id, c(2L, 2L, 1L))
+
+  # not one-to-one, in either direction
+  for (bad in list(c(1L, 2L, 2L), c(1L, 1L, 1L))) {
+    wrong <- data.table::copy(rows)[, obs_c_id := bad]
+    expect_error(
+      canonicalize_target(wrong, fit),
+      err_pattern(ERR_TARGET_INVALID_OBS_C_ID)
+    )
+  }
 })

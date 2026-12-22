@@ -88,10 +88,14 @@
 #' explicitly supplied, weights default to 1 for observations with a single
 #' contributing row.
 #'
-#' Regarding "cohorts" and "ages": these are counted from 1, by 1 "unit". You
-#' can imagine the units are whatever resolution is appropriate for your data:
-#' months, quarters, years, etc. As long as these are used consistently,
-#' estimation will work, and take on the unit meaning you used for input.
+#' Regarding "cohorts" and "ages": these are counted from 1, in *time steps*. A time
+#' step is whatever resolution suits your data (e.g. weeks, months, quarters, or
+#' years); `imuGAP` does not assume any particular one. As long as you use it
+#' consistently, including in the `dose_schedule` of `[imugap_options()]`, estimation
+#' takes on the meaning of your unit. Examples in this package use yearly steps.
+#'
+#' A *point* population is a single location, age, cohort, and dose. Each row of
+#' `populations`, and of a prediction target, describes one point population.
 #'
 #' @param locations a `[data.frame()]` with columns `loc_id` and `parent_id`
 #'   of matching types, and optionally a `population` column of numeric counts.
@@ -107,7 +111,8 @@
 #'     (left-censored: true coverage between 0 and observed), or 1
 #'     (right-censored: true coverage between observed and 1); if not present,
 #'     will be assumed `NA`. See Details.
-#' @param populations a `[data.frame()]` containing observation metadata, with columns:
+#' @param populations a `[data.frame()]` containing observation metadata, one row per
+#'   point population, with columns:
 #'  - `obs_id`, any type; the observation the row concerns (i.e. id shared with
 #'    an observations data object)
 #'  - `loc_id`, any type; the location the row concerns (i.e. id shared with a
@@ -645,10 +650,11 @@ canonicalize_populations <- function(
 #' @details
 #' Accepts either the output of `[create_target()]` or a plain `data.frame` /
 #' `data.table` with `loc_id`, `age`, `cohort`, and `dose` columns (optionally
-#' `weight`, `obs_id`, and `obs_c_id`). Each row is a single-year population, and rows
-#' sharing an observation (`obs_id` or `obs_c_id`) are combined into one predicted
-#' coverage, weighted by `weight`; without either column, each row is its own
-#' observation with weight 1. The rows of an observation must:
+#' `weight`, `obs_id`, and `obs_c_id`). Each row is a *point* population (a single
+#' location, age, cohort, and dose), and rows sharing an observation (`obs_id` or
+#' `obs_c_id`) are combined into one predicted coverage, weighted by `weight`; without
+#' either column, each row is its own observation with weight 1. The rows of an
+#' observation must:
 #'
 #' - have weights in (0, 1] that sum to 1;
 #' - share one `loc_id` and one `dose`;
@@ -658,8 +664,10 @@ canonicalize_populations <- function(
 #' These let `[predict.imugap_fit()]` report each observation as an age group at one
 #' location, cohort, and dose. The function also fills `obs_c_id` (numbering the
 #' observations from 1 in order of first appearance of `obs_id`) and `weight` when
-#' absent, sorts rows by `obs_c_id`, checks that every `loc_id` exists in the fit and
-#' that `dose`, `age`, and `cohort` are within the fit's ranges, and adds the
+#' absent (a supplied `obs_c_id` may number the observations in any order, but must match
+#' `obs_id` one-to-one when both are present), sorts rows by `obs_c_id`, checks that every
+#' `loc_id` exists in the fit and that `dose`, `age`, and `cohort` are within the fit's ranges,
+#' and adds the
 #' canonical `loc_c_id`. Errors on any invalid value. `[predict.imugap_fit()]` calls
 #' this internally, so most users do not call it directly.
 #'
@@ -669,7 +677,7 @@ canonicalize_populations <- function(
 #'
 #' @return a `[data.table()]`, validated target with columns `obs_c_id`, `loc_id`,
 #'   `age`, `cohort`, `dose`, and `weight` (and `obs_id`, when supplied), one row per
-#'   single-year population, plus the canonical `loc_c_id` added.
+#'   point population, plus the canonical `loc_c_id` added.
 #'
 #' @seealso `[create_target()]`, `[predict.imugap_fit()]`
 #'
@@ -685,23 +693,27 @@ canonicalize_populations <- function(
 #' @autoglobal
 #' @export
 canonicalize_target <- function(target, fit) {
-  target <- data.table::copy(data.table::as.data.table(target))
+  target <- data.table::as.data.table(target) # always a copy
   assert_cols(target, c("loc_id", "age", "cohort", "dose"))
 
   # observation ids: `obs_id` labels the observations and `obs_c_id` numbers them
   # from 1; with neither, each row is its own observation
   if ("obs_id" %in% names(target)) {
     stop_fmt_if(anyNA(target$obs_id), ERR_TARGET_INVALID_OBS_ID, n = 0L)
-    obs_c_id_from_obs_id <- match(target$obs_id, unique(target$obs_id))
-    stop_fmt_if(
-      "obs_c_id" %in%
-        names(target) &&
-        !identical(as.integer(target$obs_c_id), obs_c_id_from_obs_id),
-      ERR_TARGET_INVALID_OBS_C_ID,
-      n = 0L
-    )
-    target[, obs_c_id := obs_c_id_from_obs_id]
-  } else if ("obs_c_id" %in% names(target)) {
+    if (!"obs_c_id" %in% names(target)) {
+      target[, obs_c_id := match(obs_id, unique(obs_id))]
+    } else {
+      # any numbering will do, so long as the two columns correspond one-to-one
+      n_pairs <- data.table::uniqueN(target, by = c("obs_id", "obs_c_id"))
+      stop_fmt_if(
+        n_pairs != data.table::uniqueN(target$obs_id) ||
+          n_pairs != data.table::uniqueN(target$obs_c_id),
+        ERR_TARGET_INVALID_OBS_C_ID,
+        n = 0L
+      )
+    }
+  }
+  if ("obs_c_id" %in% names(target)) {
     ids <- target$obs_c_id
     stop_fmt_if(
       !is.numeric(ids) ||
@@ -829,7 +841,7 @@ canonicalize_target <- function(target, fit) {
 #' @title Summarize a canonical target as observations
 #'
 #' @description
-#' Collapses the single-year populations of a canonical target into one row per
+#' Collapses the point populations of a canonical target into one row per
 #' observation: the age group the observation covers, at one location, cohort, and
 #' dose. This is the observation-level view of a target that `[predict.imugap_fit()]`
 #' reports predictions for.

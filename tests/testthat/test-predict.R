@@ -412,3 +412,78 @@ test_that("predict returns mixed and single-population observations in target or
     expect_equal(obs_draws(pred, k), obs_draws(pred_one))
   }
 })
+
+test_that("predict mode reports every observation stream, censored included, in log_lik order", {
+  skip_if_not_installed("rstan")
+  data("fit_sim", package = "imuGAP")
+
+  # predict mode on the fit's own data, with its censored streams
+  dat <- ensure_layer_qr(fit_sim$data)
+  dat$predict_mode <- 1L
+  dat$compute_log_lik <- 1L
+  draws <- suppressWarnings(subset_draws_tail(as.array(fit_sim$raw_fit), 8L))
+  draws_mat <- ensure_draws_parameters(apply(draws, 3L, c), dat)
+  model_name <- fit_sim$settings$model_name
+  raw_fit <- ensure_current_stanmodel(fit_sim$raw_fit, model_name = model_name)
+  run <- function(out) {
+    backend_generate_quantities(
+      raw_fit,
+      dat,
+      draws_mat,
+      out,
+      model_name = model_name
+    )
+  }
+  p <- run("p_obs")
+  ll <- run("log_lik")
+
+  n <- unlist(dat[c(
+    "n_obs_unmixed_uncensored",
+    "n_obs_mixed_uncensored",
+    "n_obs_unmixed_right",
+    "n_obs_mixed_right",
+    "n_obs_unmixed_left",
+    "n_obs_mixed_left"
+  )])
+  expect_gt(n[["n_obs_unmixed_right"]] + n[["n_obs_unmixed_left"]], 0)
+  expect_equal(ncol(p), sum(n))
+
+  # each stream's likelihood, recomputed from its `p_obs`
+  ends <- cumsum(n)
+  cols <- function(k) seq_len(n[[k]]) + ends[[k]] - n[[k]]
+  p1 <- p[1L, ]
+  ll1 <- unname(ll[1L, ])
+  expect_equal(
+    ll1[cols(1L)],
+    dbinom(
+      dat$y_obs_unmixed_uncensored,
+      dat$y_smp_unmixed_uncensored,
+      p1[cols(1L)],
+      log = TRUE
+    ),
+    ignore_attr = TRUE,
+    tolerance = 1e-6
+  )
+  expect_equal(
+    ll1[cols(3L)],
+    pbinom(
+      dat$y_smp_unmixed_right - dat$y_obs_unmixed_right,
+      dat$y_smp_unmixed_right,
+      1 - p1[cols(3L)],
+      log.p = TRUE
+    ),
+    ignore_attr = TRUE,
+    tolerance = 1e-2
+  )
+  expect_equal(
+    ll1[cols(5L)],
+    pbinom(
+      dat$y_obs_unmixed_left,
+      dat$y_smp_unmixed_left,
+      p1[cols(5L)],
+      log.p = TRUE
+    ),
+    ignore_attr = TRUE,
+    tolerance = 1e-2
+  )
+})

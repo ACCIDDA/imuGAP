@@ -68,7 +68,7 @@ empty_stream_left <- make_empty_stream("left")
 #'
 #' @param object an object of class `imugap_fit` returned by `[sampling()]`.
 #' @param target a prediction target: the output of `[create_target()]`, or a
-#'   `[data.frame()]` of single-year populations to predict for (see
+#'   `[data.frame()]` of point populations to predict for (see
 #'   `[canonicalize_target()]`), optionally grouped into weighted observations.
 #' @param posterior_size optional single positive integer. When set, predict
 #'   over only this many draws, taken from the end of each chain (the converged
@@ -83,10 +83,10 @@ empty_stream_left <- make_empty_stream("left")
 #' generates predicted coverage probabilities for each observation in the target.
 #'
 #' A target works like the `observations` and `populations` used to fit a model: an
-#' observation is one coverage to predict, and its populations, the single-year
-#' location, cohort, age, and dose combinations with weights summing to 1, say how
+#' observation is one coverage to predict, and its point populations (each a single
+#' location, cohort, age, and dose), with weights summing to 1, say how
 #' the latent coverage combines into it. Predicting an age group is then a weighted
-#' combination of single-age coverage, computed draw by draw, as when fitting
+#' combination of point coverage, computed draw by draw, as when fitting
 #' observations that combine populations. The predictions have one entry per
 #' observation: its location, age range `[age_min, age_max)`, cohort (that of the
 #' oldest age), and dose.
@@ -129,7 +129,7 @@ empty_stream_left <- make_empty_stream("left")
 #' preds <- predict(fit_sim, target = target, posterior_size = 100)
 #'
 #' # Predict an age group: one coverage for ages 5 to 10 (the half-open range
-#' # [5, 11)), combining those single-year ages with uniform weights
+#' # [5, 11)), combining those point populations with uniform weights
 #' group_target <- create_target(
 #'   location = "State", age_min = 5, age_max = 11, cohort = 12, dose = 2
 #' )
