@@ -51,15 +51,16 @@ format_message <- function(fmt, ..., width = 80L) {
 #' Builds an error or warning condition carrying structured data alongside its
 #' message, so callers can read fields instead of parsing message text.
 #'
-#' @param type character scalar; 'error' or 'warning'.
+#' @param type character scalar; 'error', 'warning', or 'message'.
 #' @param message character scalar; the formatted condition message.
 #' @param id character scalar; the name of the message template (e.g.
 #'   `"ERR_OBS_NA_ID"`), or `NA` if unknown.
 #' @param fields a named list of additional fields to attach (default: `list()`).
 #' @param call the call to attribute the condition to (default: `NULL`).
 #'
-#' @return a condition of class `imugap_error` or `imugap_warning`, also
-#'   inheriting from `error` or `warning`, with elements `message`, `call`,
+#' @return a condition of class `imugap_error`, `imugap_warning`, or
+#'   `imugap_message`, also inheriting from `error`, `warning`, or `message`, with
+#'   elements `message`, `call`,
 #'   `id`, and `fields`. Non-reserved fields are also available directly on the
 #'   condition. Names `message`, `call`, `id`, and `fields` are reserved and
 #'   available only through `fields`.
@@ -67,7 +68,7 @@ format_message <- function(fmt, ..., width = 80L) {
 #' @keywords internal
 #' @noRd
 imugap_condition <- function(type, message, id, fields = list(), call = NULL) {
-  type <- match.arg(type, c("error", "warning"))
+  type <- match.arg(type, c("error", "warning", "message"))
   reserved <- c("message", "call", "id", "fields")
   direct_fields <- fields[!names(fields) %in% reserved]
   structure(
@@ -151,6 +152,40 @@ warn_fmt_if <- function(cond, fmt, ..., n = 1L) {
   cond_val
 }
 
+#' @title Signal an informational message if a condition is met
+#'
+#' @description
+#' Evaluates `cond` and if `TRUE`, signals an `imugap_message` formatted with
+#' `format_message()`, which prints to the console unless suppressed (e.g. with
+#' `suppressMessages()`). The template name is recorded as `id`, and named
+#' arguments in `...` are attached as raw fields.
+#'
+#' @param cond logical expression to evaluate.
+#' @param fmt character format string, passed as a template constant so its
+#'   name can be recorded as the message `id`.
+#' @param ... additional arguments passed to `format_message()`.
+#'
+#' @return a logical scalar, indicating whether `cond` evaluated to `TRUE`.
+#'
+#' @keywords internal
+#' @noRd
+inform_fmt_if <- function(cond, fmt, ...) {
+  cond_val <- isTRUE(cond)
+  if (cond_val) {
+    fmt_expr <- substitute(fmt)
+    id <- if (is.name(fmt_expr)) as.character(fmt_expr) else NA_character_
+    args <- list(...)
+    fields <- if (is.null(names(args))) list() else args[nzchar(names(args))]
+    message(imugap_condition(
+      "message",
+      paste0(format_message(fmt, ...), "\n"),
+      id,
+      fields
+    ))
+  }
+  cond_val
+}
+
 # ------------------------------------------------------------------------------
 # 2. Checkers & Assertion Error/Warning Templates
 # ------------------------------------------------------------------------------
@@ -195,6 +230,18 @@ ERR_MUST_BE_GTE_ZERO <- "`{name}` column '{col}' must contain values >= 0"
 #' @keywords internal
 #' @noRd
 ERR_MUST_BE_LTE_MAX <- "`{name}` column '{col}' must contain values <= {max_val}"
+
+#' @title Group Weight Sum Error
+#' @description Raised when the weights of a group do not sum to 1.
+#' @param {name} table name.
+#' @param {col} grouping column name.
+#' @param {groups} string list of groups whose weights do not sum to 1.
+#' @keywords internal
+#' @noRd
+ERR_WEIGHT_SUM <- paste0(
+  "`{name}` column 'weight' must sum to 1 within each '{col}'; ",
+  "the following do not: {groups}"
+)
 
 #' @title Missing Required Set Value Error
 #' @description Raised when column does not contain all required set values.
@@ -471,12 +518,6 @@ ERR_POP_MISSING_WEIGHT_COL <- paste0(
   "use `subset(populations, duplicated(obs_id))` to inspect duplicate observation entries"
 )
 
-#' @title Population Weights Sum Error
-#' @description Raised when weights do not sum to 1 by `obs_id`.
-#' @keywords internal
-#' @noRd
-ERR_POP_WEIGHT_SUM <- "`populations` column 'weight' must sum to 1 by 'obs_id'"
-
 #' @title Maximum Layer Observation Requirement Error
 #' @description Raised when no observations exist at the deepest location layer.
 #' @param {max_depth} integer depth of the deepest location layer.
@@ -539,44 +580,6 @@ MSG_POP_OPTS_OVERRIDE_MAX_DOSE <- paste0(
 # 6. Target Construction & Canonicalization Templates
 # ------------------------------------------------------------------------------
 
-#' @title Non-unique Target Weights Error
-#' @description Raised when target specifies non-unique `obs_id` with weights (not yet supported).
-#' @keywords internal
-#' @noRd
-ERR_TARGET_NON_UNIQUE_WEIGHTS <- paste0(
-  "`target` non-unique observation IDs with weights are not yet ",
-  "supported (see https://github.com/ACCIDDA/imuGAP/issues/79)"
-)
-
-#' @title Target Sequential Canonical ID Error
-#' @description Raised when target `obs_c_id` does not match 1:nrow(target).
-#' @keywords internal
-#' @noRd
-ERR_TARGET_INVALID_OBS_C_ID <- "`target` column 'obs_c_id' must equal 1:nrow(target)"
-
-#' @title Target Observation ID Uniqueness Error
-#' @description Raised when target `obs_id` contains duplicates or NAs.
-#' @keywords internal
-#' @noRd
-ERR_TARGET_INVALID_OBS_ID <- "`target` column 'obs_id' must contain unique non-NA values"
-
-#' @title Target Weight Value Error
-#' @description Raised when target `weight` contains values not equal to 1.
-#' @keywords internal
-#' @noRd
-ERR_TARGET_INVALID_WEIGHT <- "`target` column 'weight' must equal 1"
-
-#' @title Target Unknown Location Error
-#' @description Raised when target `loc_id` values do not exist in the fitted model locations.
-#' @param {invalid_locs} string list of unknown location IDs.
-#' @keywords internal
-#' @noRd
-ERR_TARGET_INVALID_LOCS <- paste0(
-  "`target` column 'loc_id' must all exist in `fit$locations`; ",
-  "invalid location(s): {invalid_locs}; ",
-  "use `subset(target, !(loc_id %in% fit$locations$loc_id))` to resolve invalid entries"
-)
-
 #' @title Target Invalid Dose Value Error
 #' @description Raised when target `dose` values fall outside 1..n_doses.
 #' @param {n_doses} maximum dose in fitted model.
@@ -617,6 +620,157 @@ ERR_TARGET_INVALID_COHORT <- paste0(
 # 7. Helper Function Templates (create_observation_populations, create_target)
 # ------------------------------------------------------------------------------
 
+#' @title Target Observation ID Correspondence Error
+#' @description
+#' Raised when target `obs_c_id` does not correspond one-to-one with `obs_id`.
+#' @keywords internal
+#' @noRd
+ERR_TARGET_INVALID_OBS_C_ID <- paste0(
+  "`target` column 'obs_c_id' must correspond one-to-one with column 'obs_id'"
+)
+
+#' @title Target Observation ID Error
+#' @description Raised when target `obs_id` contains NAs.
+#' @keywords internal
+#' @noRd
+ERR_TARGET_INVALID_OBS_ID <- "`target` column 'obs_id' must not contain NA values"
+
+#' @title Target Observation Location and Dose Error
+#' @description
+#' Raised when a target observation combines several locations or doses, which
+#' the prediction output (one location and dose per observation) cannot represent.
+#' @param {obs_c_id} string list of offending observations.
+#' @keywords internal
+#' @noRd
+ERR_TARGET_OBS_LOC_DOSE <- paste0(
+  "each `target` observation ('obs_c_id') must have a single 'loc_id' and 'dose'; ",
+  "the following do not: {obs_c_id}"
+)
+
+#' @title Target Observation Ages Error
+#' @description
+#' Raised when a target observation's ages repeat or skip, so that they are not a
+#' contiguous age group.
+#' @param {obs_c_id} string list of offending observations.
+#' @keywords internal
+#' @noRd
+ERR_TARGET_OBS_AGES <- paste0(
+  "each `target` observation ('obs_c_id') must cover a contiguous range of distinct ages; ",
+  "the following do not: {obs_c_id}"
+)
+
+#' @title Target Observation Cohorts Error
+#' @description
+#' Raised when a target observation's cohorts are not those of a snapshot in time
+#' (`cohort + age` constant).
+#' @param {obs_c_id} string list of offending observations.
+#' @keywords internal
+#' @noRd
+ERR_TARGET_OBS_COHORTS <- paste0(
+  "each `target` observation ('obs_c_id') must be a snapshot in time, with 'cohort' + 'age' ",
+  "constant across its rows; the following are not: {obs_c_id}"
+)
+
+#' @title Target Age Weight Error
+#' @description
+#' Raised when a `create_target()` weight function does not give a positive, finite
+#' weight for every age in the age ranges.
+#' @param {ages} string list of the offending ages.
+#' @keywords internal
+#' @noRd
+ERR_TARGET_AGE_WEIGHT <- paste0(
+  "`weight` as a function of age must give one positive, finite weight for every age in the ",
+  "age ranges; the following ages do not have one: {ages}"
+)
+
+#' @title Target Weight List Error
+#' @description
+#' Raised when a `create_target()` weight list does not have the right number of entries.
+#' @param {mode} target creation mode.
+#' @param {n_entries} number of weight entries required.
+#' @keywords internal
+#' @noRd
+ERR_TARGET_WEIGHT_LIST <- paste0(
+  "in '{mode}' mode, `weight` must be a function of age or a list with one numeric vector ",
+  "for each of the {n_entries} age range(s) (recycling exactly, in 'recycle' mode)"
+)
+
+#' @title Target Weight Points Error
+#' @description
+#' Raised when `create_target()` weight list entries do not give a positive, finite weight
+#' for each whole age in their age range.
+#' @param {entries} positions of the offending observations.
+#' @keywords internal
+#' @noRd
+ERR_TARGET_WEIGHT_POINTS <- paste0(
+  "each `weight` entry must be positive, finite numbers, one for each whole age in its age ",
+  "range; the following target observation(s) do not have that: {entries}"
+)
+
+#' @title Target Empty Age Range Error
+#' @description Raised when a `create_target()` age range contains no whole age.
+#' @param {rows} 1-based positions of the offending age ranges.
+#' @keywords internal
+#' @noRd
+ERR_TARGET_RANGE_EMPTY <- paste0(
+  "each age range must contain at least one whole age; ",
+  "offending position(s): {rows}"
+)
+
+#' @title Target Age Range Error
+#' @description Raised when `create_target()` `age_min` is not strictly less than `age_max`.
+#' @param {rows} 1-based positions of the offending age ranges.
+#' @keywords internal
+#' @noRd
+ERR_TARGET_AGE_RANGE <- paste0(
+  "`age_min` must be strictly less than `age_max`; ",
+  "offending position(s): {rows}"
+)
+
+#' @title Target Uniform Weights Message
+#' @description
+#' Signaled when `create_target()` mixes the ages within age ranges with uniform weights.
+#' @param {n_obs} number of observations spanning more than one age.
+#' @keywords internal
+#' @noRd
+MSG_TARGET_UNIFORM_WEIGHTS <- paste0(
+  "weighting the ages within {n_obs} target observation(s) uniformly, as population sizes by ",
+  "age are assumed equal; to weight them differently, supply `weight`"
+)
+
+#' @title Target Weights Normalized Message
+#' @description
+#' Signaled when `create_target()` normalizes supplied weights to sum to 1.
+#' @param {n_obs} number of observations with weights that did not sum to 1.
+#' @keywords internal
+#' @noRd
+MSG_TARGET_WEIGHTS_NORMALIZED <- paste0(
+  "normalizing `weight` to sum to 1 within {n_obs} target observation(s)"
+)
+
+#' @title Target Reused Arguments Message
+#' @description
+#' Signaled when `create_target()` in 'strict' mode reuses length-1 arguments for every
+#' observation.
+#' @param {args} string list of the arguments reused.
+#' @param {n_rows} number of target observations.
+#' @keywords internal
+#' @noRd
+MSG_TARGET_REUSED_ARGS <- paste0(
+  "using the single value of {args} for all {n_rows} target observations"
+)
+
+#' @title Target Unknown Location Error
+#' @description Raised when target `loc_id` values do not exist in the fitted model locations.
+#' @param {invalid_locs} string list of unknown location IDs.
+#' @keywords internal
+#' @noRd
+ERR_TARGET_INVALID_LOCS <- paste0(
+  "`target` column 'loc_id' must all exist in `fit$locations`; ",
+  "invalid location(s): {invalid_locs}; ",
+  "use `subset(target, !(loc_id %in% fit$locations$loc_id))` to resolve invalid entries"
+)
+
 #' @title Missing Mode Columns Error
 #' @description Raised when required columns for helper mode are missing.
 #' @param {mode} mode name.
@@ -653,8 +807,19 @@ ERR_HELP_AGE_MIN_MAX <- paste0(
 #' @keywords internal
 #' @noRd
 ERR_HELP_VEC_INPUTS_MISSING <- paste0(
-  "`age`, `cohort`, and `dose` must be supplied when ",
+  "`age_min`, `cohort`, and `dose` must be supplied when ",
   "`location` is a vector"
+)
+
+#' @title Age Max Length Error
+#' @description Raised when `age_max` does not have the same length as `age_min`.
+#' @param {n_age_min} length of `age_min`.
+#' @param {n_age_max} length of `age_max`.
+#' @keywords internal
+#' @noRd
+ERR_HELP_AGE_MAX_LEN <- paste0(
+  "`age_max` must have the same length as `age_min` ({n_age_min}); ",
+  "it has length {n_age_max}"
 )
 
 #' @title Vector Inputs NA Error
@@ -671,11 +836,13 @@ ERR_HELP_VEC_INPUTS_NA <- "arguments cannot contain NA values; the following do:
 #' @noRd
 ERR_HELP_VEC_INPUTS_ZERO_LEN <- "arguments cannot have length zero; the following do: {args}"
 
-#' @title Error Mode Length Mismatch Error
-#' @description Raised when vector arguments differ in length in 'error' mode.
+#' @title Strict Mode Length Mismatch Error
+#' @description Raised when vector arguments differ in length in 'strict' mode.
 #' @keywords internal
 #' @noRd
-ERR_HELP_ERROR_MODE_LEN <- "all arguments must have the same length in 'error' mode"
+ERR_HELP_STRICT_MODE_LEN <- paste0(
+  "all arguments must have the same length, or length 1, in 'strict' mode"
+)
 
 #' @title Snapshot Mode Single Cohort Error
 #' @description Raised when `cohort` is not a single value in 'snapshot' mode.
@@ -821,4 +988,40 @@ ERR_AGES_OOB <- "`ages` contains no valid ages within 1..{max_age}"
 ERR_LOO_NOT_INSTALLED <- paste0(
   "The 'loo' package is required for loo.imugap_fit(); ",
   "please install it with install.packages('loo')"
+)
+
+#' @title Target Deprecated Age Warning
+#' @description Signaled when `create_target()` receives the deprecated `age` argument.
+#' @keywords internal
+#' @noRd
+MSG_TARGET_AGE_DEPRECATED <- paste0(
+  "`create_target()` argument `age` is deprecated; use `age_min` (and optionally `age_max`)"
+)
+
+#' @title Target Deprecated Age With Age Min Error
+#' @description Raised when `create_target()` receives both `age` and `age_min`.
+#' @keywords internal
+#' @noRd
+ERR_TARGET_AGE_DEPRECATED_BOTH <- paste0(
+  "supply only `age_min`, not both it and the deprecated `age`"
+)
+
+#' @title Target Recycled Arguments Message
+#' @description
+#' Signaled when `create_target()` in 'recycle' mode extends arguments to the number of
+#' observations.
+#' @param {args} string list of the arguments extended.
+#' @param {n_rows} number of target observations.
+#' @keywords internal
+#' @noRd
+MSG_TARGET_RECYCLED_ARGS <- paste0(
+  "recycling {args} out to all {n_rows} target observations"
+)
+
+#' @title Target Deprecated Error Mode Warning
+#' @description Signaled when `create_target()` receives the deprecated mode 'error'.
+#' @keywords internal
+#' @noRd
+MSG_TARGET_MODE_DEPRECATED <- paste0(
+  "`create_target()` mode 'error' is deprecated; use 'strict'"
 )

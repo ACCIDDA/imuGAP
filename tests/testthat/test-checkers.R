@@ -373,3 +373,25 @@ test_that("assert_subset reports a blank as a blank, not as a missing NA value",
   expect_identical(err$rows, 2L)
   expect_no_match(conditionMessage(err), "missing NA")
 })
+
+test_that("assert_unit_weights requires positive weights summing to 1 by group", {
+  dt <- data.table::data.table(id = c("a", "a", "b"), weight = c(0.25, 0.75, 1))
+  expect_no_error(assert_unit_weights(dt, "id"))
+  err <- expect_error(
+    assert_unit_weights(
+      data.table::copy(dt)[, weight := 0.5],
+      "id",
+      name = "x"
+    ),
+    err_pattern(ERR_WEIGHT_SUM, name = "x", col = "id", groups = "b")
+  )
+  expect_equal(err$fields$groups, "b")
+  expect_error(
+    assert_unit_weights(
+      data.table::copy(dt)[, weight := c(-1, 2, 1)],
+      "id",
+      name = "x"
+    ),
+    err_pattern(ERR_MUST_BE_GT_ZERO, name = "x", col = "weight")
+  )
+})

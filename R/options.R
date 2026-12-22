@@ -110,7 +110,8 @@ resolve_layer_model <- function(imugap_opts, is_multilayer = TRUE) {
 #' @param df single positive integer; degrees of freedom to use for the cohort B-spline
 #'   basis expansion (default: 5L).
 #' @param dose_schedule ascending integer vector of ages at which each dose `1..n`
-#'   becomes eligible (default: `c(1, 4)` for 2-dose vaccines).
+#'   becomes eligible, in time steps (default: `c(1, 4)`, for a 2-dose vaccine with
+#'   yearly steps; set it to match your unit).
 #' @param compute_log_lik logical scalar; compute pointwise log-likelihood during
 #'   sampling? (default: `FALSE`).
 #' @param time character string specifying the temporal model component

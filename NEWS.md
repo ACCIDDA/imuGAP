@@ -49,6 +49,42 @@
     naming the data stream of each observation (e.g. `'childvaxview_A2'`, `'teenvaxview'`,
     `'school_kentry'`).
 
+- **Predicting Age Groups** (#79):
+  - New vignette, "Building Prediction Targets", walks through single ages, age ranges,
+    weights by age, and full-control and post-hoc weighting of targets.
+  - `create_target()` now takes `age_min` (renamed from `age`) and `age_max` (default
+    `age_min + 1`), giving each target observation the half-open age range
+    `[age_min, age_max)`, built from point populations (a single location, age, cohort, and dose) at the whole ages in the
+    range (each the
+    status on entering that age) as a snapshot in time, with `cohort` the cohort of the oldest
+    age. Points are weighted uniformly (with a message) unless `weight` is given: a list with one
+    vector of point weights per age range, or a function of age. Weights are normalized within each
+    observation. A fractional bound scales the weight of the point nearest it by the width it covers
+    (half for X.5). In `"strict"` mode,
+    length-1 arguments are reused for every observation (with a message).
+  - **Breaking:** the `age` column of `predict()` output (and `summary()`, `as.data.frame()`, and
+    `subset()`) is now `age_min` and `age_max`; select `age_min` where you selected `age`. The
+    `age` argument of `create_target()` is deprecated in favor of `age_min` (with a warning).
+  - `canonicalize_target()` rejects non-integer `age`, `cohort`, and `dose` (previously only
+    their ranges were checked). Weights of targets and `populations` are now checked alike, and
+    the error names the groups whose weights do not sum to 1.
+  - A target without a `weight` column is weighted uniformly within each observation (with a
+    message).
+  - `canonicalize_target()` accepts any `obs_c_id` numbering that corresponds one-to-one with
+    `obs_id`.
+  - `canonicalize_target()` accepts `obs_id` and `weight` columns: rows sharing an
+    observation are combined, weighted, into one predicted coverage. `obs_c_id` numbers the
+    observations, not the rows. Weights must lie in (0, 1] and sum to 1 within an observation
+    (replacing the previous requirement that every weight equal 1).
+  - `predict()` returns one prediction per observation, combining the weighted populations of an
+    age group draw by draw, as when fitting observations that combine populations. The
+    prediction metadata (`predict()$target`, and `summary()`, `as.data.frame()`, and `subset()`)
+    now has `age_min` and `age_max` in place of `age`, and no longer has `weight` or `loc_c_id`.
+  - The Stan models return the predictions of mixed observations from `p_obs`, not only those of
+    single populations.
+  - New informational message class `imugap_message`, signaled alongside `imugap_error` and
+    `imugap_warning`.
+
 ## Engineering Changes
 
 - **Stan Modular Organization**

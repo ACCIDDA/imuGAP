@@ -303,3 +303,187 @@ test_that("predict S3 methods validate input classes and arguments", {
     "`x` must be an object of class 'imugap_predict'"
   )
 })
+
+test_that("predict reports observations as age groups", {
+  skip_if_not_installed("rstan")
+  data("fit_sim", package = "imuGAP")
+
+  target <- create_target(
+    location = "State",
+    age_min = 2:4,
+    cohort = 12,
+    dose = c(1, 2),
+    mode = "snapshot"
+  )
+  preds <- suppressWarnings(predict(
+    fit_sim,
+    target = target,
+    posterior_size = 20
+  ))
+
+  expect_equal(
+    names(preds$target),
+    c("obs_c_id", "loc_id", "age_min", "age_max", "cohort", "dose")
+  )
+  expect_equal(preds$target$obs_c_id, seq_len(nrow(target)))
+  # single-year ranges are half-open: [age, age + 1)
+  expect_equal(
+    preds$target$age_max - preds$target$age_min,
+    rep(1, nrow(target))
+  )
+  expect_equal(preds$target$age_min, target$age)
+  expect_equal(dim(preds$draws)[3], nrow(target))
+
+  smry <- summary(preds)
+  expect_true(all(c("age_min", "age_max", "mean") %in% names(smry)))
+  expect_false("age" %in% names(smry))
+})
+
+test_that("predict combines the populations of an age group by weight", {
+  skip_if_not_installed("rstan")
+  data("fit_sim", package = "imuGAP")
+  predict_quiet <- function(target) {
+    suppressWarnings(predict(fit_sim, target = target, posterior_size = 20))
+  }
+
+  # one observation spanning ages 5 to 10 (the range [5, 11)), cohort of age 10 is 12
+  group <- suppressMessages(create_target(
+    location = "State",
+    age_min = 5,
+    age_max = 11,
+    cohort = 12,
+    dose = 2
+  ))
+  pred_group <- predict_quiet(group)
+  expect_equal(dim(pred_group$draws)[3], 1L)
+  expect_equal(pred_group$target$age_min, 5)
+  expect_equal(pred_group$target$age_max, 11)
+  expect_equal(pred_group$target$cohort, 12)
+
+  # equal weights: the draw-by-draw mean of the single-year predictions
+  singles <- group[, list(loc_id, age, cohort, dose)]
+  pred_singles <- predict_quiet(singles)
+  expect_equal(dim(pred_singles$draws)[3], 6L)
+  expect_equal(
+    obs_draws(pred_group),
+    apply(pred_singles$draws, c(1L, 2L), mean)
+  )
+
+  # explicit weights: the weighted mean
+  w <- c(0.1, 0.1, 0.2, 0.2, 0.2, 0.2)
+  weighted <- data.table::copy(singles)
+  weighted[, `:=`(weight = w, obs_id = "group")]
+  pred_weighted <- predict_quiet(weighted)
+  expect_equal(dim(pred_weighted$draws)[3], 1L)
+  expect_equal(pred_weighted$target$obs_id, "group")
+  expect_equal(
+    obs_draws(pred_weighted),
+    apply(pred_singles$draws, c(1L, 2L), function(x) sum(x * w))
+  )
+})
+
+test_that("predict returns mixed and single-population observations in target order", {
+  skip_if_not_installed("rstan")
+  data("fit_sim", package = "imuGAP")
+  predict_quiet <- function(target) {
+    suppressWarnings(predict(fit_sim, target = target, posterior_size = 20))
+  }
+
+  # single-population observations interleaved with an age group
+  rows <- data.table::data.table(
+    loc_id = c("State", "State", "State", "State", "State"),
+    age = c(3L, 5L, 6L, 11L, 12L),
+    cohort = c(12L, 12L, 11L, 12L, 11L),
+    dose = 2L,
+    weight = c(1, 0.5, 0.5, 1, 1),
+    obs_id = c("a", "grp", "grp", "b", "c")
+  )
+  pred <- predict_quiet(rows)
+
+  expect_equal(pred$target$obs_id, c("a", "grp", "b", "c"))
+  expect_equal(pred$target$age_min, c(3L, 5L, 11L, 12L))
+  expect_equal(pred$target$age_max, c(4L, 7L, 12L, 13L))
+  expect_equal(pred$target$cohort, c(12L, 11L, 12L, 11L))
+
+  # each observation matches its own prediction
+  for (id in c("a", "grp", "b", "c")) {
+    pred_one <- predict_quiet(rows[obs_id == id])
+    k <- which(pred$target$obs_id == id)
+    expect_equal(obs_draws(pred, k), obs_draws(pred_one))
+  }
+})
+
+test_that("predict mode reports every observation stream, censored included, in log_lik order", {
+  skip_if_not_installed("rstan")
+  data("fit_sim", package = "imuGAP")
+
+  # predict mode on the fit's own data, with its censored streams
+  dat <- ensure_layer_qr(fit_sim$data)
+  dat$predict_mode <- 1L
+  dat$compute_log_lik <- 1L
+  draws <- suppressWarnings(subset_draws_tail(as.array(fit_sim$raw_fit), 8L))
+  draws_mat <- ensure_draws_parameters(apply(draws, 3L, c), dat)
+  model_name <- fit_sim$settings$model_name
+  raw_fit <- ensure_current_stanmodel(fit_sim$raw_fit, model_name = model_name)
+  run <- function(out) {
+    backend_generate_quantities(
+      raw_fit,
+      dat,
+      draws_mat,
+      out,
+      model_name = model_name
+    )
+  }
+  p <- run("p_obs")
+  ll <- run("log_lik")
+
+  n <- unlist(dat[c(
+    "n_obs_unmixed_uncensored",
+    "n_obs_mixed_uncensored",
+    "n_obs_unmixed_right",
+    "n_obs_mixed_right",
+    "n_obs_unmixed_left",
+    "n_obs_mixed_left"
+  )])
+  expect_gt(n[["n_obs_unmixed_right"]] + n[["n_obs_unmixed_left"]], 0)
+  expect_equal(ncol(p), sum(n))
+
+  # each stream's likelihood, recomputed from its `p_obs`
+  ends <- cumsum(n)
+  cols <- function(k) seq_len(n[[k]]) + ends[[k]] - n[[k]]
+  p1 <- p[1L, ]
+  ll1 <- unname(ll[1L, ])
+  expect_equal(
+    ll1[cols(1L)],
+    dbinom(
+      dat$y_obs_unmixed_uncensored,
+      dat$y_smp_unmixed_uncensored,
+      p1[cols(1L)],
+      log = TRUE
+    ),
+    ignore_attr = TRUE,
+    tolerance = 1e-6
+  )
+  expect_equal(
+    ll1[cols(3L)],
+    pbinom(
+      dat$y_smp_unmixed_right - dat$y_obs_unmixed_right,
+      dat$y_smp_unmixed_right,
+      1 - p1[cols(3L)],
+      log.p = TRUE
+    ),
+    ignore_attr = TRUE,
+    tolerance = 1e-2
+  )
+  expect_equal(
+    ll1[cols(5L)],
+    pbinom(
+      dat$y_obs_unmixed_left,
+      dat$y_smp_unmixed_left,
+      p1[cols(5L)],
+      log.p = TRUE
+    ),
+    ignore_attr = TRUE,
+    tolerance = 1e-2
+  )
+})

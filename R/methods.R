@@ -67,7 +67,9 @@ empty_stream_left <- make_empty_stream("left")
 #' predicted coverage probabilities.
 #'
 #' @param object an object of class `imugap_fit` returned by `[sampling()]`.
-#' @param target a `[data.frame()]` of target populations to predict for.
+#' @param target a prediction target: the output of `[create_target()]`, or a
+#'   `[data.frame()]` of point populations to predict for (see
+#'   `[canonicalize_target()]`), optionally grouped into weighted observations.
 #' @param posterior_size optional single positive integer. When set, predict
 #'   over only this many draws, taken from the end of each chain (the converged
 #'   tail). Must be a multiple of the number of chains; a value that isn't is
@@ -77,8 +79,17 @@ empty_stream_left <- make_empty_stream("left")
 #'
 #' @details
 #' The `[predict()]` method takes an `imugap_fit` object (typically the output of
-#' `[sampling()]`) and a target grid (typically output from `[create_target()]`),
-#' and generates predicted coverage probabilities for each entry in the target.
+#' `[sampling()]`) and a target (typically output from `[create_target()]`), and
+#' generates predicted coverage probabilities for each observation in the target.
+#'
+#' A target works like the `observations` and `populations` used to fit a model: an
+#' observation is one coverage to predict, and its point populations (each a single
+#' location, cohort, age, and dose), with weights summing to 1, say how
+#' the latent coverage combines into it. Predicting an age group is then a weighted
+#' combination of point coverage, computed draw by draw, as when fitting
+#' observations that combine populations. The predictions have one entry per
+#' observation: its location, age range `[age_min, age_max)`, cohort (that of the
+#' oldest age), and dose.
 #'
 #' The `[predict()]` method can be used to generate estimated coverage for any
 #' location, cohort, or age considered within the bounds of the original
@@ -94,7 +105,9 @@ empty_stream_left <- make_empty_stream("left")
 #' those draws are adequate (chain mixing, effective sample size).
 #'
 #' @return an object of class `imugap_predict`, wrapping the 3D array of predicted
-#'   draws and the canonical target dataset.
+#'   draws (iterations x chains x observations) and a `[data.table()]` describing the
+#'   observations, with columns `obs_c_id`, `loc_id`, `age_min`, `age_max`, `cohort`, and
+#'   `dose` (and `obs_id`, if the target has one), in the order of the draws.
 #'
 #' @examplesIf interactive()
 #' \donttest{
@@ -106,7 +119,7 @@ empty_stream_left <- make_empty_stream("left")
 #' # through 28 (age 2), both doses
 #' target <- create_target(
 #'   location = locations_sim$loc_id,
-#'   age = 2:18,
+#'   age_min = 2:18,
 #'   cohort = 12,
 #'   dose = c(1, 2),
 #'   mode = "snapshot"
@@ -114,6 +127,13 @@ empty_stream_left <- make_empty_stream("left")
 #'
 #' # Generate predictions over 100 posterior draws
 #' preds <- predict(fit_sim, target = target, posterior_size = 100)
+#'
+#' # Predict an age group: one coverage for ages 5 to 10 (the half-open range
+#' # [5, 11)), combining those point populations with uniform weights
+#' group_target <- create_target(
+#'   location = "State", age_min = 5, age_max = 11, cohort = 12, dose = 2
+#' )
+#' predict(fit_sim, target = group_target, posterior_size = 100)
 #' }
 #'
 #' @export
@@ -145,50 +165,18 @@ predict.imugap_fit <- function(
   draws_mat <- apply(draws_sub, 3L, c)
 
   target <- canonicalize_target(target, object)
+  obs <- target_observations(target)
 
-  target_stream <- stats::setNames(
-    list(
-      nrow(target),
-      rep(0L, nrow(target)),
-      rep(1L, nrow(target)),
-      target$cohort,
-      target$age,
-      target$dose,
-      target$loc_c_id,
-      0L,
-      integer(0),
-      integer(0),
-      0L,
-      integer(0),
-      integer(0),
-      integer(0),
-      integer(0),
-      integer(0),
-      numeric(0)
-    ),
-    paste0(
-      c(
-        "n_obs_unmixed",
-        "y_obs_unmixed",
-        "y_smp_unmixed",
-        "w_cohort_unmixed",
-        "w_age_unmixed",
-        "w_dose_unmixed",
-        "w_loc_unmixed",
-        "n_obs_mixed",
-        "y_obs_mixed",
-        "y_smp_mixed",
-        "n_weights_mixed",
-        "obs_bounds_mixed",
-        "w_cohort_mixed",
-        "w_age_mixed",
-        "w_dose_mixed",
-        "w_loc_mixed",
-        "weights_mixed"
-      ),
-      "_uncensored"
-    )
-  )
+  # Stan streams: observations of a single population are "unmixed", those combining
+  # several (weighted) populations are "mixed"; `p_obs` returns the unmixed, then
+  # the mixed, observations, each in `obs_c_id` order
+  target_stream <- as_stan_arrays(slice_weights(
+    target,
+    obs[, list(obs_c_id, positive = 0L, sample_n = 1L)],
+    "uncensored"
+  ))
+  rows_per_obs <- tabulate(target$obs_c_id, nbins = nrow(obs))
+  stan_order <- c(which(rows_per_obs == 1L), which(rows_per_obs > 1L))
 
   dose_schedule <- object$settings$imugap_opts$dose_schedule
   target_sched <- build_interval_schedule(
@@ -220,11 +208,17 @@ predict.imugap_fit <- function(
     model_name = model_name
   )
   p_obs_draws <- array(p_obs_mat, dim = c(n_keep, n_chains, ncol(p_obs_mat)))
+  p_obs_draws <- p_obs_draws[
+    seq_len(n_keep),
+    seq_len(n_chains),
+    order(stan_order),
+    drop = FALSE
+  ]
 
   structure(
     list(
       draws = p_obs_draws,
-      target = target
+      target = obs
     ),
     class = "imugap_predict"
   )
@@ -249,7 +243,7 @@ predict.imugap_fit <- function(
 #' data("fit_sim", package = "imuGAP")
 #' target <- create_target(
 #'   location = "State",
-#'   age = 2:18,
+#'   age_min = 2:18,
 #'   cohort = 12,
 #'   dose = c(1, 2),
 #'   mode = "snapshot"
@@ -348,7 +342,7 @@ summary.imugap_predict <- function(object, probs = c(0.025, 0.5, 0.975), ...) {
 #' data("fit_sim", package = "imuGAP")
 #' target <- create_target(
 #'   location = "State",
-#'   age = 2:18,
+#'   age_min = 2:18,
 #'   cohort = 12,
 #'   dose = c(1, 2),
 #'   mode = "snapshot"
@@ -417,7 +411,7 @@ subset.imugap_predict <- function(x, subset, iteration, chain, ...) {
 #' data("fit_sim", package = "imuGAP")
 #' target <- create_target(
 #'   location = "State",
-#'   age = 2:18,
+#'   age_min = 2:18,
 #'   cohort = 12,
 #'   dose = c(1, 2),
 #'   mode = "snapshot"
@@ -656,7 +650,7 @@ print.imugap_fit <- function(x, pars = NULL, ...) {
 #' data("fit_sim", package = "imuGAP")
 #' target <- create_target(
 #'   location = "State",
-#'   age = 2:18,
+#'   age_min = 2:18,
 #'   cohort = 12,
 #'   dose = c(1, 2),
 #'   mode = "snapshot"
@@ -704,7 +698,7 @@ print.imugap_predict <- function(x, ...) {
       ""
     }
     cat(sprintf(
-      "  Targets:   %d target population slice%s%s\n",
+      "  Targets:   %d target observation%s%s\n",
       n_targets,
       if (n_targets == 1L) "" else "s",
       loc_str

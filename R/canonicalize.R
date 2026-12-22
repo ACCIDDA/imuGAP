@@ -88,10 +88,14 @@
 #' explicitly supplied, weights default to 1 for observations with a single
 #' contributing row.
 #'
-#' Regarding "cohorts" and "ages": these are counted from 1, by 1 "unit". You
-#' can imagine the units are whatever resolution is appropriate for your data:
-#' months, quarters, years, etc. As long as these are used consistently,
-#' estimation will work, and take on the unit meaning you used for input.
+#' Regarding "cohorts" and "ages": these are counted from 1, in *time steps*. A time
+#' step is whatever resolution suits your data (e.g. weeks, months, quarters, or
+#' years); `imuGAP` does not assume any particular one. As long as you use it
+#' consistently, including in the `dose_schedule` of `[imugap_options()]`, estimation
+#' takes on the meaning of your unit. Examples in this package use yearly steps.
+#'
+#' A *point* population is a single location, age, cohort, and dose. Each row of
+#' `populations`, and of a prediction target, describes one point population.
 #'
 #' @param locations a `[data.frame()]` with columns `loc_id` and `parent_id`
 #'   of matching types, and optionally a `population` column of numeric counts.
@@ -107,7 +111,8 @@
 #'     (left-censored: true coverage between 0 and observed), or 1
 #'     (right-censored: true coverage between observed and 1); if not present,
 #'     will be assumed `NA`. See Details.
-#' @param populations a `[data.frame()]` containing observation metadata, with columns:
+#' @param populations a `[data.frame()]` containing observation metadata, one row per
+#'   point population, with columns:
 #'  - `obs_id`, any type; the observation the row concerns (i.e. id shared with
 #'    an observations data object)
 #'  - `loc_id`, any type; the location the row concerns (i.e. id shared with a
@@ -615,15 +620,8 @@ canonicalize_populations <- function(
   assert_maxed_pos_integer(populations, "cohort", max_cohort)
   assert_maxed_pos_integer(populations, "age", max_age)
 
-  # check that weight is a positive numeric; > 1 weights caught in next block
-  assert_positive_numeric(populations, "weight")
-
-  # check that weights sum to 1 by obs_id
-  wt_check <- populations[,
-    .(err = abs(sum(weight) - 1.0) >= 1e-8),
-    by = obs_id
-  ]
-  stop_fmt_if(any(wt_check$err), ERR_POP_WEIGHT_SUM)
+  # check that weights are positive and sum to 1 by obs_id
+  assert_unit_weights(populations, "obs_id")
 
   # introduce canonical id
   populations[observations, on = .(obs_id), obs_c_id := obs_c_id]
@@ -637,25 +635,43 @@ canonicalize_populations <- function(
   mark_canonical(populations, "populations")
 }
 
-#' @title Canonicalize a target grid against a fit
+#' @title Canonicalize a target against a fit
 #'
 #' @description
-#' Normalizes a target grid and validates it against a specific `imugap_fit`.
+#' Normalizes a prediction target and validates it against a specific `imugap_fit`.
 #'
 #' @details
-#' Accepts either the output of `[create_target()]` or a plain `data.frame` /
-#' `data.table` with `loc_id`, `age`, `cohort`, and `dose` columns (optionally
-#' `weight` / `obs_id`). Fills `obs_c_id` and `weight` when absent, checks that
-#' every `loc_id` exists in the fit and that `dose`, `age`, and `cohort` are
-#' within the fit's ranges, and adds the canonical `loc_c_id`. Errors on any
-#' out-of-range value. `[predict.imugap_fit()]` calls this internally, so most
-#' users do not call it directly.
+#' Accepts either the output of `[create_target()]` or a plain `data.frame` / `data.table`
+#' with `loc_id`, `age`, `cohort`, and `dose` columns (optionally `weight`, `obs_id`, and
+#' `obs_c_id`). Each row is a *point* population (a single location, age, cohort, and dose),
+#' and rows sharing an observation (`obs_id` or `obs_c_id`) are combined into one predicted
+#' coverage, weighted by `weight`; without either column, each row is its own observation.
+#' Without a `weight` column, the rows of each observation are weighted uniformly (so a
+#' single row has weight 1), with a message when any observation has several rows; a
+#' supplied `weight` column is not rescaled. The rows of an observation must:
 #'
-#' @param target a target grid: the output of `[create_target()]`, or a
+#' - have weights in (0, 1] that sum to 1;
+#' - share one `loc_id` and one `dose`;
+#' - cover distinct, contiguous ages; and
+#' - be a snapshot in time, i.e. `cohort + age` is constant.
+#'
+#' These let `[predict.imugap_fit()]` report each observation as an age group at one
+#' location, cohort, and dose. The function also fills `obs_c_id` (numbering the
+#' observations from 1 in order of first appearance of `obs_id`) and `weight` when
+#' absent (a supplied `obs_c_id` may number the observations in any order, but must match
+#' `obs_id` one-to-one when both are present), sorts rows by `obs_c_id`, checks that every
+#' `loc_id` exists in the fit and that `dose`, `age`, and `cohort` are within the fit's ranges,
+#' and adds the
+#' canonical `loc_c_id`. Errors on any invalid value. `[predict.imugap_fit()]` calls
+#' this internally, so most users do not call it directly.
+#'
+#' @param target a target: the output of `[create_target()]`, or a
 #'   `[data.frame()]` with `loc_id`, `age`, `cohort`, and `dose` columns.
 #' @param fit an object of class `imugap_fit` returned by `[sampling()]`.
 #'
-#' @return a `[data.table()]`, validated target grid with canonical `loc_c_id` added.
+#' @return a `[data.table()]`, validated target with columns `obs_c_id`, `loc_id`,
+#'   `age`, `cohort`, `dose`, and `weight` (and `obs_id`, when supplied), one row per
+#'   point population, plus the canonical `loc_c_id` added.
 #'
 #' @seealso `[create_target()]`, `[predict.imugap_fit()]`
 #'
@@ -663,7 +679,7 @@ canonicalize_populations <- function(
 #' data("fit_sim")
 #' target <- create_target(
 #'   location = c("Blue Heron School", "Bluebird Learning Center"),
-#'   age = c(1, 2, 3), cohort = 5, dose = c(1), mode = "snapshot"
+#'   age_min = c(1, 2, 3), cohort = 5, dose = c(1), mode = "snapshot"
 #' )
 #' canonicalize_target(target, fit_sim)
 #'
@@ -671,50 +687,86 @@ canonicalize_populations <- function(
 #' @autoglobal
 #' @export
 canonicalize_target <- function(target, fit) {
-  target <- data.table::as.data.table(target)
+  target <- assert_dt_able(target, copy = TRUE) # the input is not modified
   assert_cols(target, c("loc_id", "age", "cohort", "dose"))
+  # whole numbers here; their ranges are checked against the fit below
+  assert_as_integer(target, "dose", name = "target")
+  assert_as_integer(target, "age", name = "target")
+  assert_as_integer(target, "cohort", name = "target")
 
-  # TODO(#79): non-unique observation ids will be allowed when the row weights
-  # sum to 1 (several rows aggregating into one observation). That is not
-  # implemented yet, so reject the non-unique-obs + weights combination with a
-  # clear error rather than letting it hit the generic uniqueness/weight checks.
-  dup_obs_id <-
-    "obs_id" %in% names(target) && anyDuplicated(target$obs_id) > 0L
-  dup_obs_c_id <-
-    "obs_c_id" %in% names(target) && anyDuplicated(target$obs_c_id) > 0L
-  stop_fmt_if(
-    (dup_obs_id || dup_obs_c_id) && "weight" %in% names(target),
-    ERR_TARGET_NON_UNIQUE_WEIGHTS,
-    n = 0L
-  )
-
-  # obs_c_id: fill sequentially when absent, else require it to be 1:nrow.
-  if (!"obs_c_id" %in% names(target)) {
-    target[, obs_c_id := seq_len(.N)]
+  # observation ids: `obs_id` labels the observations and `obs_c_id` numbers them
+  # from 1; with neither, each row is its own observation
+  if ("obs_id" %in% names(target)) {
+    stop_fmt_if(anyNA(target$obs_id), ERR_TARGET_INVALID_OBS_ID, n = 0L)
+    if (!"obs_c_id" %in% names(target)) {
+      target[, obs_c_id := match(obs_id, unique(obs_id))]
+    } else {
+      # any numbering will do, so long as the two columns correspond one-to-one
+      n_pairs <- data.table::uniqueN(target, by = c("obs_id", "obs_c_id"))
+      stop_fmt_if(
+        n_pairs != data.table::uniqueN(target$obs_id) ||
+          n_pairs != data.table::uniqueN(target$obs_c_id),
+        ERR_TARGET_INVALID_OBS_C_ID,
+        n = 0L
+      )
+    }
+  }
+  if ("obs_c_id" %in% names(target)) {
+    assert_positive_integer(target, "obs_c_id")
+    assert_set_equivalence(
+      target,
+      "obs_c_id",
+      seq_len(data.table::uniqueN(target$obs_c_id))
+    )
   } else {
+    target[, obs_c_id := seq_len(.N)]
+  }
+  data.table::setorderv(target, "obs_c_id")
+
+  # weight: default to uniform within each observation; supplied weights are checked
+  # as they are
+  if (!"weight" %in% names(target)) {
+    target[, weight := 1 / .N, by = obs_c_id]
+    n_multi <- sum(tabulate(target$obs_c_id) > 1L)
+    inform_fmt_if(n_multi > 0L, MSG_TARGET_UNIFORM_WEIGHTS, n_obs = n_multi)
+  }
+  assert_unit_weights(target, "obs_c_id")
+
+  # observations of several rows must be representable as an age group at one
+  # location, cohort, and dose: a snapshot in time over contiguous ages
+  n_rows <- target[, .N, by = obs_c_id]
+  if (any(n_rows$N > 1L)) {
+    multi <- target[
+      obs_c_id %in% n_rows[N > 1L, obs_c_id],
+      list(
+        n_rows = .N,
+        n_loc = data.table::uniqueN(loc_id),
+        n_dose = data.table::uniqueN(dose),
+        n_age = data.table::uniqueN(age),
+        age_span = max(age) - min(age) + 1,
+        n_snapshot = data.table::uniqueN(cohort + age)
+      ),
+      by = obs_c_id
+    ]
+    bad_loc_dose <- multi[n_loc > 1L | n_dose > 1L, obs_c_id]
     stop_fmt_if(
-      !all(target$obs_c_id == seq_len(nrow(target))),
-      ERR_TARGET_INVALID_OBS_C_ID,
+      length(bad_loc_dose) > 0L,
+      ERR_TARGET_OBS_LOC_DOSE,
+      obs_c_id = bad_loc_dose,
       n = 0L
     )
-  }
-
-  # obs_id: if supplied, must be unique and not NA.
-  stop_fmt_if(
-    "obs_id" %in%
-      names(target) &&
-      (anyDuplicated(target$obs_id) > 0L || anyNA(target$obs_id)),
-    ERR_TARGET_INVALID_OBS_ID,
-    n = 0L
-  )
-
-  # weight: default to 1, else require all 1.
-  if (!"weight" %in% names(target)) {
-    target[, weight := 1.0]
-  } else {
+    bad_ages <- multi[n_age != n_rows | age_span != n_rows, obs_c_id]
     stop_fmt_if(
-      anyNA(target$weight) || !all(target$weight == 1.0),
-      ERR_TARGET_INVALID_WEIGHT,
+      length(bad_ages) > 0L,
+      ERR_TARGET_OBS_AGES,
+      obs_c_id = bad_ages,
+      n = 0L
+    )
+    bad_cohorts <- multi[n_snapshot > 1L, obs_c_id]
+    stop_fmt_if(
+      length(bad_cohorts) > 0L,
+      ERR_TARGET_OBS_COHORTS,
+      obs_c_id = bad_cohorts,
       n = 0L
     )
   }
@@ -765,6 +817,43 @@ canonicalize_target <- function(target, fit) {
   target <- target[, .SD, .SDcols = cols]
   target[fit$locations, on = .(loc_id), loc_c_id := loc_c_id]
   mark_canonical(target, "target")
+}
+
+#' @title Summarize a canonical target as observations
+#'
+#' @description
+#' Collapses the point populations of a canonical target into one row per
+#' observation: the age group the observation covers, at one location, cohort, and
+#' dose. This is the observation-level view of a target that `[predict.imugap_fit()]`
+#' reports predictions for.
+#'
+#' @param target a canonical target, from `[canonicalize_target()]`, whose
+#'   observations each have a single location and dose and cover contiguous ages in a
+#'   snapshot in time.
+#'
+#' @return a `[data.table()]` with one row per observation, in `obs_c_id` order, and
+#'   columns `obs_c_id`, `obs_id` (if in `target`), `loc_id`, `age_min`, `age_max`
+#'   (the oldest age plus 1, so `[age_min, age_max)` as for observations), `cohort`
+#'   (that of the oldest age), and `dose`.
+#'
+#' @keywords internal
+#' @noRd
+#' @autoglobal
+target_observations <- function(target) {
+  oldest <- target[order(obs_c_id, -age)][!duplicated(obs_c_id)]
+  ages <- target[, list(age_min = min(age), age_max = max(age)), by = obs_c_id]
+  ages[, age_max := age_max + 1L]
+  obs <- oldest[ages[, list(obs_c_id, age_min, age_max)], on = "obs_c_id"]
+  cols <- c(
+    "obs_c_id",
+    intersect("obs_id", names(obs)),
+    "loc_id",
+    "age_min",
+    "age_max",
+    "cohort",
+    "dose"
+  )
+  obs[, .SD, .SDcols = cols]
 }
 
 #' @title Canonicalize and validate Stan options

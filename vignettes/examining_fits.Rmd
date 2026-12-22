@@ -440,7 +440,7 @@ data("populations_sim", package = "imuGAP")
 # last observed cohort
 target_state <- create_target(
   location = "State",
-  age = 2:18,
+  age_min = 2:18,
   cohort = max(populations_sim$cohort) - 18,
   dose = 2,
   mode = "snapshot"
@@ -457,14 +457,16 @@ truth_state <- latent_params_sim$coverage[
   .(loc_id, age, dose, truth = coverage)
 ]
 
+# the summaries give each observation's age range; for single time steps, `age_min` is the age
+by_age <- list(by.x = c("loc_id", "age_min", "dose"), by.y = c("loc_id", "age", "dose"))
 cmp_state <- rbind(
-  merge(sum_noisy, truth_state, by = c("loc_id", "age", "dose"))[, source := "Noisy (fit_sim)"],
-  merge(sum_noiseless, truth_state, by = c("loc_id", "age", "dose"))[,
+  do.call(merge, c(list(sum_noisy, truth_state), by_age))[, source := "Noisy (fit_sim)"],
+  do.call(merge, c(list(sum_noiseless, truth_state), by_age))[,
     source := "Noiseless (fit_sim_noiseless)"
   ]
 )
 
-ggplot(cmp_state, aes(x = age)) +
+ggplot(cmp_state, aes(x = age_min)) +
   geom_ribbon(aes(ymin = q2_5, ymax = q97_5, fill = source), alpha = 0.18) +
   geom_line(aes(y = q50, color = source), linewidth = 0.85) +
   geom_line(aes(y = truth, linetype = "True Coverage"), color = "firebrick", linewidth = 0.85) +

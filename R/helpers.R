@@ -103,34 +103,86 @@ create_observation_populations <- function(
 
     stop_fmt_if(obs_dt[, !all(age_min < age_max)], ERR_HELP_AGE_MIN_MAX)
 
-    pop_dt <- obs_dt[,
-      {
-        age_span <- age_max - age_min
-        a_min <- as.integer(age_min)
-        a_max <- as.integer(ceiling(age_max - 1L))
-        age_seq <- seq.int(a_min, a_max)
+    expand_age_groups(obs_dt)
+  }
+}
 
-        contrib <- pmin(age_seq + 1, age_max) - pmax(age_seq, age_min)
-        wts <- contrib / age_span
+#' @title Expand age groups into point populations
+#'
+#' @description
+#' Expands each row of a table of observations, each covering the half-open age range `[age_min,
+#' age_max)`, into one row per whole age (one point population each), as a snapshot in time:
+#' `cohort` is the birth cohort of the oldest age in the range, and each younger age belongs to the
+#' correspondingly later cohort. Weights are the fraction of the range each age covers (equal for
+#' whole time steps; proportionally smaller for a partially covered age at either end).
+#'
+#' @param obs_dt a `[data.table()]` with one row per `obs_id`, and columns `obs_id`,
+#'   `loc_id`, `cohort`, `age_min`, `age_max`, and `dose`, with `age_min` strictly
+#'   less than `age_max`.
+#'
+#' @return a `[data.table()]` with columns `obs_id`, `loc_id`, `cohort`, `age`,
+#'   `dose`, and `weight`, one block of rows per observation, oldest age last.
+#'
+#' @keywords internal
+#' @noRd
+#' @autoglobal
+expand_age_groups <- function(obs_dt) {
+  pop_dt <- obs_dt[,
+    {
+      age_span <- age_max - age_min
+      a_min <- as.integer(age_min)
+      a_max <- as.integer(ceiling(age_max - 1L))
+      age_seq <- seq.int(a_min, a_max)
 
-        .(
-          loc_id = loc_id,
-          cohort = as.integer(cohort + a_max - age_seq),
-          age = age_seq,
-          dose = dose,
-          weight = wts
-        )
-      },
-      by = obs_id
-    ]
+      contrib <- pmin(age_seq + 1, age_max) - pmax(age_seq, age_min)
+      wts <- contrib / age_span
 
-    col_order <- intersect(
-      c("obs_id", "loc_id", "cohort", "age", "dose", "weight"),
-      names(pop_dt)
+      .(
+        loc_id = loc_id,
+        cohort = as.integer(cohort + a_max - age_seq),
+        age = age_seq,
+        dose = dose,
+        weight = wts
+      )
+    },
+    by = obs_id
+  ]
+
+  col_order <- intersect(
+    c("obs_id", "loc_id", "cohort", "age", "dose", "weight"),
+    names(pop_dt)
+  )
+  data.table::setcolorder(pop_dt, col_order)
+
+  pop_dt[]
+}
+
+#' @title Build an age weight function from a `create_target()` weight argument
+#'
+#' @description
+#' Wraps a user-supplied function of age into a function that returns validated,
+#' positive relative weights for integer ages.
+#'
+#' @param weight a function of age.
+#'
+#' @return a function of integer ages returning positive finite relative weights.
+#'
+#' @keywords internal
+#' @noRd
+as_age_weight <- function(weight) {
+  function(age) {
+    w <- weight(age)
+    bad <- length(w) != length(age) |
+      !is.numeric(w) |
+      is.na(w) |
+      w <= 0 |
+      is.infinite(w)
+    stop_fmt_if(
+      length(w) != length(age) || any(bad),
+      ERR_TARGET_AGE_WEIGHT,
+      ages = if (length(w) != length(age)) age else age[bad]
     )
-    data.table::setcolorder(pop_dt, col_order)
-
-    pop_dt[]
+    w
   }
 }
 
@@ -196,25 +248,29 @@ compute_recycled_target_len <- function(lens) {
 #' Validates non-missing, non-NA, and non-empty vector arguments for target grid generation.
 #'
 #' @param location vector of location IDs.
-#' @param age vector of ages.
+#' @param age_min vector of lower age bounds.
+#' @param age_max vector of upper age bounds.
 #' @param cohort vector of cohorts.
 #' @param dose vector of doses.
 #'
-#' @return a named integer vector, of input lengths.
+#' @return a named integer vector, of input lengths (`age_max` is checked to have the
+#'   same length as `age_min`, and is not reported separately).
 #'
 #' @keywords internal
 #' @noRd
-validate_vec_inputs <- function(location, age, cohort, dose) {
+validate_vec_inputs <- function(location, age_min, age_max, cohort, dose) {
   stop_fmt_if(
-    missing(age) || missing(cohort) || missing(dose),
+    missing(age_min) || missing(cohort) || missing(dose),
     ERR_HELP_VEC_INPUTS_MISSING,
     n = 2L
   )
 
-  na_args <- c("location", "age", "cohort", "dose")[which(
+  arg_names <- c("location", "age_min", "age_max", "cohort", "dose")
+  na_args <- arg_names[which(
     c(
       any(is.na(location)),
-      any(is.na(age)),
+      any(is.na(age_min)),
+      any(is.na(age_max) & !is.na(age_min)),
       any(is.na(cohort)),
       any(is.na(dose))
     )
@@ -228,11 +284,11 @@ validate_vec_inputs <- function(location, age, cohort, dose) {
   )
 
   n_loc <- length(location)
-  n_age <- length(age)
+  n_age <- length(age_min)
   n_coh <- length(cohort)
   n_dos <- length(dose)
 
-  zero_lens <- c("location", "age", "cohort", "dose")[which(
+  zero_lens <- c("location", "age_min", "cohort", "dose")[which(
     c(n_loc, n_age, n_coh, n_dos) == 0L
   )]
 
@@ -242,119 +298,328 @@ validate_vec_inputs <- function(location, age, cohort, dose) {
     args = zero_lens,
     n = 2L
   )
+
+  stop_fmt_if(
+    length(age_max) != n_age,
+    ERR_HELP_AGE_MAX_LEN,
+    n_age_min = n_age,
+    n_age_max = length(age_max),
+    n = 2L
+  )
   c(n_loc = n_loc, n_age = n_age, n_coh = n_coh, n_dos = n_dos)
 }
 
-#' @title Construct a target grid for prediction
+#' @title Construct a target for prediction
 #'
 #' @description
-#' Builds a target grid, for use with `[predict.imugap_fit()]`, from vectors of
-#' locations, ages, cohorts, and doses. This is pure construction and does not
-#' reference a fitted model, so it can be called without a fit (e.g. to expand a
-#' request into rows before any fit exists). To validate a target against a
-#' specific fit -- or to canonicalize a target you built yourself as a
-#' `data.frame` -- use `[canonicalize_target()]`; `[predict.imugap_fit()]` does
-#' this for you.
+#' Builds a prediction target, for use with `[predict.imugap_fit()]`, from vectors of locations, age
+#' ranges, cohorts, and doses. Each target *observation* is one coverage value to predict, for an
+#' age range at a location, cohort, and dose, built by mixing *point* populations (each a single
+#' location, age, cohort, and dose). The target table has one row per point population, with a
+#' `weight` giving its share of its observation, so it parallels the `populations` table used to fit
+#' observations. This is pure construction and does not reference a fitted model, so it can be
+#' called without a fit. To validate a target against a specific fit, or to canonicalize a target
+#' you built yourself as a `data.frame`, use `[canonicalize_target()]`; `[predict.imugap_fit()]`
+#' does this for you.
 #'
 #' @param location a vector of location IDs to target.
-#' @param age integer or numeric vector of ages for which to predict coverage, consistent with
-#'   `[canonicalize_populations()]`.
-#' @param cohort integer or numeric vector of cohorts for which to predict coverage, consistent with
-#'   `[canonicalize_populations()]`.
+#' @param age_min numeric vector of the lower bounds (inclusive) of the age ranges
+#'   for which to predict coverage, consistent with `[canonicalize_populations()]`.
+#' @param cohort integer or numeric vector of cohorts for which to predict coverage,
+#'   consistent with `[canonicalize_populations()]`. For an age range, the cohort of its
+#'   oldest age (see `mode`).
 #' @param dose integer vector of doses for which to predict coverage, consistent with
 #'   `[canonicalize_observations()]`.
-#' @param mode character string specifying how vector inputs combine (default: `"error"`).
-#'   One of `"error"`, `"enumerate"`, `"recycle"`, or `"snapshot"`:
+#' @param mode character string specifying how vector inputs combine (default: `"strict"`).
+#'   One of `"strict"`, `"enumerate"`, `"recycle"`, or `"snapshot"`:
 #'
-#'   - `"error"`: all vector inputs must have the same length.
-#'   - `"enumerate"`: all combinations of the inputs.
-#'   - `"recycle"`: recycle the inputs out to the least-common-multiple length.
-#'   - `"snapshot"`: `cohort` must be a single reference value (the oldest
-#'     cohort); locations, ages, and doses are enumerated with a cohort for each
-#'     age such that `age + cohort` is constant, using the **maximum** value of
-#'     `age` to set that constant (`cohort_i = cohort_ref + max(age) - age_i`),
-#'     i.e. a snapshot in time.
+#'   - `"strict"`: each input provides one value per target observation. Inputs must all
+#'     have the same length, or length 1, which is reused for every observation (with a
+#'     message).
+#'   - `"enumerate"`: all combinations of the inputs, where `age_min`, `age_max`, and
+#'     `weight` form tuples, one per age range.
+#'   - `"recycle"`: recycle the inputs out to the least-common-multiple length (with a
+#'     message listing the inputs extended), then proceed as in `"strict"` mode.
+#'   - `"snapshot"`: as `"enumerate"`, but `cohort` must be a single reference value (the
+#'     cohort of the oldest age); locations, age ranges, and doses are enumerated with a cohort for
+#'     each age such that `age + cohort` is constant, using the **maximum** age
+#'     (`cohort_i = cohort_ref + max(age) - age_i`), i.e. a snapshot in time.
+#' @param age_max numeric vector of the upper bounds (exclusive) of the age ranges, the
+#'   same length as `age_min` (default: `age_min + 1`, i.e. a single time step). An age range
+#'   is the half-open interval `[age_min, age_max)`.
+#' @param weight how to mix the points of each age range into its observation
+#'   (default: `NULL`, uniform weights, with a message when any range has several
+#'   points): a list with one numeric vector per age range (`age_min`, `age_max` tuple),
+#'   giving a positive weight for each whole age in the range, in order; or a function
+#'   of age returning positive weights, applied to every range. Weights are normalized to
+#'   sum to 1 within each observation, with a message if a supplied list was not already
+#'   normalized. In `"strict"` mode the list has one element per observation (it cannot
+#'   have length 1 unless there is one observation); in `"recycle"` mode, it must recycle
+#'   exactly across the observations; in `"enumerate"` and `"snapshot"` modes, it has one
+#'   element per `age_min` entry.
+#' @param age deprecated; use `age_min`.
 #'
-#' @return a `[data.table()]`, target grid with columns `obs_c_id`, `loc_id`, `age`,
-#'   `cohort`, `dose`, and `weight`.
+#' @details
+#' Ages and cohorts count time steps, in whatever unit your data use (see
+#' `[canonicalize_populations()]`). An age `a` stands for the status of a population as it *enters*
+#' age `a`, as in the fitted model. The points of the range `[age_min, age_max)` are the whole ages
+#' `a` with `age_min <= a < age_max`; e.g. `[0, 5)` has points 0, 1, 2, 3, and 4, and `[4.5, 18.5)`
+#' has points 5 through 18. When a bound is not a whole age, the point nearest to it, the first or
+#' last of the range, has its weight scaled by the width of the range it covers: the first point,
+#' from `age_min` up to its age, and the last point, from its age up to `age_max`. For example, in
+#' `[4.2, 18.3)` the weights of points 5 and 18 are scaled by 0.8 and 0.3, and in `[4.5, 18.5)` both
+#' by 0.5.
 #'
-#' @seealso `[canonicalize_target()]`, `[predict.imugap_fit()]`
+#' The `cohort` of an observation is the cohort of its oldest point, and each younger
+#' point belongs to the correspondingly later cohort, as a snapshot in time.
+#'
+#' By default, points are weighted uniformly, as population sizes by age are
+#' assumed equal, and a message says so when any range has several points. Supply
+#' `weight` to use other mixes, e.g. population sizes by age. For ranges
+#' `[0, 5)`, `[5, 10)`, and `[10, 20)`, `weight` is a list of three numeric vectors, of
+#' lengths 5, 5, and 10.
+#'
+#' @return a `[data.table()]`, the target, with columns `obs_c_id`, `loc_id`, `age`,
+#'   `cohort`, `dose`, and `weight`, one row per point population, and `obs_c_id`
+#'   numbering the observations from 1 in order of first appearance, repeated for the
+#'   rows of an observation.
+#'
+#' @seealso `[canonicalize_target()]`, `[predict.imugap_fit()]`,
+#'   `[create_observation_populations()]`
 #'
 #' @examples
-#' # "error" mode: all vector inputs must have the same length.
+#' # "strict" mode: each input has one value per observation (or length 1, reused)
 #' create_target(
 #'   location = c("Blue Heron School", "Bluebird Learning Center"),
-#'   age = c(1, 2), cohort = c(2, 3), dose = c(1, 1), mode = "error"
+#'   age_min = c(1, 2), cohort = c(2, 3), dose = 1, mode = "strict"
 #' )
 #'
 #' # "enumerate": all combinations of the inputs.
 #' create_target(
 #'   location = c("Blue Heron School", "Bluebird Learning Center"),
-#'   age = c(1, 2), cohort = c(2, 3), dose = c(1), mode = "enumerate"
+#'   age_min = c(1, 2), cohort = c(2, 3), dose = c(1), mode = "enumerate"
 #' )
 #'
 #' # "snapshot": cohort is a single reference; cohorts are set so age + cohort is
 #' # constant, using max(age).
 #' create_target(
 #'   location = c("Blue Heron School", "Bluebird Learning Center"),
-#'   age = c(1, 2, 3), cohort = 5, dose = c(1), mode = "snapshot"
+#'   age_min = c(1, 2, 3), cohort = 5, dose = c(1), mode = "snapshot"
+#' )
+#'
+#' # an age range: one observation, [5, 11), mixing the ages 5 to 10 with equal weights;
+#' # `cohort` is the cohort of the oldest age (10)
+#' create_target(
+#'   location = "Blue Heron School",
+#'   age_min = 5, age_max = 11, cohort = 14, dose = 2
+#' )
+#'
+#' # weights by age: one vector per range, with a weight for each age in the range
+#' create_target(
+#'   location = "Blue Heron School",
+#'   age_min = c(0, 5), age_max = c(5, 8), cohort = 14, dose = 2,
+#'   weight = list(c(5, 4, 3, 2, 1), c(3, 2, 1)),
+#'   mode = "enumerate"
+#' )
+#'
+#' # weights as a function of age, for every range
+#' create_target(
+#'   location = "Blue Heron School",
+#'   age_min = 5, age_max = 8, cohort = 14, dose = 2,
+#'   weight = function(age) exp(-0.1 * age)
 #' )
 #'
 #' @importFrom data.table as.data.table copy data.table
+#' @autoglobal
 #' @export
 create_target <- function(
   location,
-  age,
+  age_min,
   cohort,
   dose,
-  mode = c("error", "enumerate", "recycle", "snapshot")
+  mode = c("strict", "enumerate", "recycle", "snapshot"),
+  age_max = age_min + 1,
+  weight = NULL,
+  age = NULL
 ) {
+  if (identical(mode, "error")) {
+    warn_fmt_if(TRUE, MSG_TARGET_MODE_DEPRECATED)
+    mode <- "strict"
+  }
   mode <- match.arg(mode)
-  lens <- validate_vec_inputs(location, age, cohort, dose)
+  if (!is.null(age)) {
+    stop_fmt_if(!missing(age_min), ERR_TARGET_AGE_DEPRECATED_BOTH)
+    warn_fmt_if(TRUE, MSG_TARGET_AGE_DEPRECATED)
+    age_min <- age
+  }
+  lens <- validate_vec_inputs(location, age_min, age_max, cohort, dose)
 
-  if (mode == "error") {
-    stop_fmt_if(length(unique(lens)) > 1L, ERR_HELP_ERROR_MODE_LEN)
-    target <- data.table::data.table(
-      loc_id = location,
-      age = age,
-      cohort = cohort,
-      dose = dose,
-      weight = 1.0
+  bad_range <- which(age_min >= age_max)
+  stop_fmt_if(length(bad_range) > 0L, ERR_TARGET_AGE_RANGE, rows = bad_range)
+  empty_range <- which(ceiling(age_max) - ceiling(age_min) < 1)
+  stop_fmt_if(
+    length(empty_range) > 0L,
+    ERR_TARGET_RANGE_EMPTY,
+    rows = empty_range
+  )
+
+  n_rows <- switch(
+    mode,
+    strict = max(lens),
+    recycle = compute_recycled_target_len(lens),
+    NA_integer_
+  )
+  if (mode == "strict") {
+    stop_fmt_if(any(lens != 1L & lens != n_rows), ERR_HELP_STRICT_MODE_LEN)
+  }
+  # inputs shorter than the number of observations are extended; announced below
+  arg_lens <- c(
+    location = lens[["n_loc"]],
+    age_min = lens[["n_age"]],
+    age_max = lens[["n_age"]],
+    cohort = lens[["n_coh"]],
+    dose = lens[["n_dos"]],
+    weight = if (is.list(weight)) length(weight) else n_rows
+  )
+  extended <- names(arg_lens)[arg_lens < n_rows]
+
+  if (mode %in% c("strict", "recycle")) {
+    base <- data.table::data.table(
+      loc_id = rep_len(location, n_rows),
+      age_min = rep_len(age_min, n_rows),
+      age_max = rep_len(age_max, n_rows),
+      cohort = rep_len(cohort, n_rows),
+      dose = rep_len(dose, n_rows),
+      entry = seq_len(n_rows)
     )
-  } else if (mode %in% c("enumerate", "snapshot")) {
+  } else {
     stop_fmt_if(
       mode == "snapshot" && length(cohort) != 1L,
       ERR_HELP_SNAP_COHORT_SINGLE
     )
-    target <- data.table::as.data.table(expand.grid(
+    grid <- data.table::as.data.table(expand.grid(
       loc_id = location,
-      age = age,
+      entry = seq_along(age_min),
       cohort = cohort,
       dose = dose,
-      weight = 1.0,
       stringsAsFactors = FALSE
     ))
-
+    base <- grid[, list(
+      loc_id,
+      age_min = age_min[entry],
+      age_max = age_max[entry],
+      cohort,
+      dose,
+      entry
+    )]
     if (mode == "snapshot") {
       ref_cohort <- cohort
-      max_age <- max(age)
-      target[, cohort := ref_cohort + max_age - age]
+      oldest_age <- ceiling(base$age_max) - 1
+      base[, cohort := ref_cohort + max(oldest_age) - oldest_age]
     }
-  } else if (mode == "recycle") {
-    target_len <- compute_recycled_target_len(lens)
+  }
+  n_base <- nrow(base)
 
-    target <- data.table::data.table(
-      loc_id = rep_len(location, target_len),
-      age = rep_len(age, target_len),
-      cohort = rep_len(cohort, target_len),
-      dose = rep_len(dose, target_len),
-      weight = 1.0
+  # points: the whole ages in [age_min, age_max) of each observation
+  pts <- Map(
+    function(lo, hi) seq.int(ceiling(lo), ceiling(hi) - 1),
+    base$age_min,
+    base$age_max
+  )
+  n_pts <- lengths(pts)
+
+  if (is.null(weight)) {
+    inform_fmt_if(
+      any(n_pts > 1L),
+      MSG_TARGET_UNIFORM_WEIGHTS,
+      n_obs = sum(n_pts > 1L)
+    )
+    wts <- lapply(n_pts, function(n) rep(1, n))
+  } else if (is.function(weight)) {
+    fn <- as_age_weight(weight)
+    wts <- lapply(pts, fn)
+  } else {
+    n_entries <- switch(
+      mode,
+      strict = n_rows,
+      recycle = n_rows,
+      length(age_min)
+    )
+    fits <- is.list(weight) &&
+      (if (mode == "recycle") {
+        length(weight) >= 1L && n_entries %% length(weight) == 0L
+      } else {
+        length(weight) == n_entries
+      })
+    stop_fmt_if(
+      !fits,
+      ERR_TARGET_WEIGHT_LIST,
+      mode = mode,
+      n_entries = n_entries
+    )
+    entry_weights <- weight[rep_len(seq_along(weight), n_entries)][base$entry]
+    ok <- vapply(
+      seq_len(n_base),
+      function(i) {
+        w <- entry_weights[[i]]
+        is.numeric(w) && length(w) == n_pts[i] && all(is.finite(w) & w > 0)
+      },
+      logical(1L)
+    )
+    stop_fmt_if(!all(ok), ERR_TARGET_WEIGHT_POINTS, entries = which(!ok))
+    sums <- vapply(entry_weights, sum, numeric(1L))
+    inform_fmt_if(
+      any(abs(sums - 1) > sqrt(.Machine$double.eps)),
+      MSG_TARGET_WEIGHTS_NORMALIZED,
+      n_obs = sum(abs(sums - 1) > sqrt(.Machine$double.eps))
+    )
+    wts <- entry_weights
+  }
+
+  if (mode == "strict") {
+    inform_fmt_if(
+      length(extended) > 0L,
+      MSG_TARGET_REUSED_ARGS,
+      args = extended,
+      n_rows = n_rows
+    )
+  } else if (mode == "recycle") {
+    inform_fmt_if(
+      length(extended) > 0L,
+      MSG_TARGET_RECYCLED_ARGS,
+      args = extended,
+      n_rows = n_rows
     )
   }
-  target[, obs_c_id := seq_len(.N)]
-  data.table::setcolorder(
-    target,
-    c("obs_c_id", "loc_id", "age", "cohort", "dose", "weight")
+
+  # a bound that is not a whole age scales the weight of the point nearest to it by the
+  # width of the range that it covers: the first point from `age_min` up to its age, the
+  # last from its age up to `age_max`
+  wts <- Map(
+    function(w, lo, hi) {
+      if (lo != round(lo)) {
+        w[1L] <- w[1L] * (ceiling(lo) - lo)
+      }
+      if (hi != round(hi)) {
+        w[length(w)] <- w[length(w)] * (hi - floor(hi))
+      }
+      w / sum(w)
+    },
+    wts,
+    base$age_min,
+    base$age_max
+  )
+
+  idx <- rep(seq_len(n_base), n_pts)
+  age_pt <- unlist(pts, use.names = FALSE)
+  oldest <- ceiling(base$age_max) - 1
+  target <- data.table::data.table(
+    obs_c_id = idx,
+    loc_id = base$loc_id[idx],
+    age = age_pt,
+    cohort = base$cohort[idx] + (oldest[idx] - age_pt),
+    dose = base$dose[idx],
+    weight = unlist(wts, use.names = FALSE)
   )
   target[]
 }

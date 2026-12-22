@@ -191,7 +191,7 @@ with `create_target()` and filter it to match each location resolution:
 # Snapshot of ages 2 to 18, for the cohorts reaching age 18 at the last observed cohort
 target_sim <- create_target(
   location = locs_3layer$loc_id,
-  age = 2:18,
+  age_min = 2:18,
   cohort = max(populations_sim$cohort) - 18,
   dose = c(1, 2),
   mode = "snapshot"
@@ -223,7 +223,7 @@ all three hierarchies directly from `fit_sim`, `fit_sim_2layer`, and
 ```{r load-predictions}
 target_sim <- create_target(
   location = locs_3layer$loc_id,
-  age = 2:18,
+  age_min = 2:18,
   cohort = max(populations_sim$cohort) - 18,
   dose = c(1, 2),
   mode = "snapshot"
@@ -274,13 +274,13 @@ The following plot compares estimated State-level coverage from the 1-layer, 2-l
 state_name <- locations_sim[is.na(parent_id), loc_id]
 
 state_1layer_pred <- summary_1layer[
-  loc_id == state_name & dose == 2 & age > 4
+  loc_id == state_name & dose == 2 & age_min > 4
 ][, hierarchy := "1-Layer (State Only)"]
 state_2layer_pred <- summary_2layer[
-  loc_id == state_name & dose == 2 & age > 4
+  loc_id == state_name & dose == 2 & age_min > 4
 ][, hierarchy := "2-Layer (State/County)"]
 state_3layer_pred <- summary_3layer[
-  loc_id == state_name & dose == 2 & age > 4
+  loc_id == state_name & dose == 2 & age_min > 4
 ][, hierarchy := "3-Layer (State/County/School)"]
 
 state_cov_pred <- rbindlist(list(
@@ -296,9 +296,9 @@ h_levels_3 <- c(
 state_cov_pred[, hierarchy := factor(hierarchy, levels = h_levels_3)]
 
 true_state_df <- latent_params_sim$coverage[
-  predict_sim$target[loc_id == state_name & dose == 2 & age > 4],
-  on = .(loc_id, cohort, age, dose),
-  .(age, coverage)
+  predict_sim$target[loc_id == state_name & dose == 2 & age_min > 4],
+  on = .(loc_id, cohort, age = age_min, dose),
+  .(age_min = age, coverage)
 ]
 
 true_state_faceted <- rbindlist(lapply(h_levels_3, function(h) {
@@ -310,17 +310,17 @@ true_state_faceted <- rbindlist(lapply(h_levels_3, function(h) {
 ggplot() +
   geom_ribbon(
     data = state_cov_pred,
-    aes(x = age, ymin = q2_5, ymax = q97_5, fill = "Estimated (95% CI)"),
+    aes(x = age_min, ymin = q2_5, ymax = q97_5, fill = "Estimated (95% CI)"),
     alpha = 0.2
   ) +
   geom_line(
     data = state_cov_pred,
-    aes(x = age, y = q50, color = "Estimated (Median)"),
+    aes(x = age_min, y = q50, color = "Estimated (Median)"),
     linewidth = 1
   ) +
   geom_point(
     data = true_state_faceted,
-    aes(x = age, y = coverage, shape = "True Coverage"),
+    aes(x = age_min, y = coverage, shape = "True Coverage"),
     color = "black",
     size = 2.2
   ) +
@@ -352,10 +352,10 @@ The following plot compares County-level coverage estimates between the 2-layer 
 counties <- locations_sim[parent_id == state_name, loc_id]
 
 county_2layer_pred <- summary_2layer[
-  loc_id %in% counties & dose == 2 & age > 4
+  loc_id %in% counties & dose == 2 & age_min > 4
 ][, hierarchy := "2-Layer (State/County)"]
 county_3layer_pred <- summary_3layer[
-  loc_id %in% counties & dose == 2 & age > 4
+  loc_id %in% counties & dose == 2 & age_min > 4
 ][, hierarchy := "3-Layer (State/County/School)"]
 
 county_cov_pred <- rbindlist(list(county_2layer_pred, county_3layer_pred))
@@ -367,9 +367,9 @@ county_cov_pred[, loc_id := factor(
 )]
 
 true_county_df <- latent_params_sim$coverage[
-  predict_sim$target[loc_id %in% counties & dose == 2 & age > 4],
-  on = .(loc_id, cohort, age, dose),
-  .(loc_id = factor(loc_id, levels = c("Simone", "Watson", "Scruggs")), age, coverage)
+  predict_sim$target[loc_id %in% counties & dose == 2 & age_min > 4],
+  on = .(loc_id, cohort, age = age_min, dose),
+  .(loc_id = factor(loc_id, levels = c("Simone", "Watson", "Scruggs")), age_min = age, coverage)
 ]
 
 true_county_faceted <- rbindlist(lapply(h_levels_county, function(h) {
@@ -381,17 +381,17 @@ true_county_faceted <- rbindlist(lapply(h_levels_county, function(h) {
 ggplot() +
   geom_ribbon(
     data = county_cov_pred,
-    aes(x = age, ymin = q2_5, ymax = q97_5, fill = loc_id),
+    aes(x = age_min, ymin = q2_5, ymax = q97_5, fill = loc_id),
     alpha = 0.15
   ) +
   geom_line(
     data = county_cov_pred,
-    aes(x = age, y = q50, color = loc_id),
+    aes(x = age_min, y = q50, color = loc_id),
     linewidth = 0.9
   ) +
   geom_point(
     data = true_county_faceted,
-    aes(x = age, y = coverage, color = loc_id, shape = "True Coverage"),
+    aes(x = age_min, y = coverage, color = loc_id, shape = "True Coverage"),
     size = 2
   ) +
   facet_grid(. ~ hierarchy) +

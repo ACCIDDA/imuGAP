@@ -9,10 +9,10 @@
  * Arranged as: dose 1 (1:n_intervals), dose 2 (1:n_intervals), ..., dose D.
  * Index formula: age_to_interval_map[life_year[i]] + (dose[i] - 1) * n_intervals.
  *
- * @param life_year Array of observation ages in life years.
+ * @param life_year Array of observation ages in time steps of life.
  * @param dose Array of observation dose numbers.
  * @param n_intervals Total hazard intervals.
- * @param age_to_interval_map Lookup from annual age to interval index.
+ * @param age_to_interval_map Lookup from age to interval index.
  * @return Array of 1-based indices into unrolled dose CDF vector.
  */
 array[] int compute_cdf_lookup(

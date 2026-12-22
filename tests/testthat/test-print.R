@@ -121,7 +121,7 @@ test_that("print.imugap_predict handles 2D matrix, 1D vector, and missing metada
     class = "imugap_predict"
   )
   out_noloc <- capture.output(print(pred_noloc))
-  expect_true(any(grepl("Targets:   1 target population slice", out_noloc)))
+  expect_true(any(grepl("Targets:   1 target observation", out_noloc)))
 })
 
 test_that("as.data.frame.imugap_predict errors on non-predict object", {

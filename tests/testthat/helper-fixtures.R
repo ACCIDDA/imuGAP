@@ -27,7 +27,7 @@ make_sim_target <- function() {
   data("populations_sim", package = "imuGAP", envir = environment())
   create_target(
     location = locations_sim$loc_id,
-    age = 2:18,
+    age_min = 2:18,
     cohort = max(populations_sim$cohort) - 18L,
     dose = c(1, 2),
     mode = "snapshot"
@@ -254,4 +254,11 @@ verify_imugap_smoke_fit <- function(
     compute_phi(fit, posterior_size = 10, link_scale = TRUE)
   )
   expect_equal(phi_arr, stats::plogis(eta_arr))
+}
+
+# The draws of one observation of an `imugap_predict` object, as an
+# iterations x chains matrix.
+obs_draws <- function(preds, k = 1L) {
+  draws <- preds$draws
+  draws[seq_len(dim(draws)[1L]), seq_len(dim(draws)[2L]), k]
 }
