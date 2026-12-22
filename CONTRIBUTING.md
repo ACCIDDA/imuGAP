@@ -56,6 +56,18 @@ Compiling the Stan models dominates the build. Add `MAKEFLAGS=-j6` (or a number 
 cores and memory; each model needs a few GB) to `~/.R/Makevars` to compile them in parallel.
 Test files also run in parallel; set the `TESTTHAT_CPUS` environment variable to choose how many.
 
+### Stale compiled models
+
+`make` does not track the generated Stan headers (`src/stanExports_*.h`), so after you edit or pull
+changes to `inst/stan/`, a rebuild can keep the old compiled models. Tests or `predict()` may then
+give wrong results (for example, all zeros) even though the Stan source is correct. Delete the
+compiled objects and rebuild:
+
+```sh
+rm -f src/*.o src/*.so src/*.dll
+just install
+```
+
 ## Code Coverage and Spell Checking
 
 ### 1. Code Coverage (`covr`)
