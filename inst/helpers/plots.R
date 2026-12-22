@@ -3,8 +3,8 @@
 #
 # - `plot_series_comparison()`: observation series against their expected
 #   values (from `compare_series()`, in `observation_series.R`);
-# - `plot_coverage_snapshot()`: coverage by age and location, e.g. a snapshot
-#   of predicted coverage "now".
+# - `plot_coverage_snapshot()`: coverage by age (points) or age range (segments)
+#   and location, e.g. a snapshot of predicted coverage "now".
 #
 # Both return a `ggplot` object styled with `theme_minimal()` (with black axis
 # and facet text) and without a title; customize it by adding layers, scales,
@@ -99,13 +99,15 @@ plot_series_comparison <- function(comparison) {
 #'   facet by).
 #'
 #' @details
-#' Draws a heat map of `mean` coverage, with ages across and locations down,
-#' faceted by dose when more than one dose is present. A tile spans its age
-#' range `[age_min, age_max)`, centered on the whole-year age scale used for the
-#' axis (so a single-year age `a` is centered on `a`). The fill runs from
-#' magenta (low coverage) through tan at 95% to green (high coverage), on the
-#' logit scale, with limits symmetric about 95% on that scale so equal color
-#' steps above and below 95% represent equal changes in log-odds.
+#' Plots `mean` coverage as color, with ages across and locations down, faceted by
+#' dose when more than one dose is present. A prediction for a single year of age
+#' (`age_max = age_min + 1`) is a point at that age; a prediction for a wider age
+#' range `[age_min, age_max)` is a line segment from its first to its last whole-year
+#' age (`age_min` to `age_max - 1`). The color runs from magenta (low coverage)
+#' through tan at 95% to green (high coverage), on the logit scale, with limits
+#' symmetric about 95% on that scale so equal color steps above and below 95%
+#' represent equal changes in log-odds. Points and segments have a dark outline, so
+#' that the light colors near 95% stay visible.
 #'
 #' @return a `ggplot` object.
 plot_coverage_snapshot <- function(coverage) {
@@ -118,17 +120,30 @@ plot_coverage_snapshot <- function(coverage) {
   ))
   limits <- plogis(qlogis(center) + c(-1, 1) * half_width)
   breaks <- c(0.5, 0.75, 0.9, center, 0.98, 0.99, 0.995)
-  p <- ggplot(
-    dt,
-    aes(
-      x = (age_min + age_max - 1) / 2,
-      y = loc_id,
-      width = age_max - age_min,
-      fill = mean
-    )
-  ) +
-    geom_tile(color = "white") +
-    scale_x_continuous(breaks = sort(unique(dt$age_min)), expand = c(0, 0)) +
+  outline <- "grey30"
+  spans <- dt[age_max - age_min > 1]
+  singles <- dt[age_max - age_min <= 1]
+  p <- ggplot(dt, aes(y = loc_id)) +
+    # a slightly wider segment underneath outlines each colored segment
+    geom_segment(
+      data = spans,
+      aes(x = age_min, xend = age_max - 1, yend = loc_id),
+      color = outline,
+      linewidth = 2.6
+    ) +
+    geom_segment(
+      data = spans,
+      aes(x = age_min, xend = age_max - 1, yend = loc_id, color = mean),
+      linewidth = 1.8
+    ) +
+    geom_point(
+      data = singles,
+      aes(x = age_min, fill = mean),
+      shape = 21,
+      color = outline,
+      size = 2.8
+    ) +
+    scale_x_continuous(breaks = seq(min(dt$age_min), max(dt$age_max) - 1)) +
     scale_fill_gradient2(
       name = "Coverage",
       low = "#C51B7D",
@@ -138,14 +153,15 @@ plot_coverage_snapshot <- function(coverage) {
       transform = "logit",
       limits = limits,
       breaks = breaks[breaks >= limits[1] & breaks <= limits[2]],
-      labels = scales::label_percent(accuracy = 0.1, drop0trailing = TRUE)
+      labels = scales::label_percent(accuracy = 0.1, drop0trailing = TRUE),
+      aesthetics = c("colour", "fill")
     ) +
     labs(x = "Age", y = NULL) +
     theme_minimal() +
     theme(
       axis.text = element_text(colour = "black"),
       strip.text = element_text(colour = "black"),
-      panel.grid = element_blank()
+      panel.grid.minor = element_blank()
     )
   if (uniqueN(dt$dose) > 1L) {
     p <- p + facet_wrap(~dose, labeller = label_both)
