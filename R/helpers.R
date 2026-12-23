@@ -824,20 +824,27 @@ ensure_layer_qr <- function(dat_stan) {
 #' @param raw_fit backend fit object (e.g. class `stanfit` or `CmdStanMCMC`).
 #' @param model_name optional character scalar model name (default: `NULL`).
 #'
-#' @return the backend fit object, with its `@stanmodel` slot updated when applicable.
+#' @return the backend fit object, with its `@stanmodel` slot updated when applicable. Signals an
+#'   error if the package no longer provides the fit's model.
 #' @keywords internal
 #' @noRd
 ensure_current_stanmodel <- function(raw_fit, model_name = NULL) {
-  if (
-    inherits(raw_fit, "stanfit") &&
-      exists("stanmodels", envir = asNamespace("imuGAP"))
-  ) {
+  if (!exists("stanmodels", envir = asNamespace("imuGAP"))) {
+    return(raw_fit)
+  }
+  models <- get("stanmodels", envir = asNamespace("imuGAP"))
+  # fits saved by another version can name a model that has since been renamed
+  stop_fmt_if(
+    !is.null(model_name) && !model_name %in% names(models),
+    ERR_FIT_MODEL_UNAVAILABLE,
+    model_name = model_name
+  )
+  if (inherits(raw_fit, "stanfit")) {
     m_name <- if (is.null(model_name)) {
       raw_fit@stanmodel@model_name
     } else {
       model_name
     }
-    models <- get("stanmodels", envir = asNamespace("imuGAP"))
     if (!is.null(m_name) && !is.null(models[[m_name]])) {
       raw_fit@stanmodel <- models[[m_name]]
     }

@@ -47,7 +47,7 @@ compute_bernoulli_jsd <- function(p_true, p_hat) {
     (1 - q_adj) * log((1 - q_adj) / (1 - m_adj))
   js_div <- 0.5 * (kl_p + kl_q)
 
-  mean(sqrt(pmax(js_div, 0)))
+  mean(sqrt(pmax(js_div, 0)), na.rm = TRUE)
 }
 
 #' Compute Winkler Interval Score for (1 - alpha) Credible Interval
@@ -55,7 +55,7 @@ compute_winkler_score <- function(lower, upper, true_val, alpha = 0.05) {
   width <- upper - lower
   pen_lower <- (2 / alpha) * pmax(0, lower - true_val)
   pen_upper <- (2 / alpha) * pmax(0, true_val - upper)
-  mean(width + pen_lower + pen_upper)
+  mean(width + pen_lower + pen_upper, na.rm = TRUE)
 }
 
 #' Extract MCMC divergence count across chains
@@ -117,6 +117,7 @@ prepare_benchmark_stan_data <- function(
       n_cohort = max(wts$cohort)
     ),
     layer_data,
+    if (!is.null(guess_type)) list(guess_type = as.integer(guess_type)),
     if (!is.null(solver_type)) list(solver_type = as.integer(solver_type)),
     list(
       n_doses = length(dose_sched),
@@ -446,27 +447,39 @@ run_benchmark_inference <- function(
       eta_draws <- beta_draws %*% t(bsp)
       p0_draws <- inv_fn(eta_draws)
 
-      p0_mean <- colMeans(p0_draws)
-      p0_sd <- apply(p0_draws, 2L, stats::sd)
-      eta_mean <- colMeans(eta_draws)
-      eta_sd <- apply(eta_draws, 2L, stats::sd)
+      p0_mean <- colMeans(p0_draws, na.rm = TRUE)
+      p0_sd <- apply(p0_draws, 2L, stats::sd, na.rm = TRUE)
+      eta_mean <- colMeans(eta_draws, na.rm = TRUE)
+      eta_sd <- apply(eta_draws, 2L, stats::sd, na.rm = TRUE)
 
-      p0_q025 <- apply(p0_draws, 2L, stats::quantile, probs = 0.025)
-      p0_q25 <- apply(p0_draws, 2L, stats::quantile, probs = 0.25)
-      p0_q50 <- apply(p0_draws, 2L, stats::quantile, probs = 0.50)
-      p0_q75 <- apply(p0_draws, 2L, stats::quantile, probs = 0.75)
-      p0_q975 <- apply(p0_draws, 2L, stats::quantile, probs = 0.975)
+      p0_q025 <- apply(
+        p0_draws,
+        2L,
+        stats::quantile,
+        probs = 0.025,
+        na.rm = TRUE
+      )
+      p0_q25 <- apply(p0_draws, 2L, stats::quantile, probs = 0.25, na.rm = TRUE)
+      p0_q50 <- apply(p0_draws, 2L, stats::quantile, probs = 0.50, na.rm = TRUE)
+      p0_q75 <- apply(p0_draws, 2L, stats::quantile, probs = 0.75, na.rm = TRUE)
+      p0_q975 <- apply(
+        p0_draws,
+        2L,
+        stats::quantile,
+        probs = 0.975,
+        na.rm = TRUE
+      )
 
       p0_true <- ds$p0_true
       eta_true <- link_fn(p0_true)
 
-      p0_prob_mae <- mean(abs(p0_mean - p0_true))
-      p0_prob_rmse <- sqrt(mean((p0_mean - p0_true)^2))
-      p0_link_mae <- mean(abs(eta_mean - eta_true))
-      p0_link_rmse <- sqrt(mean((eta_mean - eta_true)^2))
+      p0_prob_mae <- mean(abs(p0_mean - p0_true), na.rm = TRUE)
+      p0_prob_rmse <- sqrt(mean((p0_mean - p0_true)^2, na.rm = TRUE))
+      p0_link_mae <- mean(abs(eta_mean - eta_true), na.rm = TRUE)
+      p0_link_rmse <- sqrt(mean((eta_mean - eta_true)^2, na.rm = TRUE))
       p0_js_dist <- compute_bernoulli_jsd(p0_true, p0_mean)
-      p0_cov_95 <- mean(p0_true >= p0_q025 & p0_true <= p0_q975)
-      p0_cov_50 <- mean(p0_true >= p0_q25 & p0_true <= p0_q75)
+      p0_cov_95 <- mean(p0_true >= p0_q025 & p0_true <= p0_q975, na.rm = TRUE)
+      p0_cov_50 <- mean(p0_true >= p0_q25 & p0_true <= p0_q75, na.rm = TRUE)
       p0_winkler_95 <- compute_winkler_score(
         p0_q025,
         p0_q975,
@@ -476,19 +489,55 @@ run_benchmark_inference <- function(
 
       # 2. Subpopulation Offset Recovery (from transformed parameter off_layer)
       off_draws <- draws$off_layer
-      off_mean <- colMeans(off_draws)
-      off_sd <- apply(off_draws, 2L, stats::sd)
-      off_q025 <- apply(off_draws, 2L, stats::quantile, probs = 0.025)
-      off_q25 <- apply(off_draws, 2L, stats::quantile, probs = 0.25)
-      off_q50 <- apply(off_draws, 2L, stats::quantile, probs = 0.50)
-      off_q75 <- apply(off_draws, 2L, stats::quantile, probs = 0.75)
-      off_q975 <- apply(off_draws, 2L, stats::quantile, probs = 0.975)
+      off_mean <- colMeans(off_draws, na.rm = TRUE)
+      off_sd <- apply(off_draws, 2L, stats::sd, na.rm = TRUE)
+      off_q025 <- apply(
+        off_draws,
+        2L,
+        stats::quantile,
+        probs = 0.025,
+        na.rm = TRUE
+      )
+      off_q25 <- apply(
+        off_draws,
+        2L,
+        stats::quantile,
+        probs = 0.25,
+        na.rm = TRUE
+      )
+      off_q50 <- apply(
+        off_draws,
+        2L,
+        stats::quantile,
+        probs = 0.50,
+        na.rm = TRUE
+      )
+      off_q75 <- apply(
+        off_draws,
+        2L,
+        stats::quantile,
+        probs = 0.75,
+        na.rm = TRUE
+      )
+      off_q975 <- apply(
+        off_draws,
+        2L,
+        stats::quantile,
+        probs = 0.975,
+        na.rm = TRUE
+      )
 
       delta_true <- ds$delta_true
-      delta_link_mae <- mean(abs(off_mean - delta_true))
-      delta_link_rmse <- sqrt(mean((off_mean - delta_true)^2))
-      delta_cov_95 <- mean(delta_true >= off_q025 & delta_true <= off_q975)
-      delta_cov_50 <- mean(delta_true >= off_q25 & delta_true <= off_q75)
+      delta_link_mae <- mean(abs(off_mean - delta_true), na.rm = TRUE)
+      delta_link_rmse <- sqrt(mean((off_mean - delta_true)^2, na.rm = TRUE))
+      delta_cov_95 <- mean(
+        delta_true >= off_q025 & delta_true <= off_q975,
+        na.rm = TRUE
+      )
+      delta_cov_50 <- mean(
+        delta_true >= off_q25 & delta_true <= off_q75,
+        na.rm = TRUE
+      )
       delta_winkler_95 <- compute_winkler_score(
         off_q025,
         off_q975,
