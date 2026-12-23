@@ -146,7 +146,7 @@ empty_stream_left <- make_empty_stream("left")
 #' @importFrom data.table as.data.table copy data.table
 predict.imugap_fit <- function(
   object,
-  target = NULL,
+  target,
   posterior_size = NULL,
   ...
 ) {
@@ -466,12 +466,73 @@ as.data.frame.imugap_predict <- function(
   res[]
 }
 
+# plain-language descriptions of the model name elements, used by `print.imugap_fit()`
+time_desc_map <- c(bspline = "B-spline over birth cohorts")
+offsets_desc_map <- c(
+  static = "static (one offset per location, constant dose uptake rates)"
+)
+guesser_desc_map <- c(
+  zero = "zero shift",
+  taylor2 = "second-order Taylor expansion",
+  taylor4 = "fourth-order Taylor expansion",
+  pade = "Pade [1/1] rational approximation",
+  asymptotic = "variance-scaled asymptotic expansion",
+  conditioned = "piecewise conditioned approximation"
+)
+solver_desc_map <- c(
+  direct = "none (the proposal is used as is)",
+  halley2 = "two Halley iterations",
+  newton2 = "two Newton-Raphson iterations",
+  builtin = "Stan's `algebra_solver` (Powell hybrid)",
+  halley10 = "ten Halley iterations"
+)
+
+#' @title Describe the elements of a fitted model's name
+#'
+#' @description
+#' Translates the components of a concrete model (temporal basis, offset structure,
+#' aggregation proposal, solver, and link) into lines of text.
+#'
+#' @param model_name character string; the concrete compiled Stan model name.
+#' @param opts an object of class `imugap_options` used for the fit.
+#'
+#' @return a character vector, one element per line of output, or `NULL` if the options
+#'   were not stored with the fit.
+#'
+#' @keywords internal
+#' @noRd
+describe_model <- function(model_name, opts) {
+  if (is.null(opts)) {
+    return(NULL)
+  }
+  element <- function(label, desc, key) {
+    sprintf("  %-22s%s ['%s']", label, desc[[key]], key)
+  }
+  # single-location models have no offsets, and so nothing to aggregate
+  hierarchy <- if (grepl("_single_", model_name, fixed = TRUE)) {
+    "  Location offsets:     none (single location, no aggregation correction)"
+  } else {
+    c(
+      element("Offsets and uptake:", offsets_desc_map, opts$offsets),
+      element("Aggregation proposal:", guesser_desc_map, opts$guesser),
+      element("Aggregation solver:", solver_desc_map, opts$solver)
+    )
+  }
+  c(
+    sprintf("Inference for Stan model: %s.", model_name),
+    element("Time structure:", time_desc_map, opts$time),
+    hierarchy,
+    sprintf("  %-22s%s", "Link:", opts$link),
+    ""
+  )
+}
+
 #' @title Print an imuGAP model fit
 #'
 #' @description
 #' Prints a concise summary of an `imugap_fit` object, including the location
-#' hierarchy dimensions, observation counts, and MCMC parameter summaries for core
-#' structural parameters.
+#' hierarchy dimensions, observation counts, an explanation of the elements of the
+#' fitted model's name, and MCMC parameter summaries for core structural parameters.
 #'
 #' @param x an object of class `imugap_fit` returned by `[sampling()]`.
 #' @param pars character vector; parameter names to display (default: `NULL`,
@@ -604,6 +665,7 @@ print.imugap_fit <- function(x, pars = NULL, ...) {
         pars <- setdiff(all_pars, excluded_default)
       }
     }
+    model_desc <- describe_model(x$settings$model_name, x$settings$imugap_opts)
     if (inherits(raw_fit, "stanfit")) {
       dots <- list(...)
       if (is.null(dots$probs)) {
@@ -614,21 +676,25 @@ print.imugap_fit <- function(x, pars = NULL, ...) {
           pars <- intersect(pars, raw_fit@sim$pars_oi)
         }
         if (length(pars) > 0L) {
-          do.call(print, c(list(raw_fit, pars = pars), dots))
-        } else {
-          do.call(print, c(list(raw_fit), dots))
+          dots$pars <- pars
         }
-      } else {
-        do.call(print, c(list(raw_fit), dots))
       }
-    } else if (inherits(raw_fit, "CmdStanMCMC")) {
-      if (!is.null(pars) && length(pars) > 0L) {
+      # the backend names the model on one line; replace it with the explanation
+      out <- utils::capture.output(do.call(print, c(list(raw_fit), dots)))
+      header <- startsWith(out, "Inference for Stan model:")
+      if (!is.null(model_desc)) {
+        out[header] <- paste(model_desc, collapse = "\n")
+      }
+      cat(out, sep = "\n")
+    } else {
+      cat(model_desc, sep = "\n")
+      if (!inherits(raw_fit, "CmdStanMCMC")) {
+        print(raw_fit, ...)
+      } else if (!is.null(pars) && length(pars) > 0L) {
         raw_fit$print(variables = pars, ...)
       } else {
         raw_fit$print(...)
       }
-    } else {
-      print(raw_fit, ...)
     }
     if (length(omitted) > 0L) {
       cat(sprintf(

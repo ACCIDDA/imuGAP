@@ -8,6 +8,6 @@ bibentry(
     person("Claire Perrin", "Smith")
   ),
   year    = "2026",
-  note    = "R package version 0.1.0",
+  note    = sprintf("R package version %s", meta$Version),
   doi     = "10.5281/zenodo.20562250"
 )

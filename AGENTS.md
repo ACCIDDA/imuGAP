@@ -146,6 +146,8 @@ This document provides concise instructions and rules for AI coding assistants w
   * Extract output variables via `run_stan_harness(model, data, out_var)` (or `out_var` symbol), which automatically reshapes 1-iteration draws to remove the leading singleton dimension.
   * Express expectations and test data dimensions dynamically from input relationships (e.g. `length(x)`, `nrow(mat)`, `c(tail(lbounds, -1) - 1L, ubound)`, analytical formulas) rather than hardcoding static magic numbers.
   * Always guard with `skip_if_not_installed("rstan")` and `skip_if_stan_unchanged(target)`.
+  * `compile_stan_harness()` calls `skip_on_cran()`; set `NOT_CRAN=true` when running harnesses
+    outside `devtools::test()` or `just test-stan`.
 * **Test Coverage Expectations (`covr`)**:
   * All manually authored R files (`R/canonicalize.R`, `R/checkers.R`, `R/helpers.R`, `R/imuGAP.R`, `R/methods.R`, `R/options.R`) must maintain high test coverage (>90%, targeting 100%).
 * **Markdown List Formatting & Punctuation**:

@@ -33,13 +33,13 @@ Imports:
     data.table,
     flexstanr (>= 0.2.0),
     methods,
-    Rcpp (>= 1.0.2),
+    Rcpp (>= 1.0.7),
     RcppParallel (>= 5.1.10),
     rstan (>= 2.32),
     rstantools (>= 2.4.0)
 LinkingTo: 
     BH (>= 1.66.0),
-    Rcpp (>= 1.0.2),
+    Rcpp (>= 1.0.7),
     RcppEigen (>= 0.3.4),
     RcppParallel (>= 5.1.10),
     rstan (>= 2.32),

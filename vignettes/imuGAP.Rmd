@@ -26,20 +26,6 @@ if (requireNamespace("thematic", quietly = TRUE)) {
   thematic::thematic_off()
 }
 
-suppressPackageStartupMessages({
-  suppressWarnings({
-    res <- tryCatch(
-      pkgload::load_all(quiet = TRUE),
-      error = function(e) FALSE
-    )
-    if (inherits(res, "error") || isFALSE(res)) {
-      message("Vignette building without dev tools...")
-    } else {
-      res
-    }
-  })
-})
-
 # Define a knitr hook to fold source code into a <details> block below the plot
 local({
   hook_source <- knitr::knit_hooks$get("source")
