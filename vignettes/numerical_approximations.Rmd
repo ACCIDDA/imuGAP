@@ -170,7 +170,6 @@ data(
   "locations_sim",
   "latent_params_sim",
   "fit_sim_2layer",
-  "predict_sim_2layer",
   package = "imuGAP"
 )
 
@@ -199,20 +198,20 @@ fit_direct_2 <- suppressWarnings(sampling(
 ))
 direct_time <- proc.time()[["elapsed"]] - t0
 
-pred_direct_2 <- predict(
-  fit_direct_2,
-  target = predict_sim_2layer$target,
-  posterior_size = 100L
+# Predict both fits on one snapshot of every location: ages 2 to 18, both doses
+target_dt <- create_target(
+  location = locs_2$loc_id,
+  age_min = 2:18,
+  cohort = max(populations_sim$cohort) - 18,
+  dose = c(1, 2),
+  mode = "snapshot"
 )
+pred_aggregated_2 <- predict(fit_sim_2layer, target = target_dt, posterior_size = 100L)
+pred_direct_2 <- predict(fit_direct_2, target = target_dt, posterior_size = 100L)
 
-# Per-draw parent-vs-weighted-child discrepancy
-target_dt <- copy(predict_sim_2layer$target)
-w_dt <- pops_2[
-  loc_id != "State" & cohort %in% unique(target_dt$cohort),
-  .(weight = mean(weight)),
-  by = .(loc_id, cohort, age, dose)
-]
-w_dt[, w := weight / sum(weight), by = .(cohort, age, dose)]
+# Per-draw parent-vs-weighted-child discrepancy, weighting the counties by the
+# populations the model aggregates with
+w_dt <- locs_2[!is.na(parent_id), .(loc_id, w = population / sum(population))]
 
 summarize_gap_draws <- function(pred_obj, target_dt, w_dt, method_label) {
   # Flatten [iter, chain, n_target] -> [n_draws, n_target]
@@ -226,7 +225,7 @@ summarize_gap_draws <- function(pred_obj, target_dt, w_dt, method_label) {
   child_meta <- merge(
     target_dt[child_idx, .(row_idx = child_idx, loc_id, cohort, age, dose)],
     w_dt,
-    by = c("loc_id", "cohort", "age", "dose")
+    by = "loc_id"
   )
 
   # Compute draw-by-draw discrepancy for each (cohort, age, dose)
@@ -255,7 +254,7 @@ summarize_gap_draws <- function(pred_obj, target_dt, w_dt, method_label) {
 
 gap_plot_dt <- rbind(
   summarize_gap_draws(
-    predict_sim_2layer,
+    pred_aggregated_2,
     target_dt,
     w_dt,
     "Aggregated (halley2)"
@@ -339,7 +338,7 @@ if (requireNamespace("ggplot2", quietly = TRUE)) {
 ```
 
 The next plot compares the signed parent-vs-weighted-child discrepancy
-$p_{\text{State}} - \sum_{k=1}^K w_k p_k$ across ages 1--18 for each dose
+$p_{\text{State}} - \sum_{k=1}^K w_k p_k$ across ages 2--18 for each dose
 (posterior median and 95% credible interval). With `"halley2"`, the parent
 prediction matches the population-weighted child average to within numerical
 precision, whereas skipping the aggregation shift leaves a systematic Jensen's
