@@ -110,6 +110,9 @@ compile_stan_harness <- function(stan_code) {
   on.exit(unlink(tmp_stan), add = TRUE)
   writeLines(stan_code, tmp_stan)
 
+  # Invalid Stan code must fail, not skip: check it before the skippable C++ compile.
+  rstan::stanc(file = tmp_stan, isystem = stan_dir)
+
   # Setting verbose = TRUE bypasses rstan:::cxxfunctionplus internal sink() usage,
   # preventing "Error in sink(type = 'output'): invalid connection" in testthat / CI.
   # We wrap in nested capture.output and suppressMessages to cleanly absorb compilation output.

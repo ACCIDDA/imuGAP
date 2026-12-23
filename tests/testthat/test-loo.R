@@ -39,13 +39,15 @@ test_that("log_lik and loo raise appropriate errors for invalid inputs", {
 
 test_that("loo.imugap_fit errors informatively when loo package is not available", {
   data("fit_sim", package = "imuGAP")
+  # save the original: inside the mock, `base::requireNamespace` is the mock itself
+  real_require <- base::requireNamespace
   testthat::with_mocked_bindings(
     expect_error(
       loo.imugap_fit(fit_sim),
       err_pattern(ERR_LOO_NOT_INSTALLED)
     ),
     requireNamespace = function(package, ...) {
-      if (package == "loo") FALSE else base::requireNamespace(package, ...)
+      if (package == "loo") FALSE else real_require(package, ...)
     },
     .package = "base"
   )

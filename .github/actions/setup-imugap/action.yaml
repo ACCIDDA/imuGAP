@@ -7,6 +7,10 @@ description: >
   cmdstanr caution) that was otherwise copy-pasted across the workflows.
 
 inputs:
+  compile-jobs:
+    description: 'Parallel compile jobs for make (empty: one per core, at most three).'
+    required: false
+    default: ''
   r-version:
     description: 'R version to install (passed to setup-r).'
     required: false
@@ -83,12 +87,20 @@ runs:
       shell: bash
       run: |
         mkdir -p ~/.R
-        echo "CXX17FLAGS += -Wa,-mbig-obj -O2" >> ~/.R/Makevars.win64
+        echo "CXX17FLAGS += -Wa,-mbig-obj -O2 -g0" >> ~/.R/Makevars.win64
         echo "CXX14FLAGS += -Wa,-mbig-obj -O2" >> ~/.R/Makevars.win64
 
     - name: Configure parallel compilation
       shell: bash
-      run: echo "MAKEFLAGS=-j2" >> "$GITHUB_ENV"
+      run: |
+        cores="$(nproc 2>/dev/null || sysctl -n hw.ncpu 2>/dev/null || echo 2)"
+        # each model needs up to ~4 GB to compile, and the runners have 16 GB or less
+        jobs="${{ inputs.compile-jobs }}"
+        jobs="${jobs:-$(( cores < 3 ? cores : 3 ))}"
+        echo "MAKEFLAGS=-j${jobs}" >> "$GITHUB_ENV"
+        # debug symbols cost compile time and memory, and CI never uses them
+        mkdir -p ~/.R
+        echo "CXX17FLAGS += -g0" >> ~/.R/Makevars
 
     - name: Setup R
       uses: r-lib/actions/setup-r@v2
@@ -129,16 +141,15 @@ runs:
       if: inputs.cache-stan == 'true'
       uses: actions/cache@v5
       with:
-        # build output only: restoring tracked files (Makevars*, RcppExports.cpp)
-        # from an older cache via restore-keys would overwrite the checkout
+        # build output only, so a restore never overwrites tracked files. No
+        # restore-keys: objects from other Stan sources can survive the rebuild,
+        # because make does not track the generated headers
         path: |
           src/*.o
           src/*.so
           src/*.dll
           src/stanExports_*
         key: ${{ runner.os }}-r${{ inputs.r-version }}-stan-${{ hashFiles('inst/stan/**/*.stan', 'src/**/*.stan') }}
-        restore-keys: |
-          ${{ runner.os }}-r${{ inputs.r-version }}-stan-
 
     # fit_sim* are gitignored and
     # regenerated on build (#64). R CMD check, the vignette, the examples, and
