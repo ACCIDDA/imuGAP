@@ -43,6 +43,29 @@ test_that("print.imugap_fit works on 1-layer and 2-layer fits", {
   expect_false(any(grepl("z_layer\\[", out_2)))
 })
 
+test_that("print.imugap_fit explains the elements of the model name", {
+  data("fit_sim", package = "imuGAP")
+  data("fit_sim_1layer", package = "imuGAP")
+
+  out <- capture.output(print(fit_sim))
+  opts <- fit_sim$settings$imugap_opts
+  name_line <- grep(
+    "Inference for Stan model:",
+    out,
+    fixed = TRUE,
+    value = TRUE
+  )
+  expect_match(name_line, fit_sim$settings$model_name, fixed = TRUE)
+  for (key in unlist(opts[c("time", "offsets", "guesser", "solver")])) {
+    expect_true(any(grepl(sprintf("['%s']", key), out, fixed = TRUE)))
+  }
+  expect_true(any(grepl(paste0("Link: +", opts$link), out)))
+
+  out_1 <- capture.output(print(fit_sim_1layer))
+  expect_true(any(grepl("Location offsets: +none", out_1)))
+  expect_false(any(grepl("Aggregation (proposal|solver):", out_1)))
+})
+
 test_that("print.imugap_fit respects custom pars argument", {
   data("fit_sim", package = "imuGAP")
 

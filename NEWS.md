@@ -42,7 +42,8 @@
   package). Set `imugap_options(compute_log_lik = TRUE)` to compute the log-likelihood while
   sampling.
 - `compute_phi()` returns the non-uptake propensity for every location and cohort.
-- `print()` methods for fits and predictions.
+- `print()` methods for fits and predictions. Printing a fit explains each element of its
+  model name: time structure, offsets and uptake, aggregation proposal and solver, and link.
 - `predict()` now supports `cmdstanr` fits.
 - Errors, warnings, and messages from input checks have classes `imugap_error`,
   `imugap_warning`, and `imugap_message`, each with a template `id` and raw values in `fields`.
