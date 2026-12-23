@@ -217,6 +217,32 @@ test_that("as.data.frame.imugap_predict works correctly", {
   expect_equal(df_sub$coverage[6], pred_sub$draws[1, 2, 1])
 })
 
+test_that("predict and log_lik explain a fit whose Stan model no longer exists", {
+  data("fit_sim", package = "imuGAP")
+  data("locations_sim", package = "imuGAP")
+  old_fit <- fit_sim
+  old_fit$settings$model_name <- "bspline_static_zero_halley2_logit"
+  target <- create_target(
+    location = locations_sim$loc_id[1],
+    age_min = 5,
+    cohort = 12,
+    dose = 1
+  )
+  pattern <- err_pattern(
+    ERR_FIT_MODEL_UNAVAILABLE,
+    model_name = old_fit$settings$model_name
+  )
+
+  expect_error(
+    suppressWarnings(predict(old_fit, target, posterior_size = 8)),
+    pattern
+  )
+  expect_error(
+    suppressWarnings(log_lik.imugap_fit(old_fit, posterior_size = 8)),
+    pattern
+  )
+})
+
 test_that("predict respects posterior_size", {
   data("fit_sim", package = "imuGAP")
   sim_target <- make_sim_target()
@@ -244,7 +270,6 @@ test_that("predict() accommodates cmdstanr (CmdStanMCMC) fits", {
   # Create a fit with CmdStanMCMC raw_fit
   cmdstan_fit <- fit_sim
   cmdstan_fit$raw_fit <- structure(list(), class = "CmdStanMCMC")
-  cmdstan_fit$settings$model_name <- "bspline_static_logit"
 
   # Mock backend_draws_array and backend_generate_quantities
   fake_draws <- array(rnorm(10 * 2 * 5), dim = c(10, 2, 5))
@@ -265,7 +290,7 @@ test_that("predict() accommodates cmdstanr (CmdStanMCMC) fits", {
       model_name = NULL,
       package = NULL
     ) {
-      expect_equal(model_name, "bspline_static_logit")
+      expect_equal(model_name, fit_sim$settings$model_name)
       fake_p_obs
     },
     .package = "imuGAP"

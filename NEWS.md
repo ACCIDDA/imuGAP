@@ -2,6 +2,10 @@
 
 ## Model Changes
 
+- **Breaking: saved fits need refitting.** The Stan models were renamed, so `predict()`,
+  `log_lik()`, and `loo()` stop with an error on a fit made by an earlier version. Refit it with
+  `sampling()`.
+
 - **Hierarchical Tree Aggregation Solvers**:
   - Introduced calculations to equate parent aggregate coverage to population-weighted sum
     of child probabilities under nonlinear links (`logit`, `probit`).

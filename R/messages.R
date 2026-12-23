@@ -947,6 +947,16 @@ MSG_LINK_AUTO_RESOLVED <- "auto-selected link '{link}': {reason}"
 #' @noRd
 ERR_NOT_IMUGAP_FIT <- "`{name}` must be an object of class 'imugap_fit'"
 
+#' @title Unavailable Fit Model Error
+#' @description Raised when a fit was made with a Stan model this package version does not have.
+#' @param {model_name} Stan model name recorded on the fit.
+#' @keywords internal
+#' @noRd
+ERR_FIT_MODEL_UNAVAILABLE <- paste0(
+  "This fit used the Stan model '{model_name}', which this version of imuGAP does not provide; ",
+  "refit it with `sampling()`"
+)
+
 #' @title Invalid imugap_predict Class Error
 #' @description Raised when an object is not of class `imugap_predict`.
 #' @param {name} variable or argument name.
