@@ -512,3 +512,9 @@ test_that("predict mode reports every observation stream, censored included, in 
     tolerance = 1e-2
   )
 })
+
+test_that("predict() requires a target", {
+  data("fit_sim", package = "imuGAP")
+
+  expect_error(predict(fit_sim), "\"target\" is missing")
+})

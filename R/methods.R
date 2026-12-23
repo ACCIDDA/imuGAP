@@ -146,7 +146,7 @@ empty_stream_left <- make_empty_stream("left")
 #' @importFrom data.table as.data.table copy data.table
 predict.imugap_fit <- function(
   object,
-  target = NULL,
+  target,
   posterior_size = NULL,
   ...
 ) {
