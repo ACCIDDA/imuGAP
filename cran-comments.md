@@ -2,7 +2,8 @@
 
 This is a minor release, updating 0.2.0. See `NEWS.md` for the full list of changes. In brief:
 
-* Parent location coverage now equals the population-weighted coverage of its sublocations.
+* A correction now targets agreement between each parent location's coverage and the
+  population-weighted coverage of its sublocations.
 * Predictions can cover age ranges, and new methods support leave-one-out cross-validation.
 * There are breaking changes (saved fits, `imugap_options()` arguments, prediction output
   columns, and removed example datasets), listed first in `NEWS.md`.

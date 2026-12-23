@@ -21,10 +21,12 @@
 
 ## Model changes
 
-- **Consistent aggregation.** Each parent location's coverage now equals the population-weighted
-  coverage of its sublocations. `imugap_options()` selects the root-finding method (`solver`:
-  `"halley2"` (default), `"newton2"`, `"halley10"`, `"builtin"`, or `"direct"`) and its starting
-  guess (`guesser`). Use `guesser = "zero", solver = "direct"` to turn the correction off.
+- **Consistent aggregation.** A correction now targets agreement between each parent location's
+  coverage and the population-weighted coverage of its sublocations. How closely they agree depends
+  on the root-finding method (`solver`: `"halley2"` (default), `"newton2"`, `"halley10"`,
+  `"builtin"`, or `"direct"`) and its starting guess (`guesser`), both set in `imugap_options()`.
+  `"direct"` uses the guess without solving, and the fixed-step solvers do not guarantee
+  convergence. Use `guesser = "zero", solver = "direct"` to turn the correction off.
 - **Left-censored observations** (`censored = 0`) are now supported, alongside uncensored (`NA`)
   and right-censored (`1`) ones.
 - Location offsets are shrunk according to population size.
