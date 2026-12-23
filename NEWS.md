@@ -9,13 +9,15 @@
   `guesser`, `solver`, `time`, and `offsets` arguments.
 - **Default link.** `link = "auto"` chooses `"logit"` or `"probit"` from the data; 0.2.0 always
   used the logit link. Set `link = "logit"` to keep it.
-- **Prediction output.** `predict()`, `summary()`, `as.data.frame()`, and `subset()` report
-  `age_min` and `age_max` instead of `age`.
+- **Prediction output.** `predict()$target`, `summary()`, `as.data.frame()`, and `subset()` report
+  `age_min` and `age_max` instead of `age`, and no longer have the `weight` and `loc_c_id` columns.
+- **Model options.** `sampling()` requires `imugap_opts` made by `imugap_options()`; a plain list
+  is now an error.
 - **Datasets removed:** `target_sim`, `target_sim_1layer`, `target_sim_2layer`, `predict_sim`,
   `predict_sim_1layer`, and `predict_sim_2layer`. Build targets with `create_target()` and call
   `predict()`.
 - `latent_params_sim$coverage` is now a `data.table` of true coverage, with columns `loc_id`,
-  `cohort`, `age`, `dose`, and `coverage`.
+  `cohort`, `age`, `dose`, and `coverage`, instead of a vector aligned with `target_sim`.
 
 ## Model changes
 
@@ -23,17 +25,25 @@
   coverage of its sublocations. `imugap_options()` selects the root-finding method (`solver`:
   `"halley2"` (default), `"newton2"`, `"halley10"`, `"builtin"`, or `"direct"`) and its starting
   guess (`guesser`). Use `guesser = "zero", solver = "direct"` to turn the correction off.
+- **Left-censored observations** (`censored = 0`) are now supported, alongside uncensored (`NA`)
+  and right-censored (`1`) ones.
 - Location offsets are shrunk according to population size.
 - Censored observations that carry no information (left-censored with every subject vaccinated,
   or right-censored with none) are dropped, with a message.
 
 ## Predicting age groups
 
-- `create_target()` takes `age_min` and `age_max`, so one prediction can cover the age range
-  `[age_min, age_max)`, and `weight` to set how the ages are combined (uniform by default). The
-  `age` argument is deprecated in favor of `age_min`, and `mode = "error"` is now `"strict"`.
+- `create_target()` takes `age_min` and `age_max` (default `age_min + 1`), so one prediction can
+  cover the age range `[age_min, age_max)`. The `age` argument is deprecated in favor of
+  `age_min`.
+- `weight` sets how the ages in a range are combined: a list with one vector of weights per range,
+  or a function of age. Weights are uniform by default (with a message) and are normalized within
+  each observation. A fractional bound scales the weight of the nearest age by the width it covers.
+- `mode = "error"` is now `"strict"`, which also reuses length-1 arguments for every observation
+  (with a message).
 - `predict()` and `canonicalize_target()` accept targets whose rows share an `obs_id`, combining
-  their weighted populations into one prediction.
+  their weighted populations draw by draw into one prediction. Weights must lie in (0, 1] and sum
+  to 1 within an observation (previously every weight had to equal 1).
 - `canonicalize_target()` now rejects non-integer `age`, `cohort`, and `dose`.
 
 ## New features
@@ -41,25 +51,39 @@
 - `log_lik()` and `loo()` methods for leave-one-out cross-validation (with the suggested `loo`
   package). Set `imugap_options(compute_log_lik = TRUE)` to compute the log-likelihood while
   sampling.
+- **Parallel sampling.** `sampling()` now defaults to `stan_options(threading = TRUE)`, which spreads
+  the available cores across chains and threads within each chain.
 - `compute_phi()` returns the non-uptake propensity for every location and cohort.
 - `print()` methods for fits and predictions. Printing a fit explains each element of its
   model name: time structure, offsets and uptake, aggregation proposal and solver, and link.
 - `predict()` now supports `cmdstanr` fits.
+- `canonicalize_populations()` accepts `imugap_opts` to check doses against the dose schedule, and
+  no longer limits `dose` to 2 by default.
 - Errors, warnings, and messages from input checks have classes `imugap_error`,
   `imugap_warning`, and `imugap_message`, each with a template `id` and raw values in `fields`.
-  Column checks report the offending `rows` of the caller's table.
+  Column checks report the offending `rows` of the caller's table, and name that table.
 - `canonicalize_locations()` rejects `NA` in `loc_id`, and `canonicalize_observations()` accepts
   an all-`NA` `censored` column.
 
 ## Data and documentation
 
-- `observations_sim` has a new `source` column naming each observation's data stream. New
-  datasets: `observations_sim_noiseless` and `fit_sim_noiseless`.
+- `observations_sim` has a new `source` column naming each observation's data stream.
+  `latent_params_sim` also records `beta_bs` and `over_report`. New datasets:
+  `observations_sim_noiseless` and `fit_sim_noiseless`.
 - New vignettes: "Included Example Datasets and Data Validation", "Fit Inspection and Stan
   Diagnostics", "Model Evaluation & PSIS-LOO Cross-Validation", "Numerical Methods and
   Approximations", and "Building Prediction Targets".
 - New demos: `demo("imuGAP", package = "imuGAP")` and
   `demo("observations_vs_latent", package = "imuGAP")`.
+
+## Internal changes
+
+- Stan models are assembled from modular includes and named
+  `<time>_<offsets>_<guesser>_<solver>_<link>` (or `<time>_single_<link>` for one location).
+- Dose transitions, linear predictors, and the offset basis are computed more efficiently, and the
+  likelihood is split into uncensored, right-censored, and left-censored parts.
+- The repository gains a benchmarking suite (`data-raw/benchmarks/`) comparing solvers and
+  hierarchy depths, and `just` recipes that generate diagrams, data, and documentation.
 
 # imuGAP 0.2.0
 
