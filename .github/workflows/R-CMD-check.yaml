@@ -187,7 +187,10 @@ jobs:
       - name: Check package
         uses: r-lib/actions/check-r-package@v2
         with:
-          args: 'c("--no-manual", "--as-cran")'
+          # PRs skip building and re-building the vignettes (most of the check time):
+          # pkgdown renders them on every PR, and pushes to main run the full check.
+          build_args: ${{ github.event_name == 'pull_request' && 'c("--no-manual", "--no-build-vignettes")' || 'c("--no-manual", "--compact-vignettes=gs+qpdf")' }}
+          args: ${{ github.event_name == 'pull_request' && 'c("--no-manual", "--as-cran", "--ignore-vignettes")' || 'c("--no-manual", "--as-cran")' }}
           error-on: '"error"'
 
   check-result:

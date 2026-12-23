@@ -492,7 +492,7 @@ To ensure clean rendering across GitHub, `pkgdown`, and Pandoc HTML/PDF engines:
 
 Every pull request triggers automated GitHub Actions workflows that delegate directly to `justfile` recipes for build, documentation, and validation:
 
-1. **`R-CMD-check`**: Runs `R CMD check --as-cran` across Ubuntu, macOS, and Windows on R release, oldrel, and devel (9 jobs), using shared build artifacts from `just data-fit`, `just diagrams`, and `just docs`. A separate `stan-tests` job runs `just test-stan`; the check jobs skip the Stan harness tests.
+1. **`R-CMD-check`**: Runs `R CMD check --as-cran` across Ubuntu, macOS, and Windows on R release, oldrel, and devel (9 jobs), using shared build artifacts from `just data-fit`, `just diagrams`, and `just docs`. A separate `stan-tests` job runs `just test-stan`; the check jobs skip the Stan harness tests. On pull requests the check jobs also skip the vignettes, which `pkgdown` renders; pushes to `main` run the full check.
 2. **`lint`**: Runs `just lint` (verifying `air format . --check` and `lintr::lint_package()`).
 3. **`test-coverage`**: Computes code coverage with `covr` and uploads results to Codecov.
 4. **`pkgdown`**: Builds the documentation site and confirms that all vignettes compile cleanly. Deployed to GitHub Pages upon push to `main` and published releases.
