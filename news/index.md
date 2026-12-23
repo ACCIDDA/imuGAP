@@ -4,7 +4,14 @@
 
 ### Model Changes
 
+- **Breaking: saved fits need refitting.** The Stan models were renamed,
+  so [`predict()`](https://rdrr.io/r/stats/predict.html), `log_lik()`,
+  and `loo()` stop with an error on a fit made by an earlier version.
+  Refit it with
+  [`sampling()`](https://accidda.github.io/imuGAP/reference/sampling.md).
+
 - **Hierarchical Tree Aggregation Solvers**:
+
   - Introduced calculations to equate parent aggregate coverage to
     population-weighted sum of child probabilities under nonlinear links
     (`logit`, `probit`).
@@ -130,8 +137,8 @@
     (`functions/layer_offsets.stan`).
   - Standardized top-level Stan model names under the convention
     `<time>_<offsets>_<guess>_<solver>_<link>.stan` (e.g.
-    `bspline_static_zero_halley2_logit.stan`,
-    `bspline_static_zero_dispatch_probit.stan`) and
+    `bspline_static_taylor2_halley2_logit.stan`,
+    `bspline_static_dispatch_dispatch_probit.stan`) and
     `<time>_single_<link>.stan` for unpartitioned models, reflecting the
     temporal basis, hierarchy offset structure, initial guesser, solver
     module, and link function.

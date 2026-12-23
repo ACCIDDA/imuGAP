@@ -81,7 +81,7 @@
 <ul><li>Top-level Stan models in <code>inst/stan/</code> (and not Stan code in subdirectories) must remain modular skeletons that assemble model components using <code>#include &lt;subpath&gt;.stan</code> directives.</li>
 <li>Never inline full block contents or inlined logic directly into top-level Stan models in <code>inst/stan/</code>.</li>
 <li>
-<strong>Model Naming</strong>: Top-level Stan model files follow the naming convention <code>&lt;time&gt;_&lt;offsets&gt;_&lt;solver&gt;_&lt;link&gt;.stan</code> (e.g. <code>bspline_static_zero_halley2_logit.stan</code>, <code>bspline_static_zero_halley2_probit.stan</code>, <code>bspline_static_zero_dispatch_logit.stan</code>, <code>bspline_static_zero_dispatch_probit.stan</code>, and unpartitioned <code>bspline_single_logit.stan</code>, <code>bspline_single_probit.stan</code>).</li>
+<strong>Model Naming</strong>: Top-level Stan model files follow the naming convention <code>&lt;time&gt;_&lt;offsets&gt;_&lt;guesser&gt;_&lt;solver&gt;_&lt;link&gt;.stan</code> (e.g. <code>bspline_static_taylor2_halley2_logit.stan</code>, <code>bspline_static_pade_halley2_probit.stan</code>, <code>bspline_static_dispatch_dispatch_logit.stan</code>, <code>bspline_static_dispatch_dispatch_probit.stan</code>, and unpartitioned <code>bspline_single_logit.stan</code>, <code>bspline_single_probit.stan</code>).</li>
 <li>
 <strong>Link Functions</strong>: Modular link implementations live in <code>inst/stan/functions/link/&lt;link&gt;.stan</code> and define <code>link_fn()</code>, <code>inv_link()</code>, <code>d_inv_link()</code>, and <code>d2_inv_link()</code>.</li>
 <li>

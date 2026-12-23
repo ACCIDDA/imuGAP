@@ -50,7 +50,7 @@ target <- create_target(
 predict_sim <- predict(fit_sim, target = target, posterior_size = 20)
 #> Warning: predict() is using a sub-sample of 20 posterior draws and does not check whether it is adequate (chain mixing, effective sample size); verify sufficiency statistics yourself
 #> 
-#>  Elapsed Time: 0.001 seconds (Generated Quantities)
+#>  Elapsed Time: 0.002 seconds (Generated Quantities)
 #> 
 
 # Convert predictions to a data.frame/data.table
@@ -58,10 +58,10 @@ df <- as.data.frame(predict_sim)
 head(df)
 #>    iteration chain obs_c_id loc_id age_min age_max cohort  dose  coverage
 #>        <int> <int>    <int> <char>   <int>   <int>  <int> <int>     <num>
-#> 1:         1     1        1  State       2       3     28     1 0.8800841
-#> 2:         2     1        1  State       2       3     28     1 0.8799424
-#> 3:         3     1        1  State       2       3     28     1 0.8799424
-#> 4:         4     1        1  State       2       3     28     1 0.8799424
-#> 5:         5     1        1  State       2       3     28     1 0.8792335
-#> 6:         1     2        1  State       2       3     28     1 0.8811482
+#> 1:         1     1        1  State       2       3     28     1 0.8848360
+#> 2:         2     1        1  State       2       3     28     1 0.8844436
+#> 3:         3     1        1  State       2       3     28     1 0.8848088
+#> 4:         4     1        1  State       2       3     28     1 0.8886163
+#> 5:         5     1        1  State       2       3     28     1 0.8835491
+#> 6:         1     2        1  State       2       3     28     1 0.8828872
 ```

@@ -53,7 +53,7 @@ target <- create_target(
 predict_sim <- predict(fit_sim, target = target, posterior_size = 20)
 #> Warning: predict() is using a sub-sample of 20 posterior draws and does not check whether it is adequate (chain mixing, effective sample size); verify sufficiency statistics yourself
 #> 
-#>  Elapsed Time: 0.001 seconds (Generated Quantities)
+#>  Elapsed Time: 0.002 seconds (Generated Quantities)
 #> 
 
 # Subset predictions by target metadata

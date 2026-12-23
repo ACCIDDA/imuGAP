@@ -68,34 +68,40 @@ without specific observation data, as long as those locations are
 
 By default [`predict()`](https://rdrr.io/r/stats/predict.html) uses
 every posterior draw in the fit. Supply `posterior_size` to predict over
-a sub-sample taken from the end of each chain; this is how the bundled
-`predict_sim` fixture is kept small. The returned draws keep the
-per-chain structure (iterations x chains x targets). When a sub-sample
-is taken [`predict()`](https://rdrr.io/r/stats/predict.html) warns that
-it has not checked whether those draws are adequate (chain mixing,
-effective sample size).
+a sub-sample taken from the end of each chain; the standard
+`predict_sim` in the examples uses 100 draws. The returned draws keep
+the per-chain structure (iterations x chains x targets). When a
+sub-sample is taken [`predict()`](https://rdrr.io/r/stats/predict.html)
+warns that it has not checked whether those draws are adequate (chain
+mixing, effective sample size).
 
 ## Examples
 
 ``` r
 if (FALSE) { # interactive()
 # \donttest{
-# Load example fit object and locations
+# Load the example fit and the data it was fitted to
 data("fit_sim", package = "imuGAP")
 data("locations_sim", package = "imuGAP")
+data("populations_sim", package = "imuGAP")
+locs <- canonicalize_locations(locations_sim)
 
-# Target a snapshot of every location: ages 2 to 18, cohorts 12 (age 18)
-# through 28 (age 2), both doses
-target <- create_target(
-  location = locations_sim$loc_id,
-  age_min = 2:18,
-  cohort = 12,
+# Target coverage "now" at every location: a snapshot of ages 2 to 18, both
+# doses. In snapshot mode `cohort` is the birth cohort of the oldest age; the
+# latest time the fit covers every age puts the youngest age in the last
+# modeled cohort, so the oldest age is `diff(range(ages))` cohorts earlier.
+ages <- 2:18
+reference_cohort <- max(populations_sim$cohort) - diff(range(ages))
+target_sim <- create_target(
+  location = locs$loc_id,
+  age_min = ages,
+  cohort = reference_cohort,
   dose = c(1, 2),
   mode = "snapshot"
 )
 
-# Generate predictions over 100 posterior draws
-preds <- predict(fit_sim, target = target, posterior_size = 100)
+# The standard `predict_sim`: predictions over 100 posterior draws
+predict_sim <- predict(fit_sim, target = target_sim, posterior_size = 100)
 
 # Predict an age group: one coverage for ages 5 to 10 (the half-open range
 # [5, 11)), combining those point populations with uniform weights

@@ -132,22 +132,22 @@ underlying Stan model fit along with dataset and options metadata:</p>
 <span><span class="co">#&gt;   Hierarchy:    28 locations across 3 layers (root: 'State')</span></span>
 <span><span class="co">#&gt;   Observations: 841 total (719 uncensored, 56 left-censored, 66 right-censored)</span></span>
 <span><span class="co">#&gt; </span></span>
-<span><span class="co">#&gt; Inference for Stan model: bspline_static_zero_halley2_logit.</span></span>
+<span><span class="co">#&gt; Inference for Stan model: bspline_static_taylor2_halley2_logit.</span></span>
 <span><span class="co">#&gt; 4 chains, each with iter=125; warmup=0; thin=1; </span></span>
 <span><span class="co">#&gt; post-warmup draws per chain=125, total post-warmup draws=500.</span></span>
 <span><span class="co">#&gt; </span></span>
 <span><span class="co">#&gt;                 mean se_mean   sd  2.5%   50% 97.5% n_eff Rhat</span></span>
-<span><span class="co">#&gt; beta_bs[1]     -1.67    0.00 0.03 -1.73 -1.66 -1.61   888 1.01</span></span>
-<span><span class="co">#&gt; beta_bs[2]     -1.87    0.00 0.05 -1.97 -1.87 -1.78   935 1.01</span></span>
-<span><span class="co">#&gt; beta_bs[3]     -2.46    0.00 0.08 -2.63 -2.46 -2.30   893 1.01</span></span>
-<span><span class="co">#&gt; beta_bs[4]     -3.12    0.00 0.10 -3.31 -3.13 -2.93   853 1.00</span></span>
-<span><span class="co">#&gt; beta_bs[5]     -2.55    0.00 0.09 -2.73 -2.55 -2.39   483 1.01</span></span>
-<span><span class="co">#&gt; sigma_layer[1]  0.64    0.05 0.41  0.20  0.50  1.74    74 1.05</span></span>
-<span><span class="co">#&gt; sigma_layer[2]  0.70    0.01 0.12  0.52  0.68  1.00   270 1.01</span></span>
-<span><span class="co">#&gt; lambda_raw[1]   1.03    0.00 0.03  0.97  1.03  1.08   758 1.00</span></span>
-<span><span class="co">#&gt; lambda_raw[2]   1.07    0.00 0.02  1.04  1.07  1.10   444 1.01</span></span>
+<span><span class="co">#&gt; beta_bs[1]     -1.67    0.00 0.03 -1.73 -1.67 -1.60  1338 1.00</span></span>
+<span><span class="co">#&gt; beta_bs[2]     -1.87    0.00 0.05 -1.97 -1.87 -1.77   975 1.01</span></span>
+<span><span class="co">#&gt; beta_bs[3]     -2.47    0.00 0.09 -2.63 -2.46 -2.31   877 1.01</span></span>
+<span><span class="co">#&gt; beta_bs[4]     -3.12    0.00 0.10 -3.31 -3.12 -2.92   696 1.01</span></span>
+<span><span class="co">#&gt; beta_bs[5]     -2.56    0.00 0.09 -2.73 -2.56 -2.39  1349 1.01</span></span>
+<span><span class="co">#&gt; sigma_layer[1]  0.59    0.02 0.32  0.20  0.50  1.41   351 1.00</span></span>
+<span><span class="co">#&gt; sigma_layer[2]  0.72    0.01 0.13  0.52  0.70  1.02   272 1.01</span></span>
+<span><span class="co">#&gt; lambda_raw[1]   1.03    0.00 0.03  0.97  1.03  1.08  1095 1.00</span></span>
+<span><span class="co">#&gt; lambda_raw[2]   1.07    0.00 0.02  1.04  1.07  1.10   846 1.00</span></span>
 <span><span class="co">#&gt; </span></span>
-<span><span class="co">#&gt; Samples were drawn using NUTS(diag_e) at Tue Dec 22 20:41:03 2026.</span></span>
+<span><span class="co">#&gt; Samples were drawn using NUTS(diag_e) at Wed Dec 23 07:21:22 2026.</span></span>
 <span><span class="co">#&gt; For each parameter, n_eff is a crude measure of effective sample size,</span></span>
 <span><span class="co">#&gt; and Rhat is the potential scale reduction factor on split chains (at </span></span>
 <span><span class="co">#&gt; convergence, Rhat=1).</span></span>
@@ -160,7 +160,7 @@ underlying Stan model fit along with dataset and options metadata:</p>
 <span><span class="va">beta_draws</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/extract_imugap.html">extract_imugap</a></span><span class="op">(</span><span class="va">fit_sim</span>, pars <span class="op">=</span> <span class="st">"beta_bs"</span><span class="op">)</span></span>
 <span><span class="fu"><a href="https://rdrr.io/r/utils/str.html" class="external-link">str</a></span><span class="op">(</span><span class="va">beta_draws</span><span class="op">)</span></span>
 <span><span class="co">#&gt; List of 1</span></span>
-<span><span class="co">#&gt;  $ beta_bs: num [1:500, 1:5] -1.67 -1.68 -1.69 -1.65 -1.64 ...</span></span>
+<span><span class="co">#&gt;  $ beta_bs: num [1:500, 1:5] -1.68 -1.7 -1.71 -1.66 -1.66 ...</span></span>
 <span><span class="co">#&gt;   ..- attr(*, "dimnames")=List of 2</span></span>
 <span><span class="co">#&gt;   .. ..$ iterations: NULL</span></span>
 <span><span class="co">#&gt;   .. ..$           : NULL</span></span>
@@ -169,7 +169,7 @@ underlying Stan model fit along with dataset and options metadata:</p>
 <span><span class="va">lambda_draws</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/extract_imugap.html">extract_imugap</a></span><span class="op">(</span><span class="va">fit_sim</span>, pars <span class="op">=</span> <span class="st">"lambda_raw"</span><span class="op">)</span></span>
 <span><span class="fu"><a href="https://rdrr.io/r/utils/str.html" class="external-link">str</a></span><span class="op">(</span><span class="va">lambda_draws</span><span class="op">)</span></span>
 <span><span class="co">#&gt; List of 1</span></span>
-<span><span class="co">#&gt;  $ lambda_raw: num [1:500, 1:2] 1.02 1.01 1.02 1.04 1.03 ...</span></span>
+<span><span class="co">#&gt;  $ lambda_raw: num [1:500, 1:2] 1.018 0.973 1.011 1.016 1.053 ...</span></span>
 <span><span class="co">#&gt;   ..- attr(*, "dimnames")=List of 2</span></span>
 <span><span class="co">#&gt;   .. ..$ iterations: NULL</span></span>
 <span><span class="co">#&gt;   .. ..$           : NULL</span></span></code></pre></div>
@@ -552,7 +552,7 @@ and without binomial sampling noise against the ground-truth
 <span></span>
 <span><span class="va">pred_noisy</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/stats/predict.html" class="external-link">predict</a></span><span class="op">(</span><span class="va">fit_sim</span>, target <span class="op">=</span> <span class="va">target_state</span>, posterior_size <span class="op">=</span> <span class="fl">100</span><span class="op">)</span></span></code></pre></div>
 </details><pre><code><span><span class="co">#&gt; </span></span>
-<span><span class="co">#&gt;  Elapsed Time: 0.009 seconds (Generated Quantities)</span></span></code></pre>
+<span><span class="co">#&gt;  Elapsed Time: 0.01 seconds (Generated Quantities)</span></span></code></pre>
 <details><summary><b>Show plot code</b>
 </summary><div class="sourceCode" id="cb10"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">pred_noiseless</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/stats/predict.html" class="external-link">predict</a></span><span class="op">(</span><span class="va">fit_sim_noiseless</span>, target <span class="op">=</span> <span class="va">target_state</span>, posterior_size <span class="op">=</span> <span class="fl">100</span><span class="op">)</span></span></code></pre></div>

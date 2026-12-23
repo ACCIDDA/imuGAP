@@ -117,7 +117,7 @@ observation data, as long as those locations are <em>somewhere</em> in the
 locations hierarchy.</p>
 <p>By default <code><a href="https://rdrr.io/r/stats/predict.html" class="external-link">predict()</a></code> uses every posterior draw in the fit. Supply
 <code>posterior_size</code> to predict over a sub-sample taken from the end of each
-chain; this is how the bundled <code>predict_sim</code> fixture is kept small. The
+chain; the standard <code>predict_sim</code> in the examples uses 100 draws. The
 returned draws keep the per-chain structure (iterations x chains x targets).
 When a sub-sample is taken <code><a href="https://rdrr.io/r/stats/predict.html" class="external-link">predict()</a></code> warns that it has not checked whether
 those draws are adequate (chain mixing, effective sample size).</p>
@@ -127,22 +127,28 @@ those draws are adequate (chain mixing, effective sample size).</p>
     <h2 id="ref-examples">Examples<a class="anchor" aria-label="anchor" href="#ref-examples"></a></h2>
     <div class="sourceCode"><pre class="sourceCode r"><code><span class="r-in"><span><span class="kw">if</span> <span class="op">(</span><span class="cn">FALSE</span><span class="op">)</span> <span class="op">{</span> <span class="co"># interactive()</span></span></span>
 <span class="r-in"><span><span class="co"># \donttest{</span></span></span>
-<span class="r-in"><span><span class="co"># Load example fit object and locations</span></span></span>
+<span class="r-in"><span><span class="co"># Load the example fit and the data it was fitted to</span></span></span>
 <span class="r-in"><span><span class="fu"><a href="https://rdrr.io/r/utils/data.html" class="external-link">data</a></span><span class="op">(</span><span class="st">"fit_sim"</span>, package <span class="op">=</span> <span class="st">"imuGAP"</span><span class="op">)</span></span></span>
 <span class="r-in"><span><span class="fu"><a href="https://rdrr.io/r/utils/data.html" class="external-link">data</a></span><span class="op">(</span><span class="st">"locations_sim"</span>, package <span class="op">=</span> <span class="st">"imuGAP"</span><span class="op">)</span></span></span>
+<span class="r-in"><span><span class="fu"><a href="https://rdrr.io/r/utils/data.html" class="external-link">data</a></span><span class="op">(</span><span class="st">"populations_sim"</span>, package <span class="op">=</span> <span class="st">"imuGAP"</span><span class="op">)</span></span></span>
+<span class="r-in"><span><span class="va">locs</span> <span class="op">&lt;-</span> <span class="fu"><a href="canonicalize.html">canonicalize_locations</a></span><span class="op">(</span><span class="va">locations_sim</span><span class="op">)</span></span></span>
 <span class="r-in"><span></span></span>
-<span class="r-in"><span><span class="co"># Target a snapshot of every location: ages 2 to 18, cohorts 12 (age 18)</span></span></span>
-<span class="r-in"><span><span class="co"># through 28 (age 2), both doses</span></span></span>
-<span class="r-in"><span><span class="va">target</span> <span class="op">&lt;-</span> <span class="fu"><a href="create_target.html">create_target</a></span><span class="op">(</span></span></span>
-<span class="r-in"><span>  location <span class="op">=</span> <span class="va">locations_sim</span><span class="op">$</span><span class="va">loc_id</span>,</span></span>
-<span class="r-in"><span>  age_min <span class="op">=</span> <span class="fl">2</span><span class="op">:</span><span class="fl">18</span>,</span></span>
-<span class="r-in"><span>  cohort <span class="op">=</span> <span class="fl">12</span>,</span></span>
+<span class="r-in"><span><span class="co"># Target coverage "now" at every location: a snapshot of ages 2 to 18, both</span></span></span>
+<span class="r-in"><span><span class="co"># doses. In snapshot mode `cohort` is the birth cohort of the oldest age; the</span></span></span>
+<span class="r-in"><span><span class="co"># latest time the fit covers every age puts the youngest age in the last</span></span></span>
+<span class="r-in"><span><span class="co"># modeled cohort, so the oldest age is `diff(range(ages))` cohorts earlier.</span></span></span>
+<span class="r-in"><span><span class="va">ages</span> <span class="op">&lt;-</span> <span class="fl">2</span><span class="op">:</span><span class="fl">18</span></span></span>
+<span class="r-in"><span><span class="va">reference_cohort</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/Extremes.html" class="external-link">max</a></span><span class="op">(</span><span class="va">populations_sim</span><span class="op">$</span><span class="va">cohort</span><span class="op">)</span> <span class="op">-</span> <span class="fu"><a href="https://rdrr.io/r/base/diff.html" class="external-link">diff</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/range.html" class="external-link">range</a></span><span class="op">(</span><span class="va">ages</span><span class="op">)</span><span class="op">)</span></span></span>
+<span class="r-in"><span><span class="va">target_sim</span> <span class="op">&lt;-</span> <span class="fu"><a href="create_target.html">create_target</a></span><span class="op">(</span></span></span>
+<span class="r-in"><span>  location <span class="op">=</span> <span class="va">locs</span><span class="op">$</span><span class="va">loc_id</span>,</span></span>
+<span class="r-in"><span>  age_min <span class="op">=</span> <span class="va">ages</span>,</span></span>
+<span class="r-in"><span>  cohort <span class="op">=</span> <span class="va">reference_cohort</span>,</span></span>
 <span class="r-in"><span>  dose <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="fl">1</span>, <span class="fl">2</span><span class="op">)</span>,</span></span>
 <span class="r-in"><span>  mode <span class="op">=</span> <span class="st">"snapshot"</span></span></span>
 <span class="r-in"><span><span class="op">)</span></span></span>
 <span class="r-in"><span></span></span>
-<span class="r-in"><span><span class="co"># Generate predictions over 100 posterior draws</span></span></span>
-<span class="r-in"><span><span class="va">preds</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/stats/predict.html" class="external-link">predict</a></span><span class="op">(</span><span class="va">fit_sim</span>, target <span class="op">=</span> <span class="va">target</span>, posterior_size <span class="op">=</span> <span class="fl">100</span><span class="op">)</span></span></span>
+<span class="r-in"><span><span class="co"># The standard `predict_sim`: predictions over 100 posterior draws</span></span></span>
+<span class="r-in"><span><span class="va">predict_sim</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/stats/predict.html" class="external-link">predict</a></span><span class="op">(</span><span class="va">fit_sim</span>, target <span class="op">=</span> <span class="va">target_sim</span>, posterior_size <span class="op">=</span> <span class="fl">100</span><span class="op">)</span></span></span>
 <span class="r-in"><span></span></span>
 <span class="r-in"><span><span class="co"># Predict an age group: one coverage for ages 5 to 10 (the half-open range</span></span></span>
 <span class="r-in"><span><span class="co"># [5, 11)), combining those point populations with uniform weights</span></span></span>

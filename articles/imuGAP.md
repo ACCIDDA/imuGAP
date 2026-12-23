@@ -182,22 +182,22 @@ fit_sim
 #>   Hierarchy:    28 locations across 3 layers (root: 'State')
 #>   Observations: 841 total (719 uncensored, 56 left-censored, 66 right-censored)
 #> 
-#> Inference for Stan model: bspline_static_zero_halley2_logit.
+#> Inference for Stan model: bspline_static_taylor2_halley2_logit.
 #> 4 chains, each with iter=125; warmup=0; thin=1; 
 #> post-warmup draws per chain=125, total post-warmup draws=500.
 #> 
 #>                 mean se_mean   sd  2.5%   50% 97.5% n_eff Rhat
-#> beta_bs[1]     -1.67    0.00 0.03 -1.73 -1.66 -1.61   888 1.01
-#> beta_bs[2]     -1.87    0.00 0.05 -1.97 -1.87 -1.78   935 1.01
-#> beta_bs[3]     -2.46    0.00 0.08 -2.63 -2.46 -2.30   893 1.01
-#> beta_bs[4]     -3.12    0.00 0.10 -3.31 -3.13 -2.93   853 1.00
-#> beta_bs[5]     -2.55    0.00 0.09 -2.73 -2.55 -2.39   483 1.01
-#> sigma_layer[1]  0.64    0.05 0.41  0.20  0.50  1.74    74 1.05
-#> sigma_layer[2]  0.70    0.01 0.12  0.52  0.68  1.00   270 1.01
-#> lambda_raw[1]   1.03    0.00 0.03  0.97  1.03  1.08   758 1.00
-#> lambda_raw[2]   1.07    0.00 0.02  1.04  1.07  1.10   444 1.01
+#> beta_bs[1]     -1.67    0.00 0.03 -1.73 -1.67 -1.60  1338 1.00
+#> beta_bs[2]     -1.87    0.00 0.05 -1.97 -1.87 -1.77   975 1.01
+#> beta_bs[3]     -2.47    0.00 0.09 -2.63 -2.46 -2.31   877 1.01
+#> beta_bs[4]     -3.12    0.00 0.10 -3.31 -3.12 -2.92   696 1.01
+#> beta_bs[5]     -2.56    0.00 0.09 -2.73 -2.56 -2.39  1349 1.01
+#> sigma_layer[1]  0.59    0.02 0.32  0.20  0.50  1.41   351 1.00
+#> sigma_layer[2]  0.72    0.01 0.13  0.52  0.70  1.02   272 1.01
+#> lambda_raw[1]   1.03    0.00 0.03  0.97  1.03  1.08  1095 1.00
+#> lambda_raw[2]   1.07    0.00 0.02  1.04  1.07  1.10   846 1.00
 #> 
-#> Samples were drawn using NUTS(diag_e) at Tue Dec 22 20:41:03 2026.
+#> Samples were drawn using NUTS(diag_e) at Wed Dec 23 07:21:22 2026.
 #> For each parameter, n_eff is a crude measure of effective sample size,
 #> and Rhat is the potential scale reduction factor on split chains (at 
 #> convergence, Rhat=1).
@@ -350,19 +350,19 @@ series_preds <- predict(object = fit_sim, target = series_target, posterior_size
 #> sub-sample of 100 posterior draws and does not check whether it is adequate
 #> (chain mixing, effective sample size); verify sufficiency statistics yourself
 #> 
-#>  Elapsed Time: 0.01 seconds (Generated Quantities)
+#>  Elapsed Time: 0.011 seconds (Generated Quantities)
 predict_sim <- predict(object = fit_sim, target = target_sim, posterior_size = 100)
 #> Warning in subset_draws_tail(draws_array, posterior_size): predict() is using a
 #> sub-sample of 100 posterior draws and does not check whether it is adequate
 #> (chain mixing, effective sample size); verify sufficiency statistics yourself
 #> 
-#>  Elapsed Time: 0.01 seconds (Generated Quantities)
+#>  Elapsed Time: 0.011 seconds (Generated Quantities)
 predict_groups <- predict(object = fit_sim, target = target_groups, posterior_size = 100)
 #> Warning in subset_draws_tail(draws_array, posterior_size): predict() is using a
 #> sub-sample of 100 posterior draws and does not check whether it is adequate
 #> (chain mixing, effective sample size); verify sufficiency statistics yourself
 #> 
-#>  Elapsed Time: 0.008 seconds (Generated Quantities)
+#>  Elapsed Time: 0.009 seconds (Generated Quantities)
 predict_sim
 #> An imuGAP predictions object (`imugap_predict`):
 #>   Targets:   952 target observations across 28 locations
@@ -464,34 +464,34 @@ subset(
   print(row.names = FALSE)
 #>                     loc_id      mean      q2_5       q50     q97_5
 #>                     <char>     <num>     <num>     <num>     <num>
-#>                      State 0.8915152 0.8889092 0.8918560 0.8931719
-#>                    Scruggs 0.8947067 0.8916475 0.8949372 0.8968374
-#>                     Simone 0.8694146 0.8648146 0.8697059 0.8735276
-#>                     Watson 0.9102417 0.9076564 0.9099009 0.9137589
-#>          Blue Heron School 0.9132440 0.9083899 0.9133809 0.9173315
-#>   Bluebird Learning Center 0.9257842 0.9167308 0.9275097 0.9338191
-#>            Catbird Academy 0.8925421 0.8872278 0.8930801 0.8961871
-#>       Chickadee Elementary 0.9049691 0.8956757 0.9035020 0.9148826
-#>           Finch Elementary 0.8979066 0.8850734 0.8990868 0.9083011
-#>      Flycatcher Elementary 0.9312974 0.9250166 0.9312771 0.9366909
-#>           Nuthatch Academy 0.9047688 0.9003352 0.9053126 0.9076697
-#>             Sparrow School 0.9207646 0.9078074 0.9213839 0.9286044
-#>  Towhee Children's Academy 0.8413119 0.8319178 0.8414831 0.8480339
-#>         Warbler Elementary 0.8556604 0.8407712 0.8540125 0.8686005
-#>             Bunting School 0.7962317 0.7862598 0.7950294 0.8102248
-#>           Cardinal Academy 0.6948016 0.6523243 0.6975327 0.7203055
-#>           Egret Elementary 0.9215721 0.9121049 0.9226345 0.9279682
-#>   Grosbeak Learning Center 0.6859629 0.6619383 0.6833793 0.7156067
-#>           Junco Elementary 0.8926895 0.8874979 0.8928338 0.8982197
-#>       Oriole Youth Academy 0.8726882 0.8656378 0.8722142 0.8811807
-#>            Tanager Academy 0.9357614 0.9288684 0.9360416 0.9420380
-#>       Cormorant Elementary 0.9090038 0.9045462 0.9088974 0.9130664
-#>       Goldfinch Elementary 0.9106800 0.8999904 0.9121328 0.9179229
-#>         Kingfisher Academy 0.8887241 0.8770440 0.8884030 0.8979059
-#>    Kinglet Learning Center 0.9348161 0.9291975 0.9357102 0.9404676
-#>          Meadowlark School 0.8915990 0.8814929 0.8932618 0.9028255
-#>        Mockingbird Academy 0.8963488 0.8877534 0.8965657 0.9064741
-#>               Vireo School 0.9338094 0.9275245 0.9342033 0.9391127
+#>                      State 0.8912060 0.8879339 0.8913281 0.8939371
+#>                    Scruggs 0.8946208 0.8908660 0.8947828 0.8971703
+#>                     Simone 0.8688314 0.8643514 0.8685869 0.8733649
+#>                     Watson 0.9097126 0.9060118 0.9103127 0.9128225
+#>          Blue Heron School 0.9122820 0.9060569 0.9121529 0.9190711
+#>   Bluebird Learning Center 0.9251682 0.9148911 0.9256812 0.9341552
+#>            Catbird Academy 0.8929251 0.8866715 0.8933004 0.8978410
+#>       Chickadee Elementary 0.9064934 0.9012229 0.9053662 0.9143376
+#>           Finch Elementary 0.8953861 0.8861174 0.8952903 0.9057059
+#>      Flycatcher Elementary 0.9296562 0.9235749 0.9302193 0.9345225
+#>           Nuthatch Academy 0.9042535 0.8997220 0.9049617 0.9079643
+#>             Sparrow School 0.9204535 0.9141354 0.9202536 0.9263891
+#>  Towhee Children's Academy 0.8405003 0.8286772 0.8406447 0.8488622
+#>         Warbler Elementary 0.8606455 0.8379507 0.8599518 0.8764912
+#>             Bunting School 0.8012750 0.7870224 0.8015943 0.8124851
+#>           Cardinal Academy 0.6790256 0.6561589 0.6774630 0.7124637
+#>           Egret Elementary 0.9221287 0.9143334 0.9219760 0.9276415
+#>   Grosbeak Learning Center 0.6843568 0.6514462 0.6826728 0.7181658
+#>           Junco Elementary 0.8909781 0.8864386 0.8908267 0.8967936
+#>       Oriole Youth Academy 0.8721946 0.8666618 0.8719789 0.8789390
+#>            Tanager Academy 0.9346999 0.9272751 0.9337228 0.9413111
+#>       Cormorant Elementary 0.9092690 0.9020848 0.9096792 0.9147267
+#>       Goldfinch Elementary 0.9082572 0.9004143 0.9081469 0.9153334
+#>         Kingfisher Academy 0.8878625 0.8770580 0.8875386 0.9010871
+#>    Kinglet Learning Center 0.9348630 0.9297239 0.9352925 0.9381952
+#>          Meadowlark School 0.8933152 0.8849573 0.8934181 0.9032059
+#>        Mockingbird Academy 0.8943515 0.8847609 0.8938848 0.9051698
+#>               Vireo School 0.9340027 0.9262733 0.9345215 0.9394928
 #>                     loc_id      mean      q2_5       q50     q97_5
 #>                     <char>     <num>     <num>     <num>     <num>
 ```
@@ -505,12 +505,12 @@ for each group:
 summary(predict_groups)
 #>    obs_c_id loc_id age_min age_max cohort  dose      mean      q2_5       q50
 #>       <int> <char>   <int>   <int>  <int> <int>     <num>     <num>     <num>
-#> 1:        1  State       5      11     22     2 0.9352385 0.9315578 0.9353478
-#> 2:        2  State      11      19     14     2 0.9297754 0.9251799 0.9298228
+#> 1:        1  State       5      11     22     2 0.9362313 0.9329084 0.9367067
+#> 2:        2  State      11      19     14     2 0.9306361 0.9270134 0.9303263
 #>        q97_5
 #>        <num>
-#> 1: 0.9390062
-#> 2: 0.9346406
+#> 1: 0.9395076
+#> 2: 0.9335896
 ```
 
 ------------------------------------------------------------------------

@@ -54,8 +54,9 @@
 <h2 class="pkg-version" data-toc-text="0.3.0" id="imugap-030">imuGAP 0.3.0<a class="anchor" aria-label="anchor" href="#imugap-030"></a></h2>
 <div class="section level3">
 <h3 id="model-changes-0-3-0">Model Changes<a class="anchor" aria-label="anchor" href="#model-changes-0-3-0"></a></h3>
-<ul><li>
-<strong>Hierarchical Tree Aggregation Solvers</strong>:
+<ul><li><p><strong>Breaking: saved fits need refitting.</strong> The Stan models were renamed, so <code><a href="https://rdrr.io/r/stats/predict.html" class="external-link">predict()</a></code>, <code>log_lik()</code>, and <code>loo()</code> stop with an error on a fit made by an earlier version. Refit it with <code><a href="../reference/sampling.html">sampling()</a></code>.</p></li>
+<li>
+<p><strong>Hierarchical Tree Aggregation Solvers</strong>:</p>
 <ul><li>Introduced calculations to equate parent aggregate coverage to population-weighted sum of child probabilities under nonlinear links (<code>logit</code>, <code>probit</code>).</li>
 <li>The added rootfinding approaches are <code>newton</code>, <code>halley</code>, <code>builtin</code>, along with a no-change <code>direct</code>. These translate an initial guess into a “solved” parent aggregation shift offsets. <code>builtin</code> does root-finding to exhaustion using the general purpose solver included in stan, <code>newton</code> and <code>halley</code> do limited-step root finding using those tailored numerical methods, and <code>direct</code> uses the guess-as-is.</li>
 <li>The solver is currently selectable at run time, though the default solver option is compiled in an optimized model without branching.</li>
@@ -112,7 +113,7 @@
 <ul><li>
 <strong>Stan Modular Organization</strong>
 <ul><li>Decoupled tree accumulation into modular Stan includes (<code>functions/layer_offsets_static.stan</code>, <code>functions/layer_offsets_dispatch.stan</code>), isolating solver dependencies from shared QR basis projection (<code>functions/layer_offsets.stan</code>).</li>
-<li>Standardized top-level Stan model names under the convention <code>&lt;time&gt;_&lt;offsets&gt;_&lt;guess&gt;_&lt;solver&gt;_&lt;link&gt;.stan</code> (e.g. <code>bspline_static_zero_halley2_logit.stan</code>, <code>bspline_static_zero_dispatch_probit.stan</code>) and <code>&lt;time&gt;_single_&lt;link&gt;.stan</code> for unpartitioned models, reflecting the temporal basis, hierarchy offset structure, initial guesser, solver module, and link function.</li>
+<li>Standardized top-level Stan model names under the convention <code>&lt;time&gt;_&lt;offsets&gt;_&lt;guess&gt;_&lt;solver&gt;_&lt;link&gt;.stan</code> (e.g. <code>bspline_static_taylor2_halley2_logit.stan</code>, <code>bspline_static_dispatch_dispatch_probit.stan</code>) and <code>&lt;time&gt;_single_&lt;link&gt;.stan</code> for unpartitioned models, reflecting the temporal basis, hierarchy offset structure, initial guesser, solver module, and link function.</li>
 </ul></li>
 <li>
 <strong>Automated Diagram Pipeline</strong>:

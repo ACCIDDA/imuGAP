@@ -42,22 +42,22 @@ fit_sim
 #>   Hierarchy:    28 locations across 3 layers (root: 'State')
 #>   Observations: 841 total (719 uncensored, 56 left-censored, 66 right-censored)
 #> 
-#> Inference for Stan model: bspline_static_zero_halley2_logit.
+#> Inference for Stan model: bspline_static_taylor2_halley2_logit.
 #> 4 chains, each with iter=125; warmup=0; thin=1; 
 #> post-warmup draws per chain=125, total post-warmup draws=500.
 #> 
 #>                 mean se_mean   sd  2.5%   50% 97.5% n_eff Rhat
-#> beta_bs[1]     -1.67    0.00 0.03 -1.73 -1.66 -1.61   888 1.01
-#> beta_bs[2]     -1.87    0.00 0.05 -1.97 -1.87 -1.78   935 1.01
-#> beta_bs[3]     -2.46    0.00 0.08 -2.63 -2.46 -2.30   893 1.01
-#> beta_bs[4]     -3.12    0.00 0.10 -3.31 -3.13 -2.93   853 1.00
-#> beta_bs[5]     -2.55    0.00 0.09 -2.73 -2.55 -2.39   483 1.01
-#> sigma_layer[1]  0.64    0.05 0.41  0.20  0.50  1.74    74 1.05
-#> sigma_layer[2]  0.70    0.01 0.12  0.52  0.68  1.00   270 1.01
-#> lambda_raw[1]   1.03    0.00 0.03  0.97  1.03  1.08   758 1.00
-#> lambda_raw[2]   1.07    0.00 0.02  1.04  1.07  1.10   444 1.01
+#> beta_bs[1]     -1.67    0.00 0.03 -1.73 -1.67 -1.60  1338 1.00
+#> beta_bs[2]     -1.87    0.00 0.05 -1.97 -1.87 -1.77   975 1.01
+#> beta_bs[3]     -2.47    0.00 0.09 -2.63 -2.46 -2.31   877 1.01
+#> beta_bs[4]     -3.12    0.00 0.10 -3.31 -3.12 -2.92   696 1.01
+#> beta_bs[5]     -2.56    0.00 0.09 -2.73 -2.56 -2.39  1349 1.01
+#> sigma_layer[1]  0.59    0.02 0.32  0.20  0.50  1.41   351 1.00
+#> sigma_layer[2]  0.72    0.01 0.13  0.52  0.70  1.02   272 1.01
+#> lambda_raw[1]   1.03    0.00 0.03  0.97  1.03  1.08  1095 1.00
+#> lambda_raw[2]   1.07    0.00 0.02  1.04  1.07  1.10   846 1.00
 #> 
-#> Samples were drawn using NUTS(diag_e) at Tue Dec 22 20:41:03 2026.
+#> Samples were drawn using NUTS(diag_e) at Wed Dec 23 07:21:22 2026.
 #> For each parameter, n_eff is a crude measure of effective sample size,
 #> and Rhat is the potential scale reduction factor on split chains (at 
 #> convergence, Rhat=1).
@@ -74,7 +74,7 @@ To extract posterior draws for specific model parameters, use
 beta_draws <- extract_imugap(fit_sim, pars = "beta_bs")
 str(beta_draws)
 #> List of 1
-#>  $ beta_bs: num [1:500, 1:5] -1.67 -1.68 -1.69 -1.65 -1.64 ...
+#>  $ beta_bs: num [1:500, 1:5] -1.68 -1.7 -1.71 -1.66 -1.66 ...
 #>   ..- attr(*, "dimnames")=List of 2
 #>   .. ..$ iterations: NULL
 #>   .. ..$           : NULL
@@ -83,7 +83,7 @@ str(beta_draws)
 lambda_draws <- extract_imugap(fit_sim, pars = "lambda_raw")
 str(lambda_draws)
 #> List of 1
-#>  $ lambda_raw: num [1:500, 1:2] 1.02 1.01 1.02 1.04 1.03 ...
+#>  $ lambda_raw: num [1:500, 1:2] 1.018 0.973 1.011 1.016 1.053 ...
 #>   ..- attr(*, "dimnames")=List of 2
 #>   .. ..$ iterations: NULL
 #>   .. ..$           : NULL
@@ -471,7 +471,7 @@ pred_noisy <- predict(fit_sim, target = target_state, posterior_size = 100)
 ```
 
     #> 
-    #>  Elapsed Time: 0.009 seconds (Generated Quantities)
+    #>  Elapsed Time: 0.01 seconds (Generated Quantities)
 
 **Show plot code**
 
