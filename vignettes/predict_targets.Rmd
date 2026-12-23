@@ -22,13 +22,18 @@ knitr::opts_chunk$set(
 if (requireNamespace("thematic", quietly = TRUE)) {
   thematic::thematic_off()
 }
+if (requireNamespace("imuGAP", quietly = TRUE)) {
+  source(system.file("helpers", "wrap_conditions.R", package = "imuGAP"))
+}
 
 required_pkgs <- c("imuGAP", "data.table")
 pkgs_available <- all(sapply(required_pkgs, requireNamespace, quietly = TRUE))
 
 if (!pkgs_available) {
   knitr::opts_chunk$set(eval = FALSE)
-  message("Some suggested packages are missing. Vignette code will not be executed.")
+  message(
+    "Some suggested packages are missing. Vignette code will not be executed."
+  )
 } else {
   suppressPackageStartupMessages({
     library(imuGAP)

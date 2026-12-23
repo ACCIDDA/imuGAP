@@ -33,7 +33,8 @@
 #' (left-censored); the shape legend is hidden when all observations are
 #' exact. Lines, ribbons, and observations are colored by `label` and
 #' grouped by `series`; add e.g. `aes(color = loc_id, fill = loc_id)` to color
-#' by location instead.
+#' by location instead. The color legend is untitled, and lists the labels from
+#' the highest expected value to the lowest, matching the order of the lines.
 #'
 #' @return a `ggplot` object.
 plot_series_comparison <- function(comparison) {
@@ -49,6 +50,18 @@ plot_series_comparison <- function(comparison) {
       levels = c("exact", "lower bound", "upper bound")
     )
   ]
+  # order the legend as the lines appear, comparing over the cohorts all labels share
+  ends <- cmp[, .(lo = min(cohort_mid), hi = max(cohort_mid)), by = label]
+  first <- max(ends$lo)
+  last <- min(ends$hi)
+  shared <- cmp[cohort_mid >= first & cohort_mid <= last]
+  ranked <- (if (nrow(shared)) shared else cmp)[,
+    .(value = mean(mean)),
+    by = label
+  ]
+  order_labels <- ranked[order(-value), label]
+  # labels without any shared cohort still need a level
+  cmp[, label := factor(label, levels = union(order_labels, label))]
   observed <- cmp[!is.na(observed)]
 
   p <- ggplot(
@@ -81,8 +94,8 @@ plot_series_comparison <- function(comparison) {
     labs(
       x = "Birth Cohort",
       y = "Coverage",
-      color = "Series",
-      fill = "Series"
+      color = NULL,
+      fill = NULL
     ) +
     theme_minimal() +
     theme(

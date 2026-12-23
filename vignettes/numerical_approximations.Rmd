@@ -22,6 +22,9 @@ knitr::opts_chunk$set(
 if (requireNamespace("thematic", quietly = TRUE)) {
   thematic::thematic_off()
 }
+if (requireNamespace("imuGAP", quietly = TRUE)) {
+  source(system.file("helpers", "wrap_conditions.R", package = "imuGAP"))
+}
 if (requireNamespace("ggplot2", quietly = TRUE)) {
   ggplot2::theme_set(
     ggplot2::theme_bw() +
@@ -206,8 +209,16 @@ target_dt <- create_target(
   dose = c(1, 2),
   mode = "snapshot"
 )
-pred_aggregated_2 <- predict(fit_sim_2layer, target = target_dt, posterior_size = 100L)
-pred_direct_2 <- predict(fit_direct_2, target = target_dt, posterior_size = 100L)
+pred_aggregated_2 <- predict(
+  fit_sim_2layer,
+  target = target_dt,
+  posterior_size = 100L
+)
+pred_direct_2 <- predict(
+  fit_direct_2,
+  target = target_dt,
+  posterior_size = 100L
+)
 
 # Per-draw parent-vs-weighted-child discrepancy, weighting the counties by the
 # populations the model aggregates with
@@ -531,7 +542,9 @@ alt_grid <- expand.grid(
   n = c(1501, 5000, 20000)
 )
 alt_grid$y <- floor(
-  alt_grid$n * alt_grid$p + alt_grid$z * sqrt(alt_grid$n * alt_grid$p * (1 - alt_grid$p))
+  alt_grid$n *
+    alt_grid$p +
+    alt_grid$z * sqrt(alt_grid$n * alt_grid$p * (1 - alt_grid$p))
 )
 exact <- stats::pbinom(alt_grid$y, alt_grid$n, alt_grid$p, log.p = TRUE)
 max_err <- function(f, z_set) {
