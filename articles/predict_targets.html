@@ -382,20 +382,20 @@ combined draw by draw:</p>
 <span><span class="co">#&gt; sub-sample of 100 posterior draws and does not check whether it is adequate</span></span>
 <span><span class="co">#&gt; (chain mixing, effective sample size); verify sufficiency statistics yourself</span></span>
 <span><span class="co">#&gt; </span></span>
-<span><span class="co">#&gt;  Elapsed Time: 0.012 seconds (Generated Quantities)</span></span>
+<span><span class="co">#&gt;  Elapsed Time: 0.01 seconds (Generated Quantities)</span></span>
 <span><span class="fu"><a href="https://rdrr.io/r/base/summary.html" class="external-link">summary</a></span><span class="op">(</span><span class="va">preds</span><span class="op">)</span></span>
 <span><span class="co">#&gt;    obs_c_id               loc_id age_min age_max cohort  dose      mean</span></span>
 <span><span class="co">#&gt;       &lt;int&gt;               &lt;char&gt;   &lt;int&gt;   &lt;int&gt;  &lt;int&gt; &lt;int&gt;     &lt;num&gt;</span></span>
-<span><span class="co">#&gt; 1:        1 Chickadee Elementary       5      11     22     2 0.9503216</span></span>
-<span><span class="co">#&gt; 2:        2     Nuthatch Academy       5      11     22     2 0.9514590</span></span>
-<span><span class="co">#&gt; 3:        3 Chickadee Elementary      11      19     14     2 0.9507249</span></span>
-<span><span class="co">#&gt; 4:        4     Nuthatch Academy      11      19     14     2 0.9463645</span></span>
+<span><span class="co">#&gt; 1:        1 Chickadee Elementary       5      11     22     2 0.9502683</span></span>
+<span><span class="co">#&gt; 2:        2     Nuthatch Academy       5      11     22     2 0.9514744</span></span>
+<span><span class="co">#&gt; 3:        3 Chickadee Elementary      11      19     14     2 0.9507682</span></span>
+<span><span class="co">#&gt; 4:        4     Nuthatch Academy      11      19     14     2 0.9464179</span></span>
 <span><span class="co">#&gt;         q2_5       q50     q97_5</span></span>
 <span><span class="co">#&gt;        &lt;num&gt;     &lt;num&gt;     &lt;num&gt;</span></span>
-<span><span class="co">#&gt; 1: 0.9398120 0.9501825 0.9600907</span></span>
-<span><span class="co">#&gt; 2: 0.9448952 0.9515801 0.9560460</span></span>
-<span><span class="co">#&gt; 3: 0.9380804 0.9502270 0.9633425</span></span>
-<span><span class="co">#&gt; 4: 0.9394530 0.9460683 0.9519537</span></span></code></pre></div>
+<span><span class="co">#&gt; 1: 0.9389729 0.9509148 0.9598365</span></span>
+<span><span class="co">#&gt; 2: 0.9466723 0.9516322 0.9562916</span></span>
+<span><span class="co">#&gt; 3: 0.9375711 0.9516135 0.9623674</span></span>
+<span><span class="co">#&gt; 4: 0.9394727 0.9464781 0.9523490</span></span></code></pre></div>
 <p>The <code>age_min</code> and <code>age_max</code> columns of the
 summary give the range each observation covers. They are whole ages: the
 first and last point of the observation, with the last plus one.</p>

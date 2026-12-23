@@ -281,6 +281,9 @@ documentation and CI architecture, see
     than hardcoding static magic numbers.
   - Always guard with `skip_if_not_installed("rstan")` and
     `skip_if_stan_unchanged(target)`.
+  - `compile_stan_harness()` calls `skip_on_cran()`; set `NOT_CRAN=true`
+    when running harnesses outside `devtools::test()` or
+    `just test-stan`.
 - **Test Coverage Expectations (`covr`)**:
   - All manually authored R files (`R/canonicalize.R`, `R/checkers.R`,
     `R/helpers.R`, `R/imuGAP.R`, `R/methods.R`, `R/options.R`) must

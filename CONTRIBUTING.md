@@ -584,6 +584,9 @@ following these guidelines:
 - **Smart Change-Detection Caching**:
   - Guard every Stan test block with `skip_if_not_installed("rstan")`
     and `skip_if_stan_unchanged(target)`.
+  - `compile_stan_harness()` skips on CRAN (`skip_on_cran()`), since
+    each harness is a fresh C++ compile. Outside `devtools::test()` and
+    `just test-stan`, set `NOT_CRAN=true` to run the harnesses.
   - In **local development**, `skip_if_stan_unchanged()` caches MD5
     hashes in [`tempdir()`](https://rdrr.io/r/base/tempfile.html) to
     skip model recompilation (~20–25s per model) when the tested Stan

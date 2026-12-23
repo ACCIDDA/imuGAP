@@ -25,12 +25,12 @@ Source:
 Pearson C, Smith C (2026). *imuGAP: Immunity: Geographic and Age-Based
 Projection*.
 [doi:10.5281/zenodo.20562250](https://doi.org/10.5281/zenodo.20562250).
-R package version 0.1.0.
+R package version 0.3.0.
 
     @Manual{,
       title = {imuGAP: Immunity: Geographic and Age-Based Projection},
       author = {Carl Pearson and Claire Perrin Smith},
       year = {2026},
-      note = {R package version 0.1.0},
+      note = {R package version 0.3.0},
       doi = {10.5281/zenodo.20562250},
     }

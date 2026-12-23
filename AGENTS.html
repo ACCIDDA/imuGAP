@@ -210,6 +210,8 @@
 <li>Extract output variables via <code>run_stan_harness(model, data, out_var)</code> (or <code>out_var</code> symbol), which automatically reshapes 1-iteration draws to remove the leading singleton dimension.</li>
 <li>Express expectations and test data dimensions dynamically from input relationships (e.g. <code>length(x)</code>, <code>nrow(mat)</code>, <code>c(tail(lbounds, -1) - 1L, ubound)</code>, analytical formulas) rather than hardcoding static magic numbers.</li>
 <li>Always guard with <code>skip_if_not_installed("rstan")</code> and <code>skip_if_stan_unchanged(target)</code>.</li>
+<li>
+<code>compile_stan_harness()</code> calls <code>skip_on_cran()</code>; set <code>NOT_CRAN=true</code> when running harnesses outside <code>devtools::test()</code> or <code>just test-stan</code>.</li>
 </ul></li>
 <li>
 <strong>Test Coverage Expectations (<code>covr</code>)</strong>:

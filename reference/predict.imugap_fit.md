@@ -7,7 +7,7 @@ predicted coverage probabilities.
 
 ``` r
 # S3 method for class 'imugap_fit'
-predict(object, target = NULL, posterior_size = NULL, ...)
+predict(object, target, posterior_size = NULL, ...)
 ```
 
 ## Arguments

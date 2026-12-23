@@ -259,20 +259,26 @@ data:</p>
 <span><span class="co">#&gt;   Observations: 841 total (719 uncensored, 56 left-censored, 66 right-censored)</span></span>
 <span><span class="co">#&gt; </span></span>
 <span><span class="co">#&gt; Inference for Stan model: bspline_static_taylor2_halley2_logit.</span></span>
+<span><span class="co">#&gt;   Time structure:       B-spline over birth cohorts ['bspline']</span></span>
+<span><span class="co">#&gt;   Offsets and uptake:   static (one offset per location, constant dose uptake rates) ['static']</span></span>
+<span><span class="co">#&gt;   Aggregation proposal: second-order Taylor expansion ['taylor2']</span></span>
+<span><span class="co">#&gt;   Aggregation solver:   two Halley iterations ['halley2']</span></span>
+<span><span class="co">#&gt;   Link:                 logit</span></span>
+<span><span class="co">#&gt; </span></span>
 <span><span class="co">#&gt; 4 chains, each with iter=125; warmup=0; thin=1; </span></span>
 <span><span class="co">#&gt; post-warmup draws per chain=125, total post-warmup draws=500.</span></span>
 <span><span class="co">#&gt; </span></span>
 <span><span class="co">#&gt;                 mean se_mean   sd  2.5%   50% 97.5% n_eff Rhat</span></span>
-<span><span class="co">#&gt; beta_bs[1]     -1.68    0.00 0.03 -1.75 -1.68 -1.61  1005 1.00</span></span>
-<span><span class="co">#&gt; beta_bs[2]     -1.89    0.00 0.06 -1.99 -1.89 -1.78   314 1.02</span></span>
-<span><span class="co">#&gt; beta_bs[3]     -2.51    0.00 0.09 -2.69 -2.51 -2.33   845 1.00</span></span>
-<span><span class="co">#&gt; beta_bs[4]     -3.36    0.00 0.11 -3.59 -3.35 -3.13   763 1.00</span></span>
-<span><span class="co">#&gt; beta_bs[5]     -2.64    0.01 0.10 -2.84 -2.63 -2.46   108 1.04</span></span>
-<span><span class="co">#&gt; sigma_layer[1]  0.72    0.08 0.41  0.24  0.61  1.90    28 1.14</span></span>
-<span><span class="co">#&gt; lambda_raw[1]   0.99    0.00 0.03  0.93  0.99  1.04  1008 1.00</span></span>
-<span><span class="co">#&gt; lambda_raw[2]   1.03    0.00 0.01  1.00  1.02  1.06   746 1.01</span></span>
+<span><span class="co">#&gt; beta_bs[1]     -1.68    0.00 0.03 -1.74 -1.68 -1.61  1132    1</span></span>
+<span><span class="co">#&gt; beta_bs[2]     -1.88    0.00 0.06 -1.99 -1.89 -1.77   947    1</span></span>
+<span><span class="co">#&gt; beta_bs[3]     -2.50    0.00 0.10 -2.70 -2.50 -2.32   958    1</span></span>
+<span><span class="co">#&gt; beta_bs[4]     -3.36    0.00 0.12 -3.60 -3.36 -3.13   895    1</span></span>
+<span><span class="co">#&gt; beta_bs[5]     -2.63    0.00 0.10 -2.84 -2.63 -2.44  1338    1</span></span>
+<span><span class="co">#&gt; sigma_layer[1]  0.66    0.01 0.35  0.25  0.57  1.61   688    1</span></span>
+<span><span class="co">#&gt; lambda_raw[1]   0.99    0.00 0.03  0.94  0.99  1.04  1211    1</span></span>
+<span><span class="co">#&gt; lambda_raw[2]   1.03    0.00 0.01  1.00  1.03  1.06   995    1</span></span>
 <span><span class="co">#&gt; </span></span>
-<span><span class="co">#&gt; Samples were drawn using NUTS(diag_e) at Wed Dec 23 07:22:13 2026.</span></span>
+<span><span class="co">#&gt; Samples were drawn using NUTS(diag_e) at Wed Dec 23 17:07:52 2026.</span></span>
 <span><span class="co">#&gt; For each parameter, n_eff is a crude measure of effective sample size,</span></span>
 <span><span class="co">#&gt; and Rhat is the potential scale reduction factor on split chains (at </span></span>
 <span><span class="co">#&gt; convergence, Rhat=1).</span></span>
@@ -337,7 +343,7 @@ hierarchy):</p>
 <span><span class="co">#&gt; sub-sample of 100 posterior draws and does not check whether it is adequate</span></span>
 <span><span class="co">#&gt; (chain mixing, effective sample size); verify sufficiency statistics yourself</span></span>
 <span><span class="co">#&gt; </span></span>
-<span><span class="co">#&gt;  Elapsed Time: 0.014 seconds (Generated Quantities)</span></span>
+<span><span class="co">#&gt;  Elapsed Time: 0.012 seconds (Generated Quantities)</span></span>
 <span><span class="va">predict_sim_2layer</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/stats/predict.html" class="external-link">predict</a></span><span class="op">(</span></span>
 <span>  object <span class="op">=</span> <span class="va">fit_sim_2layer</span>,</span>
 <span>  target <span class="op">=</span> <span class="va">target_sim</span><span class="op">[</span></span>
@@ -350,7 +356,7 @@ hierarchy):</p>
 <span><span class="co">#&gt; sub-sample of 100 posterior draws and does not check whether it is adequate</span></span>
 <span><span class="co">#&gt; (chain mixing, effective sample size); verify sufficiency statistics yourself</span></span>
 <span><span class="co">#&gt; </span></span>
-<span><span class="co">#&gt;  Elapsed Time: 0.004 seconds (Generated Quantities)</span></span>
+<span><span class="co">#&gt;  Elapsed Time: 0.003 seconds (Generated Quantities)</span></span>
 <span><span class="va">predict_sim_1layer</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/stats/predict.html" class="external-link">predict</a></span><span class="op">(</span></span>
 <span>  object <span class="op">=</span> <span class="va">fit_sim_1layer</span>,</span>
 <span>  target <span class="op">=</span> <span class="va">target_sim</span><span class="op">[</span></span>
@@ -363,7 +369,7 @@ hierarchy):</p>
 <span><span class="co">#&gt; sub-sample of 100 posterior draws and does not check whether it is adequate</span></span>
 <span><span class="co">#&gt; (chain mixing, effective sample size); verify sufficiency statistics yourself</span></span>
 <span><span class="co">#&gt; </span></span>
-<span><span class="co">#&gt;  Elapsed Time: 0.001 seconds (Generated Quantities)</span></span>
+<span><span class="co">#&gt;  Elapsed Time: 0 seconds (Generated Quantities)</span></span>
 <span></span>
 <span><span class="va">predict_sim_2layer</span></span>
 <span><span class="co">#&gt; An imuGAP predictions object (`imugap_predict`):</span></span>

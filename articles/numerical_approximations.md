@@ -155,9 +155,9 @@ unaggregated comparison fit runs with `chains = 2L, iter = 500L` to keep
 vignette build times modest.)
 
     #> 
-    #>  Elapsed Time: 0.004 seconds (Generated Quantities)
+    #>  Elapsed Time: 0.003 seconds (Generated Quantities)
     #> 
-    #>  Elapsed Time: 0.002 seconds (Generated Quantities)
+    #>  Elapsed Time: 0.001 seconds (Generated Quantities)
 
 The following plot shows the posterior distribution (median with 50% and
 95% credible intervals across MCMC draws) of the top-level $`\phi`$

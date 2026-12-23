@@ -53,88 +53,74 @@
     <div class="section level2">
 <h2 class="pkg-version" data-toc-text="0.3.0" id="imugap-030">imuGAP 0.3.0<a class="anchor" aria-label="anchor" href="#imugap-030"></a></h2>
 <div class="section level3">
-<h3 id="model-changes-0-3-0">Model Changes<a class="anchor" aria-label="anchor" href="#model-changes-0-3-0"></a></h3>
-<ul><li><p><strong>Breaking: saved fits need refitting.</strong> The Stan models were renamed, so <code><a href="https://rdrr.io/r/stats/predict.html" class="external-link">predict()</a></code>, <code>log_lik()</code>, and <code>loo()</code> stop with an error on a fit made by an earlier version. Refit it with <code><a href="../reference/sampling.html">sampling()</a></code>.</p></li>
+<h3 id="breaking-changes-0-3-0">Breaking changes<a class="anchor" aria-label="anchor" href="#breaking-changes-0-3-0"></a></h3>
+<ul><li>
+<strong>Refit saved models.</strong> The Stan models and the fit object changed, so fits from 0.2.0 cannot be used with this version. <code><a href="https://rdrr.io/r/stats/predict.html" class="external-link">predict()</a></code>, <code>log_lik()</code>, and <code>loo()</code> stop with an error on a fit whose model no longer exists. The backend fit is now <code>fit$raw_fit</code> (previously <code>fit$stanfit</code>).</li>
 <li>
-<p><strong>Hierarchical Tree Aggregation Solvers</strong>:</p>
-<ul><li>Introduced calculations to equate parent aggregate coverage to population-weighted sum of child probabilities under nonlinear links (<code>logit</code>, <code>probit</code>).</li>
-<li>The added rootfinding approaches are <code>newton</code>, <code>halley</code>, <code>builtin</code>, along with a no-change <code>direct</code>. These translate an initial guess into a “solved” parent aggregation shift offsets. <code>builtin</code> does root-finding to exhaustion using the general purpose solver included in stan, <code>newton</code> and <code>halley</code> do limited-step root finding using those tailored numerical methods, and <code>direct</code> uses the guess-as-is.</li>
-<li>The solver is currently selectable at run time, though the default solver option is compiled in an optimized model without branching.</li>
-</ul></li>
+<strong><code><a href="../reference/imugap_options.html">imugap_options()</a></code></strong> no longer has a <code>model</code> argument. Choose the model with the new <code>link</code>, <code>guesser</code>, <code>solver</code>, <code>time</code>, and <code>offsets</code> arguments.</li>
+<li>
+<strong>Default link.</strong> <code>link = "auto"</code> chooses <code>"logit"</code> or <code>"probit"</code> from the data; 0.2.0 always used the logit link. Set <code>link = "logit"</code> to keep it.</li>
+<li>
+<strong>Prediction output.</strong> <code>predict()$target</code>, <code><a href="https://rdrr.io/r/base/summary.html" class="external-link">summary()</a></code>, <code><a href="https://rdrr.io/r/base/as.data.frame.html" class="external-link">as.data.frame()</a></code>, and <code><a href="https://rdrr.io/r/base/subset.html" class="external-link">subset()</a></code> report <code>age_min</code> and <code>age_max</code> instead of <code>age</code>, and no longer have the <code>weight</code> and <code>loc_c_id</code> columns.</li>
+<li>
+<strong>Model options.</strong> <code><a href="../reference/sampling.html">sampling()</a></code> requires <code>imugap_opts</code> made by <code><a href="../reference/imugap_options.html">imugap_options()</a></code>; a plain list is now an error.</li>
+<li>
+<strong>Datasets removed:</strong> <code>target_sim</code>, <code>target_sim_1layer</code>, <code>target_sim_2layer</code>, <code>predict_sim</code>, <code>predict_sim_1layer</code>, and <code>predict_sim_2layer</code>. Build targets with <code><a href="../reference/create_target.html">create_target()</a></code> and call <code><a href="https://rdrr.io/r/stats/predict.html" class="external-link">predict()</a></code>.</li>
+<li>
+<code>latent_params_sim$coverage</code> is now a <code>data.table</code> of true coverage, with columns <code>loc_id</code>, <code>cohort</code>, <code>age</code>, <code>dose</code>, and <code>coverage</code>, instead of a vector aligned with <code>target_sim</code>.</li>
 </ul></div>
 <div class="section level3">
-<h3 id="user-interface-changes-0-3-0">User Interface Changes<a class="anchor" aria-label="anchor" href="#user-interface-changes-0-3-0"></a></h3>
+<h3 id="model-changes-0-3-0">Model changes<a class="anchor" aria-label="anchor" href="#model-changes-0-3-0"></a></h3>
 <ul><li>
-<strong>S3 Print Methods</strong>:
-<ul><li>Added dedicated <code><a href="../reference/print.imugap_fit.html">print.imugap_fit()</a></code> providing a structured summary of the location hierarchy, observation data distribution, and key Stan parameters (<code>beta_bs</code>, <code>sigma_layer</code>, <code>lambda_raw</code>, and <code>lp__</code>).</li>
-<li>Added <code><a href="../reference/print.imugap_predict.html">print.imugap_predict()</a></code> displaying target coverage metadata, location counts, and posterior prediction draw dimensions.</li>
-</ul></li>
+<strong>Consistent aggregation.</strong> A correction now targets agreement between each parent location’s coverage and the population-weighted coverage of its sublocations. How closely they agree depends on the root-finding method (<code>solver</code>: <code>"halley2"</code> (default), <code>"newton2"</code>, <code>"halley10"</code>, <code>"builtin"</code>, or <code>"direct"</code>) and its starting guess (<code>guesser</code>), both set in <code><a href="../reference/imugap_options.html">imugap_options()</a></code>. <code>"direct"</code> uses the guess without solving, and the fixed-step solvers do not guarantee convergence. Use <code>guesser = "zero", solver = "direct"</code> to turn the correction off.</li>
 <li>
-<strong>Vignette Architecture &amp; Documentation Overhaul</strong>:
-<ul><li>Reorganized the vignette suite into focused modular articles: <code>imuGAP</code> (core workflow), <code>example_data</code> (input data schemas and structure), <code>examining_fits</code> (posterior diagnostics and inspection), and <code>user_specified_layers</code> (multi-layer and single-layer spatial partitions).</li>
-</ul></li>
-<li>
-<strong>Structured Input Conditions</strong> (<a href="https://github.com/ACCIDDA/imuGAP/issues/156" class="external-link">#156</a>):
-<ul><li>Errors raised through <code>stop_fmt_if()</code> have class <code>imugap_error</code>; warnings from <code>warn_fmt_if()</code> have class <code>imugap_warning</code>. Both retain their base condition classes and carry a template <code>id</code> and raw values in <code>fields</code>. Front-ends can read these fields instead of parsing message text. Stan backend errors retain their own classes.</li>
-<li>Canonicalizer column checks report the offending rows in a <code>rows</code> field (1-based indices into the table the caller passed), and name the caller’s table (<code>observations</code>, <code>populations</code>) instead of the internal <code>dt</code>.</li>
-<li>
-<code><a href="../reference/canonicalize.html">canonicalize_locations()</a></code> now rejects <code>NA</code> in <code>loc_id</code>, and <code><a href="../reference/canonicalize.html">canonicalize_observations()</a></code> accepts an all-<code>NA</code> logical <code>censored</code> column (as <code><a href="https://rdrr.io/r/utils/read.table.html" class="external-link">read.csv()</a></code> gives) as none censored. An <code>NA</code> in a subset-checked column is reported as a missing value, not as “missing NA”.</li>
-</ul></li>
-<li>
-<strong>Example Data</strong>:
-<ul><li>
-<code>latent_params_sim$coverage</code> is now a <code>data.table</code> of true coverage for every location, birth cohort, age (2 to 18), and dose, with <code>loc_id</code>, <code>cohort</code>, <code>age</code>, <code>dose</code>, and <code>coverage</code> columns, instead of a vector aligned with the rows of <code>target_sim</code>.</li>
-<li>Removed the <code>target_sim</code> dataset; build prediction targets with <code><a href="../reference/create_target.html">create_target()</a></code>.</li>
-<li>
-<code>observations_sim</code> and <code>observations_sim_noiseless</code> gain a <code>source</code> factor column naming the data stream of each observation (e.g. <code>'childvaxview_A2'</code>, <code>'teenvaxview'</code>, <code>'school_kentry'</code>).</li>
-</ul></li>
-<li>
-<strong>Predicting Age Groups</strong> (<a href="https://github.com/ACCIDDA/imuGAP/issues/79" class="external-link">#79</a>):
-<ul><li>New vignette, “Building Prediction Targets”, walks through single ages, age ranges, weights by age, and full-control and post-hoc weighting of targets.</li>
-<li>
-<code><a href="../reference/create_target.html">create_target()</a></code> now takes <code>age_min</code> (renamed from <code>age</code>) and <code>age_max</code> (default <code>age_min + 1</code>), giving each target observation the half-open age range <code>[age_min, age_max)</code>, built from point populations (a single location, age, cohort, and dose) at the whole ages in the range (each the status on entering that age) as a snapshot in time, with <code>cohort</code> the cohort of the oldest age. Points are weighted uniformly (with a message) unless <code>weight</code> is given: a list with one vector of point weights per age range, or a function of age. Weights are normalized within each observation. A fractional bound scales the weight of the point nearest it by the width it covers (half for X.5). In <code>"strict"</code> mode, length-1 arguments are reused for every observation (with a message).</li>
-<li>
-<strong>Breaking:</strong> the <code>age</code> column of <code><a href="https://rdrr.io/r/stats/predict.html" class="external-link">predict()</a></code> output (and <code><a href="https://rdrr.io/r/base/summary.html" class="external-link">summary()</a></code>, <code><a href="https://rdrr.io/r/base/as.data.frame.html" class="external-link">as.data.frame()</a></code>, and <code><a href="https://rdrr.io/r/base/subset.html" class="external-link">subset()</a></code>) is now <code>age_min</code> and <code>age_max</code>; select <code>age_min</code> where you selected <code>age</code>. The <code>age</code> argument of <code><a href="../reference/create_target.html">create_target()</a></code> is deprecated in favor of <code>age_min</code> (with a warning).</li>
-<li>
-<code><a href="../reference/canonicalize_target.html">canonicalize_target()</a></code> rejects non-integer <code>age</code>, <code>cohort</code>, and <code>dose</code> (previously only their ranges were checked). Weights of targets and <code>populations</code> are now checked alike, and the error names the groups whose weights do not sum to 1.</li>
-<li>A target without a <code>weight</code> column is weighted uniformly within each observation (with a message).</li>
-<li>
-<code><a href="../reference/canonicalize_target.html">canonicalize_target()</a></code> accepts any <code>obs_c_id</code> numbering that corresponds one-to-one with <code>obs_id</code>.</li>
-<li>
-<code><a href="../reference/canonicalize_target.html">canonicalize_target()</a></code> accepts <code>obs_id</code> and <code>weight</code> columns: rows sharing an observation are combined, weighted, into one predicted coverage. <code>obs_c_id</code> numbers the observations, not the rows. Weights must lie in (0, 1] and sum to 1 within an observation (replacing the previous requirement that every weight equal 1).</li>
-<li>
-<code><a href="https://rdrr.io/r/stats/predict.html" class="external-link">predict()</a></code> returns one prediction per observation, combining the weighted populations of an age group draw by draw, as when fitting observations that combine populations. The prediction metadata (<code>predict()$target</code>, and <code><a href="https://rdrr.io/r/base/summary.html" class="external-link">summary()</a></code>, <code><a href="https://rdrr.io/r/base/as.data.frame.html" class="external-link">as.data.frame()</a></code>, and <code><a href="https://rdrr.io/r/base/subset.html" class="external-link">subset()</a></code>) now has <code>age_min</code> and <code>age_max</code> in place of <code>age</code>, and no longer has <code>weight</code> or <code>loc_c_id</code>.</li>
-<li>The Stan models return the predictions of mixed observations from <code>p_obs</code>, not only those of single populations.</li>
-<li>New informational message class <code>imugap_message</code>, signaled alongside <code>imugap_error</code> and <code>imugap_warning</code>.</li>
-</ul></li>
+<strong>Left-censored observations</strong> (<code>censored = 0</code>) are now supported, alongside uncensored (<code>NA</code>) and right-censored (<code>1</code>) ones.</li>
+<li>Location offsets are shrunk according to population size.</li>
+<li>Censored observations that carry no information (left-censored with every subject vaccinated, or right-censored with none) are dropped, with a message.</li>
 </ul></div>
 <div class="section level3">
-<h3 id="engineering-changes-0-3-0">Engineering Changes<a class="anchor" aria-label="anchor" href="#engineering-changes-0-3-0"></a></h3>
+<h3 id="predicting-age-groups-0-3-0">Predicting age groups<a class="anchor" aria-label="anchor" href="#predicting-age-groups-0-3-0"></a></h3>
 <ul><li>
-<strong>Stan Modular Organization</strong>
-<ul><li>Decoupled tree accumulation into modular Stan includes (<code>functions/layer_offsets_static.stan</code>, <code>functions/layer_offsets_dispatch.stan</code>), isolating solver dependencies from shared QR basis projection (<code>functions/layer_offsets.stan</code>).</li>
-<li>Standardized top-level Stan model names under the convention <code>&lt;time&gt;_&lt;offsets&gt;_&lt;guess&gt;_&lt;solver&gt;_&lt;link&gt;.stan</code> (e.g. <code>bspline_static_taylor2_halley2_logit.stan</code>, <code>bspline_static_dispatch_dispatch_probit.stan</code>) and <code>&lt;time&gt;_single_&lt;link&gt;.stan</code> for unpartitioned models, reflecting the temporal basis, hierarchy offset structure, initial guesser, solver module, and link function.</li>
-</ul></li>
+<code><a href="../reference/create_target.html">create_target()</a></code> takes <code>age_min</code> and <code>age_max</code> (default <code>age_min + 1</code>), so one prediction can cover the age range <code>[age_min, age_max)</code>. The <code>age</code> argument is deprecated in favor of <code>age_min</code>.</li>
 <li>
-<strong>Automated Diagram Pipeline</strong>:
-<ul><li>Added automated Mermaid diagram compilation pipeline (<code>just diagrams</code>) generating SVG and PDF visual assets with dark-mode compatibility.</li>
-</ul></li>
+<code>weight</code> sets how the ages in a range are combined: a list with one vector of weights per range, or a function of age. Weights are uniform by default (with a message) and are normalized within each observation. A fractional bound scales the weight of the nearest age by the width it covers.</li>
 <li>
-<strong>Synthetic Benchmark Suite</strong>:
-<ul><li>Added a benchmarking suite (<code>data-raw/benchmarks/</code>) with Slurm HPC array execution to profile runtime, effective sample size, numerical accuracy, and calibration across solver alternatives and hierarchy depths.</li>
-</ul></li>
+<code>mode = "error"</code> is now <code>"strict"</code>, which also reuses length-1 arguments for every observation (with a message).</li>
 <li>
-<strong>Stan Computation Optimization</strong>:
-<ul><li>Optimized dose transitions, linear predictor broadcasting, and blocked QR orthonormal basis calculations.</li>
-<li>Decoupled observation likelihood evaluation into uncensored, right-censored, and left-censored streams for vectorized evaluation.</li>
-<li>Added population-scaled hierarchical layer offset shrinkage with standardized QR basis orientation.</li>
-<li>Refactored Stan initial value generation into static helper <code>make_init_fn()</code>.</li>
-</ul></li>
+<code><a href="https://rdrr.io/r/stats/predict.html" class="external-link">predict()</a></code> and <code><a href="../reference/canonicalize_target.html">canonicalize_target()</a></code> accept targets whose rows share an <code>obs_id</code>, combining their weighted populations draw by draw into one prediction. Weights must lie in (0, 1] and sum to 1 within an observation (previously every weight had to equal 1).</li>
 <li>
-<strong>Build Organization</strong>
-<ul><li>Streamlined developer and CI workflows via authoritative <code>just</code> recipes (<code>just lint</code>, <code>just docs</code>, <code>just diagrams</code>, <code>just data-fit</code>).</li>
-<li>Decoupled <code>lintr</code> package execution from <code>devtools</code> in CI linting workflows.</li>
-</ul></li>
+<code><a href="../reference/canonicalize_target.html">canonicalize_target()</a></code> now rejects non-integer <code>age</code>, <code>cohort</code>, and <code>dose</code>.</li>
+</ul></div>
+<div class="section level3">
+<h3 id="new-features-0-3-0">New features<a class="anchor" aria-label="anchor" href="#new-features-0-3-0"></a></h3>
+<ul><li>
+<code>log_lik()</code> and <code>loo()</code> methods for leave-one-out cross-validation (with the suggested <code>loo</code> package). Set <code>imugap_options(compute_log_lik = TRUE)</code> to compute the log-likelihood while sampling.</li>
+<li>
+<strong>Parallel sampling.</strong> <code><a href="../reference/sampling.html">sampling()</a></code> now defaults to <code>stan_options(threading = TRUE)</code>, which spreads the available cores across chains and threads within each chain.</li>
+<li>
+<code><a href="../reference/compute_phi.html">compute_phi()</a></code> returns the non-uptake propensity for every location and cohort.</li>
+<li>
+<code><a href="https://rdrr.io/r/base/print.html" class="external-link">print()</a></code> methods for fits and predictions. Printing a fit explains each element of its model name: time structure, offsets and uptake, aggregation proposal and solver, and link.</li>
+<li>
+<code><a href="https://rdrr.io/r/stats/predict.html" class="external-link">predict()</a></code> now supports <code>cmdstanr</code> fits.</li>
+<li>
+<code><a href="../reference/canonicalize.html">canonicalize_populations()</a></code> accepts <code>imugap_opts</code> to check doses against the dose schedule, and no longer limits <code>dose</code> to 2 by default.</li>
+<li>Errors, warnings, and messages from input checks have classes <code>imugap_error</code>, <code>imugap_warning</code>, and <code>imugap_message</code>, each with a template <code>id</code> and raw values in <code>fields</code>. Column checks report the offending <code>rows</code> of the caller’s table, and name that table.</li>
+<li>
+<code><a href="../reference/canonicalize.html">canonicalize_locations()</a></code> rejects <code>NA</code> in <code>loc_id</code>, and <code><a href="../reference/canonicalize.html">canonicalize_observations()</a></code> accepts an all-<code>NA</code> <code>censored</code> column.</li>
+</ul></div>
+<div class="section level3">
+<h3 id="data-and-documentation-0-3-0">Data and documentation<a class="anchor" aria-label="anchor" href="#data-and-documentation-0-3-0"></a></h3>
+<ul><li>
+<code>observations_sim</code> has a new <code>source</code> column naming each observation’s data stream. <code>latent_params_sim</code> also records <code>beta_bs</code> and <code>over_report</code>. New datasets: <code>observations_sim_noiseless</code> and <code>fit_sim_noiseless</code>.</li>
+<li>New vignettes: “Included Example Datasets and Data Validation”, “Fit Inspection and Stan Diagnostics”, “Model Evaluation &amp; PSIS-LOO Cross-Validation”, “Numerical Methods and Approximations”, and “Building Prediction Targets”.</li>
+<li>New demos: <code>demo("imuGAP", package = "imuGAP")</code> and <code>demo("observations_vs_latent", package = "imuGAP")</code>.</li>
+</ul></div>
+<div class="section level3">
+<h3 id="internal-changes-0-3-0">Internal changes<a class="anchor" aria-label="anchor" href="#internal-changes-0-3-0"></a></h3>
+<ul><li>Stan models are assembled from modular includes and named <code>&lt;time&gt;_&lt;offsets&gt;_&lt;guesser&gt;_&lt;solver&gt;_&lt;link&gt;</code> (or <code>&lt;time&gt;_single_&lt;link&gt;</code> for one location).</li>
+<li>Dose transitions, linear predictors, and the offset basis are computed more efficiently, and the likelihood is split into uncensored, right-censored, and left-censored parts.</li>
+<li>The repository gains a benchmarking suite (<code>data-raw/benchmarks/</code>) comparing solvers and hierarchy depths, and <code>just</code> recipes that generate diagrams, data, and documentation.</li>
 </ul></div>
 </div>
     <div class="section level2">
