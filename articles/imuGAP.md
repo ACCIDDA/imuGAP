@@ -350,19 +350,19 @@ series_preds <- predict(object = fit_sim, target = series_target, posterior_size
 #> sub-sample of 100 posterior draws and does not check whether it is adequate
 #> (chain mixing, effective sample size); verify sufficiency statistics yourself
 #> 
-#>  Elapsed Time: 0.014 seconds (Generated Quantities)
+#>  Elapsed Time: 0.01 seconds (Generated Quantities)
 predict_sim <- predict(object = fit_sim, target = target_sim, posterior_size = 100)
 #> Warning in subset_draws_tail(draws_array, posterior_size): predict() is using a
 #> sub-sample of 100 posterior draws and does not check whether it is adequate
 #> (chain mixing, effective sample size); verify sufficiency statistics yourself
 #> 
-#>  Elapsed Time: 0.015 seconds (Generated Quantities)
+#>  Elapsed Time: 0.01 seconds (Generated Quantities)
 predict_groups <- predict(object = fit_sim, target = target_groups, posterior_size = 100)
 #> Warning in subset_draws_tail(draws_array, posterior_size): predict() is using a
 #> sub-sample of 100 posterior draws and does not check whether it is adequate
 #> (chain mixing, effective sample size); verify sufficiency statistics yourself
 #> 
-#>  Elapsed Time: 0.012 seconds (Generated Quantities)
+#>  Elapsed Time: 0.008 seconds (Generated Quantities)
 predict_sim
 #> An imuGAP predictions object (`imugap_predict`):
 #>   Targets:   952 target observations across 28 locations

@@ -215,7 +215,7 @@ predict_sim <- predict(
 #> sub-sample of 100 posterior draws and does not check whether it is adequate
 #> (chain mixing, effective sample size); verify sufficiency statistics yourself
 #> 
-#>  Elapsed Time: 0.014 seconds (Generated Quantities)
+#>  Elapsed Time: 0.01 seconds (Generated Quantities)
 predict_sim_2layer <- predict(
   object = fit_sim_2layer,
   target = target_sim[
@@ -228,7 +228,7 @@ predict_sim_2layer <- predict(
 #> sub-sample of 100 posterior draws and does not check whether it is adequate
 #> (chain mixing, effective sample size); verify sufficiency statistics yourself
 #> 
-#>  Elapsed Time: 0.004 seconds (Generated Quantities)
+#>  Elapsed Time: 0.003 seconds (Generated Quantities)
 predict_sim_1layer <- predict(
   object = fit_sim_1layer,
   target = target_sim[
@@ -241,7 +241,7 @@ predict_sim_1layer <- predict(
 #> sub-sample of 100 posterior draws and does not check whether it is adequate
 #> (chain mixing, effective sample size); verify sufficiency statistics yourself
 #> 
-#>  Elapsed Time: 0.001 seconds (Generated Quantities)
+#>  Elapsed Time: 0 seconds (Generated Quantities)
 
 predict_sim_2layer
 #> An imuGAP predictions object (`imugap_predict`):

@@ -48,6 +48,7 @@ across both local development and GitHub Actions CI:
 | `just demos [name=""]` | Reinstall, then run every demo in `demo/00Index` (or only the named one) | *(compound: install + `demo(..., ask = FALSE)`)* |
 | `just test` | Run complete unit test suite via `testthat` / `devtools` | `Rscript -e "devtools::test()"` |
 | `just test-fast` | Run tests, stopping on first failure | `Rscript -e "devtools::test(stop_on_failure = TRUE)"` |
+| `just test-stan` | Run Stan harness tests on an R-only install (no full model compilation) | *(compound: stripped install + [`testthat::test_dir()`](https://testthat.r-lib.org/reference/test_dir.html))* |
 | `just coverage` | Measure test coverage via `covr` | `Rscript -e "covr::package_coverage()"` |
 | `just spell` | Check spelling across docs and vignettes via `spelling` | `Rscript -e "spelling::spell_check_package()"` |
 | `just render` | Render all vignettes to HTML and PDF | `Rscript -e "rmarkdown::render(...)"` |
@@ -63,6 +64,28 @@ across both local development and GitHub Actions CI:
 | `just check-cran` | Check package archive using strict CRAN settings | `R CMD check imuGAP_*.tar.gz --as-cran` |
 
 ------------------------------------------------------------------------
+
+### Faster local builds
+
+Compiling the Stan models dominates the build. Add `MAKEFLAGS=-j6` (or a
+number that suits your cores and memory; each model needs a few GB) to
+`~/.R/Makevars` to compile them in parallel. Test files also run in
+parallel; set the `TESTTHAT_CPUS` environment variable to choose how
+many.
+
+### Stale compiled models
+
+`make` does not track the generated Stan headers
+(`src/stanExports_*.h`), so after you edit or pull changes to
+`inst/stan/`, a rebuild can keep the old compiled models. Tests or
+[`predict()`](https://rdrr.io/r/stats/predict.html) may then give wrong
+results (for example, all zeros) even though the Stan source is correct.
+Delete the compiled objects and rebuild:
+
+``` sh
+rm -f src/*.o src/*.so src/*.dll
+just install
+```
 
 ## Code Coverage and Spell Checking
 
@@ -787,7 +810,10 @@ validation:
 1.  **`R-CMD-check`**: Runs `R CMD check --as-cran` across Ubuntu,
     macOS, and Windows on R release, oldrel, and devel (9 jobs), using
     shared build artifacts from `just data-fit`, `just diagrams`, and
-    `just docs`.
+    `just docs`. A separate `stan-tests` job runs `just test-stan`; the
+    check jobs skip the Stan harness tests. On pull requests the check
+    jobs also skip the vignettes, which `pkgdown` renders; pushes to
+    `main` run the full check.
 2.  **`lint`**: Runs `just lint` (verifying `air format . --check` and
     [`lintr::lint_package()`](https://lintr.r-lib.org/reference/lint.html)).
 3.  **`test-coverage`**: Computes code coverage with `covr` and uploads

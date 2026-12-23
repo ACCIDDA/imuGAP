@@ -269,15 +269,16 @@
 <span id="cb2-5"><a href="#cb2-5" tabindex="-1"></a><span class="ex">just</span> install       <span class="co"># Install package into R library</span></span>
 <span id="cb2-6"><a href="#cb2-6" tabindex="-1"></a><span class="ex">just</span> test          <span class="co"># Run full test suite</span></span>
 <span id="cb2-7"><a href="#cb2-7" tabindex="-1"></a><span class="ex">just</span> test-fast     <span class="co"># Run test suite, stopping on first failure</span></span>
-<span id="cb2-8"><a href="#cb2-8" tabindex="-1"></a><span class="ex">just</span> coverage      <span class="co"># Check code coverage (covr)</span></span>
-<span id="cb2-9"><a href="#cb2-9" tabindex="-1"></a><span class="ex">just</span> spell         <span class="co"># Check spelling across docs and vignettes (spelling)</span></span>
-<span id="cb2-10"><a href="#cb2-10" tabindex="-1"></a><span class="ex">just</span> render        <span class="co"># Render HTML and PDF vignettes</span></span>
-<span id="cb2-11"><a href="#cb2-11" tabindex="-1"></a><span class="ex">just</span> site          <span class="co"># Fast build of pkgdown site into docs/ (no reinstall)</span></span>
-<span id="cb2-12"><a href="#cb2-12" tabindex="-1"></a><span class="ex">just</span> site-quick    <span class="co"># Alias for fast site build</span></span>
-<span id="cb2-13"><a href="#cb2-13" tabindex="-1"></a><span class="ex">just</span> site-full     <span class="co"># Full build of pkgdown site with package reinstall</span></span>
-<span id="cb2-14"><a href="#cb2-14" tabindex="-1"></a><span class="ex">just</span> site-preview <span class="pp">[</span><span class="ss">item</span><span class="pp">]</span>  <span class="co"># Preview site on localhost:8000 (targeted re-render: e.g. just site-preview imuGAP)</span></span>
-<span id="cb2-15"><a href="#cb2-15" tabindex="-1"></a><span class="ex">just</span> check-cran           <span class="co"># Run R CMD check --as-cran</span></span>
-<span id="cb2-16"><a href="#cb2-16" tabindex="-1"></a><span class="ex">just</span> demos <span class="pp">[</span><span class="ss">name</span><span class="pp">]</span>         <span class="co"># Reinstall, then run all demos (or only the named one)</span></span></code></pre></div>
+<span id="cb2-8"><a href="#cb2-8" tabindex="-1"></a><span class="ex">just</span> test-stan     <span class="co"># Run Stan harness tests without compiling the full models</span></span>
+<span id="cb2-9"><a href="#cb2-9" tabindex="-1"></a><span class="ex">just</span> coverage      <span class="co"># Check code coverage (covr)</span></span>
+<span id="cb2-10"><a href="#cb2-10" tabindex="-1"></a><span class="ex">just</span> spell         <span class="co"># Check spelling across docs and vignettes (spelling)</span></span>
+<span id="cb2-11"><a href="#cb2-11" tabindex="-1"></a><span class="ex">just</span> render        <span class="co"># Render HTML and PDF vignettes</span></span>
+<span id="cb2-12"><a href="#cb2-12" tabindex="-1"></a><span class="ex">just</span> site          <span class="co"># Fast build of pkgdown site into docs/ (no reinstall)</span></span>
+<span id="cb2-13"><a href="#cb2-13" tabindex="-1"></a><span class="ex">just</span> site-quick    <span class="co"># Alias for fast site build</span></span>
+<span id="cb2-14"><a href="#cb2-14" tabindex="-1"></a><span class="ex">just</span> site-full     <span class="co"># Full build of pkgdown site with package reinstall</span></span>
+<span id="cb2-15"><a href="#cb2-15" tabindex="-1"></a><span class="ex">just</span> site-preview <span class="pp">[</span><span class="ss">item</span><span class="pp">]</span>  <span class="co"># Preview site on localhost:8000 (targeted re-render: e.g. just site-preview imuGAP)</span></span>
+<span id="cb2-16"><a href="#cb2-16" tabindex="-1"></a><span class="ex">just</span> check-cran           <span class="co"># Run R CMD check --as-cran</span></span>
+<span id="cb2-17"><a href="#cb2-17" tabindex="-1"></a><span class="ex">just</span> demos <span class="pp">[</span><span class="ss">name</span><span class="pp">]</span>         <span class="co"># Reinstall, then run all demos (or only the named one)</span></span></code></pre></div>
 </div>
 </div>
 
