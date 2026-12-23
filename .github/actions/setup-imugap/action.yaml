@@ -8,7 +8,7 @@ description: >
 
 inputs:
   compile-jobs:
-    description: 'Parallel compile jobs for make (empty: one per core).'
+    description: 'Parallel compile jobs for make (empty: one per core, at most three).'
     required: false
     default: ''
   r-version:
@@ -93,8 +93,10 @@ runs:
     - name: Configure parallel compilation
       shell: bash
       run: |
+        cores="$(nproc 2>/dev/null || sysctl -n hw.ncpu 2>/dev/null || echo 2)"
+        # each model needs up to ~4 GB to compile, and the runners have 16 GB or less
         jobs="${{ inputs.compile-jobs }}"
-        jobs="${jobs:-$(nproc 2>/dev/null || sysctl -n hw.ncpu 2>/dev/null || echo 2)}"
+        jobs="${jobs:-$(( cores < 3 ? cores : 3 ))}"
         echo "MAKEFLAGS=-j${jobs}" >> "$GITHUB_ENV"
         # debug symbols cost compile time and memory, and CI never uses them
         mkdir -p ~/.R
