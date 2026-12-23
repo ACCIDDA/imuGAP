@@ -2,6 +2,10 @@ PKG := "imuGAP"
 VERSION := `Rscript -e "cat(read.dcf('DESCRIPTION')[,'Version'])"`
 TARBALL := PKG + "_" + VERSION + ".tar.gz"
 
+# `load_all()` otherwise appends `-O0` when it compiles the models, and later recipes reuse those
+# slow objects (fits take over ten times longer). Set it to "true" to build for debugging.
+export PKG_BUILD_EXTRA_FLAGS := env_var_or_default("PKG_BUILD_EXTRA_FLAGS", "false")
+
 default: format lint docs test
 
 [unix]
