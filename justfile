@@ -129,7 +129,7 @@ test-stan:
 	sed '/^useDynLib/d' NAMESPACE > "$work/pkg/NAMESPACE"
 	R CMD INSTALL --no-docs --library="$work/lib" "$work/pkg"
 	cd "$work/pkg"
-	export R_LIBS="$work/lib${R_LIBS:+:$R_LIBS}" CI=true TESTTHAT_CPUS="${TESTTHAT_CPUS:-4}"
+	export R_LIBS="$work/lib${R_LIBS:+:$R_LIBS}" CI=true NOT_CRAN=true TESTTHAT_CPUS="${TESTTHAT_CPUS:-4}"
 	unset IMUGAP_SKIP_STAN_TESTS
 	Rscript - <<'EOF'
 	library(testthat)

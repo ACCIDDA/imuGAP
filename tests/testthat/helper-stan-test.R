@@ -98,11 +98,12 @@ skip_if_stan_unchanged <- function(include_relpaths) {
 }
 
 compile_stan_harness <- function(stan_code) {
-  if (
-    .Platform$OS.type == "windows" &&
-      !identical(Sys.getenv("IMUGAP_TEST_STAN_FORCE"), "true")
-  ) {
-    testthat::skip("Dynamic Stan compilation skipped on Windows during check")
+  if (!identical(Sys.getenv("IMUGAP_TEST_STAN_FORCE"), "true")) {
+    # each harness is a fresh C++ compile, far beyond the CRAN check time budget
+    testthat::skip_on_cran()
+    if (.Platform$OS.type == "windows") {
+      testthat::skip("Dynamic Stan compilation skipped on Windows during check")
+    }
   }
 
   stan_dir <- find_stan_include_dir()

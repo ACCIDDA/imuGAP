@@ -329,6 +329,7 @@ When adding or refactoring Stan include files, create unit tests following these
   * **1D Array Wrapping**: Wrap 1D integer/numeric arrays in `data` with `as.array()` (e.g. `obs_to_weights_bounds = as.array(1L)`) so Rstan does not collapse them into scalars.
 * **Smart Change-Detection Caching**:
   * Guard every Stan test block with `skip_if_not_installed("rstan")` and `skip_if_stan_unchanged(target)`.
+  * `compile_stan_harness()` skips on CRAN (`skip_on_cran()`), since each harness is a fresh C++ compile. Outside `devtools::test()` and `just test-stan`, set `NOT_CRAN=true` to run the harnesses.
   * In **local development**, `skip_if_stan_unchanged()` caches MD5 hashes in `tempdir()` to skip model recompilation (~20–25s per model) when the tested Stan files have not changed.
   * During **full checks** (`R CMD check`, `_R_CHECK_PACKAGE_NAME_`, or `CI`), caching is completely bypassed; tests run unconditionally and do not read or write the local cache.
 
