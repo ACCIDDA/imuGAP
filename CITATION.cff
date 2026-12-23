@@ -5,11 +5,11 @@ abstract: >-
   Fits Bayesian hierarchical models of vaccine coverage by
   location, birth cohort, and age with a latent survival-style process
   decomposing coverage into a lifetime propensity to vaccinate and a
-  time-varying force of vaccination. Supports random effects at three 
-  hierarchical spatial units, and is implemented in Stan via rstan.
+  time-varying force of vaccination. Supports random effects over
+  location hierarchies of any depth, and is implemented in Stan via rstan.
 type: software
-version: "0.1.0"
-date-released: "2026-05-22"
+version: "0.3.0"
+date-released: "2026-12-23"
 license: MIT
 repository-code: "https://github.com/ACCIDDA/imuGAP"
 url: "https://accidda.github.io/imuGAP/"
