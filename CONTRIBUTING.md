@@ -87,6 +87,15 @@ rm -f src/*.o src/*.so src/*.dll
 just install
 ```
 
+### Unoptimized compiled models
+
+`devtools::load_all()` and `devtools::test()` compile with `-O0` by
+default, which makes fitting more than ten times slower, and later
+builds reuse those objects. The `just` recipes set
+`PKG_BUILD_EXTRA_FLAGS=false` to avoid this. If you build outside
+`just`, set it yourself, for example in `~/.Renviron`. Delete the
+compiled objects, as above, to replace any unoptimized ones.
+
 ## Code Coverage and Spell Checking
 
 ### 1. Code Coverage (`covr`)

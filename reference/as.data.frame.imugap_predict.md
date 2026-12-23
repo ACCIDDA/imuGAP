@@ -58,10 +58,10 @@ df <- as.data.frame(predict_sim)
 head(df)
 #>    iteration chain obs_c_id loc_id age_min age_max cohort  dose  coverage
 #>        <int> <int>    <int> <char>   <int>   <int>  <int> <int>     <num>
-#> 1:         1     1        1  State       2       3     28     1 0.8848360
-#> 2:         2     1        1  State       2       3     28     1 0.8844436
-#> 3:         3     1        1  State       2       3     28     1 0.8848088
-#> 4:         4     1        1  State       2       3     28     1 0.8886163
-#> 5:         5     1        1  State       2       3     28     1 0.8835491
-#> 6:         1     2        1  State       2       3     28     1 0.8828872
+#> 1:         1     1        1  State       2       3     28     1 0.8811970
+#> 2:         2     1        1  State       2       3     28     1 0.8871294
+#> 3:         3     1        1  State       2       3     28     1 0.8785741
+#> 4:         4     1        1  State       2       3     28     1 0.8862998
+#> 5:         5     1        1  State       2       3     28     1 0.8853107
+#> 6:         1     2        1  State       2       3     28     1 0.8806655
 ```

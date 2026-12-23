@@ -158,6 +158,10 @@
 <div class="sourceCode" id="cb1"><pre class="sourceCode sh"><code class="sourceCode bash"><span id="cb1-1"><a href="#cb1-1" tabindex="-1"></a><span class="fu">rm</span> <span class="at">-f</span> src/<span class="pp">*</span>.o src/<span class="pp">*</span>.so src/<span class="pp">*</span>.dll</span>
 <span id="cb1-2"><a href="#cb1-2" tabindex="-1"></a><span class="ex">just</span> install</span></code></pre></div>
 </div>
+<div class="section level3">
+<h3 id="unoptimized-compiled-models">Unoptimized compiled models<a class="anchor" aria-label="anchor" href="#unoptimized-compiled-models"></a></h3>
+<p><code>devtools::load_all()</code> and <code>devtools::test()</code> compile with <code>-O0</code> by default, which makes fitting more than ten times slower, and later builds reuse those objects. The <code>just</code> recipes set <code>PKG_BUILD_EXTRA_FLAGS=false</code> to avoid this. If you build outside <code>just</code>, set it yourself, for example in <code>~/.Renviron</code>. Delete the compiled objects, as above, to replace any unoptimized ones.</p>
+</div>
 </div>
 <div class="section level2">
 <h2 id="code-coverage-and-spell-checking">Code Coverage and Spell Checking<a class="anchor" aria-label="anchor" href="#code-coverage-and-spell-checking"></a></h2>

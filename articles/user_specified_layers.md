@@ -135,16 +135,16 @@ fit_sim_2layer
 #> post-warmup draws per chain=125, total post-warmup draws=500.
 #> 
 #>                 mean se_mean   sd  2.5%   50% 97.5% n_eff Rhat
-#> beta_bs[1]     -1.68    0.00 0.03 -1.75 -1.68 -1.62  1096    1
-#> beta_bs[2]     -1.89    0.00 0.05 -1.99 -1.88 -1.78   978    1
-#> beta_bs[3]     -2.50    0.00 0.09 -2.68 -2.50 -2.34   890    1
-#> beta_bs[4]     -3.36    0.00 0.11 -3.59 -3.36 -3.14   960    1
-#> beta_bs[5]     -2.63    0.00 0.10 -2.82 -2.63 -2.45   976    1
-#> sigma_layer[1]  0.68    0.01 0.34  0.25  0.59  1.50   547    1
-#> lambda_raw[1]   0.99    0.00 0.03  0.94  0.99  1.04   999    1
-#> lambda_raw[2]   1.03    0.00 0.02  1.00  1.03  1.06   902    1
+#> beta_bs[1]     -1.68    0.00 0.03 -1.75 -1.68 -1.61  1005 1.00
+#> beta_bs[2]     -1.89    0.00 0.06 -1.99 -1.89 -1.78   314 1.02
+#> beta_bs[3]     -2.51    0.00 0.09 -2.69 -2.51 -2.33   845 1.00
+#> beta_bs[4]     -3.36    0.00 0.11 -3.59 -3.35 -3.13   763 1.00
+#> beta_bs[5]     -2.64    0.01 0.10 -2.84 -2.63 -2.46   108 1.04
+#> sigma_layer[1]  0.72    0.08 0.41  0.24  0.61  1.90    28 1.14
+#> lambda_raw[1]   0.99    0.00 0.03  0.93  0.99  1.04  1008 1.00
+#> lambda_raw[2]   1.03    0.00 0.01  1.00  1.02  1.06   746 1.01
 #> 
-#> Samples were drawn using NUTS(diag_e) at Wed Dec 23 07:21:51 2026.
+#> Samples were drawn using NUTS(diag_e) at Wed Dec 23 07:22:13 2026.
 #> For each parameter, n_eff is a crude measure of effective sample size,
 #> and Rhat is the potential scale reduction factor on split chains (at 
 #> convergence, Rhat=1).
@@ -215,7 +215,7 @@ predict_sim <- predict(
 #> sub-sample of 100 posterior draws and does not check whether it is adequate
 #> (chain mixing, effective sample size); verify sufficiency statistics yourself
 #> 
-#>  Elapsed Time: 0.011 seconds (Generated Quantities)
+#>  Elapsed Time: 0.014 seconds (Generated Quantities)
 predict_sim_2layer <- predict(
   object = fit_sim_2layer,
   target = target_sim[
@@ -228,7 +228,7 @@ predict_sim_2layer <- predict(
 #> sub-sample of 100 posterior draws and does not check whether it is adequate
 #> (chain mixing, effective sample size); verify sufficiency statistics yourself
 #> 
-#>  Elapsed Time: 0.003 seconds (Generated Quantities)
+#>  Elapsed Time: 0.004 seconds (Generated Quantities)
 predict_sim_1layer <- predict(
   object = fit_sim_1layer,
   target = target_sim[
@@ -241,7 +241,7 @@ predict_sim_1layer <- predict(
 #> sub-sample of 100 posterior draws and does not check whether it is adequate
 #> (chain mixing, effective sample size); verify sufficiency statistics yourself
 #> 
-#>  Elapsed Time: 0 seconds (Generated Quantities)
+#>  Elapsed Time: 0.001 seconds (Generated Quantities)
 
 predict_sim_2layer
 #> An imuGAP predictions object (`imugap_predict`):
