@@ -36,6 +36,8 @@ jobs:
         with:
           extra-packages: any::pkgdown, any::roxygen2, any::roxyglobals, any::pkgload
           needs: website
+          # four concurrent model compiles exhaust the runner's memory here
+          compile-jobs: '2'
           generate-docs: 'false'
           generate-diagrams: 'false'
 
@@ -45,6 +47,9 @@ jobs:
       # (otherwise it fails with "object 'fit_sim' not found", #64).
       - name: Build site
         shell: bash
+        env:
+          # keep pkgbuild from adding debug flags when load_all() compiles the models
+          PKG_BUILD_EXTRA_FLAGS: "false"
         run: just site-full
 
       - name: Deploy to GitHub pages

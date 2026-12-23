@@ -7,6 +7,10 @@ description: >
   cmdstanr caution) that was otherwise copy-pasted across the workflows.
 
 inputs:
+  compile-jobs:
+    description: 'Parallel compile jobs for make (empty: one per core).'
+    required: false
+    default: ''
   r-version:
     description: 'R version to install (passed to setup-r).'
     required: false
@@ -89,8 +93,9 @@ runs:
     - name: Configure parallel compilation
       shell: bash
       run: |
-        cores="$(nproc 2>/dev/null || sysctl -n hw.ncpu 2>/dev/null || echo 2)"
-        echo "MAKEFLAGS=-j${cores}" >> "$GITHUB_ENV"
+        jobs="${{ inputs.compile-jobs }}"
+        jobs="${jobs:-$(nproc 2>/dev/null || sysctl -n hw.ncpu 2>/dev/null || echo 2)}"
+        echo "MAKEFLAGS=-j${jobs}" >> "$GITHUB_ENV"
         # debug symbols cost compile time and memory, and CI never uses them
         mkdir -p ~/.R
         echo "CXX17FLAGS += -g0" >> ~/.R/Makevars
