@@ -139,16 +139,15 @@ runs:
       if: inputs.cache-stan == 'true'
       uses: actions/cache@v5
       with:
-        # build output only: restoring tracked files (Makevars*, RcppExports.cpp)
-        # from an older cache via restore-keys would overwrite the checkout
+        # build output only, so a restore never overwrites tracked files. No
+        # restore-keys: objects from other Stan sources can survive the rebuild,
+        # because make does not track the generated headers
         path: |
           src/*.o
           src/*.so
           src/*.dll
           src/stanExports_*
         key: ${{ runner.os }}-r${{ inputs.r-version }}-stan-${{ hashFiles('inst/stan/**/*.stan', 'src/**/*.stan') }}
-        restore-keys: |
-          ${{ runner.os }}-r${{ inputs.r-version }}-stan-
 
     # fit_sim* are gitignored and
     # regenerated on build (#64). R CMD check, the vignette, the examples, and
