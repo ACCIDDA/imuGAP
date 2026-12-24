@@ -371,7 +371,7 @@ series_preds <- predict(
 #> (chain mixing, effective sample size); verify sufficiency statistics
 #>   yourself
 #> 
-#>  Elapsed Time: 0.01 seconds (Generated Quantities)
+#>  Elapsed Time: 0.011 seconds (Generated Quantities)
 predict_sim <- predict(
   object = fit_sim,
   target = target_sim,
@@ -383,7 +383,7 @@ predict_sim <- predict(
 #> (chain mixing, effective sample size); verify sufficiency statistics
 #>   yourself
 #> 
-#>  Elapsed Time: 0.01 seconds (Generated Quantities)
+#>  Elapsed Time: 0.011 seconds (Generated Quantities)
 predict_groups <- predict(
   object = fit_sim,
   target = target_groups,
@@ -395,7 +395,7 @@ predict_groups <- predict(
 #> (chain mixing, effective sample size); verify sufficiency statistics
 #>   yourself
 #> 
-#>  Elapsed Time: 0.008 seconds (Generated Quantities)
+#>  Elapsed Time: 0.01 seconds (Generated Quantities)
 predict_sim
 #> An imuGAP predictions object (`imugap_predict`):
 #>   Targets:   952 target observations across 28 locations

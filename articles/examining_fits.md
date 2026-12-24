@@ -535,7 +535,7 @@ pred_noisy <- predict(fit_sim, target = target_state, posterior_size = 100)
 ```
 
     #> 
-    #>  Elapsed Time: 0.009 seconds (Generated Quantities)
+    #>  Elapsed Time: 0.01 seconds (Generated Quantities)
 
 **Show plot code**
 
@@ -549,7 +549,7 @@ pred_noiseless <- predict(
 ```
 
     #> 
-    #>  Elapsed Time: 0.008 seconds (Generated Quantities)
+    #>  Elapsed Time: 0.01 seconds (Generated Quantities)
 
 **Show plot code**
 

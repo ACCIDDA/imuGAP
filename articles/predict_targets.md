@@ -328,7 +328,7 @@ preds <- predict(fit_sim, adjusted, posterior_size = 100)
 #> (chain mixing, effective sample size); verify sufficiency statistics
 #>   yourself
 #> 
-#>  Elapsed Time: 0.008 seconds (Generated Quantities)
+#>  Elapsed Time: 0.01 seconds (Generated Quantities)
 summary(preds)
 #>    obs_c_id               loc_id age_min age_max cohort  dose      mean
 #>       <int>               <char>   <int>   <int>  <int> <int>     <num>
