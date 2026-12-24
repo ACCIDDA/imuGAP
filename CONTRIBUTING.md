@@ -496,6 +496,25 @@ To ensure clean rendering across GitHub, `pkgdown`, and Pandoc HTML/PDF engines:
 
 ---
 
+## Releases and CRAN Submission
+
+Run these workflows from the Actions tab, on `main`:
+
+1. **`Release`**: publishes the source tarball for the version in `DESCRIPTION` as the
+   `v<version>-candidate` pre-release. It builds the documentation, diagrams, fitted data and
+   vignettes from scratch, and checks that the tarball installs. If the pre-release already
+   matches the latest commit, it does nothing; otherwise it moves the tag and replaces the
+   tarball. It fails if `v<version>` is already released from another commit.
+2. **`CRAN submission`** (type `CONFIRM`): runs `Release` as needed, checks that tarball with
+   `--as-cran`, uploads the same file to CRAN, keeps a copy as the `v<version>-submitted`
+   pre-release, and opens a tracking issue. The maintainer then confirms by email.
+3. **`Promote Release Candidate to Official Release`**: after CRAN accepts the package, turns
+   the submitted tarball into the `v<version>` release.
+
+To try the upload step without sending anything, run `just submit-cran <tarball> --dry-run`.
+
+---
+
 ## Pull Request and CI Workflows
 
 Every pull request triggers automated GitHub Actions workflows that delegate directly to `justfile` recipes for build, documentation, and validation:

@@ -1,20 +1,29 @@
 name: CRAN submission
 
+# Submits the release tarball for the current commit of main to CRAN, building
+# that release first if needed (see release.yaml).
 on:
-  release:
-    types: [prereleased]
   workflow_dispatch:
     inputs:
       confirmation:
-        description: 'Type "CONFIRM" to submit manually (skip via release: prereleased otherwise)'
+        description: 'Type "CONFIRM" to submit to CRAN'
         required: true
         default: ''
 
 permissions:
-  contents: write  # required to create candidate release tags and upload release assets
-  issues: write    # so the action can create a tracking issue with submission status
+  contents: write  # create release tags and upload release assets
+  issues: write    # open a tracking issue for the submission
 
 jobs:
+  confirm:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Require confirmation
+        if: github.event.inputs.confirmation != 'CONFIRM'
+        run: |
+          echo "::error::Set confirmation to 'CONFIRM' to submit to CRAN."
+          exit 1
+
   news-version-sync:
     runs-on: ubuntu-latest
     steps:
@@ -33,68 +42,50 @@ jobs:
             echo "::warning::NEWS.md has no '# imuGAP $VERSION' heading. Add one before the release lands on CRAN."
           fi
 
+  release:
+    needs: [confirm, news-version-sync]
+    uses: ./.github/workflows/release.yaml
+
   submit:
-    needs: news-version-sync
+    needs: release
     runs-on: ubuntu-latest
+    env:
+      GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
     steps:
+      - name: Refuse to resubmit an accepted version
+        if: needs.release.outputs.released == 'true'
+        run: |
+          echo "::error::${{ needs.release.outputs.tag }} is already the official release."
+          exit 1
+
       - uses: actions/checkout@v7
         with:
           fetch-depth: 0
 
-      # cache-stan is left off to match the prior workflow: the submission build
-      # is deliberately not seeded from a cached src/.
+      # dependencies only: the tarball is already built
       - name: Setup imuGAP CI environment
         uses: ./.github/actions/setup-imugap
         with:
-          extra-packages: any::rcmdcheck, any::roxygen2, any::roxyglobals, any::pkgload
+          extra-packages: any::rcmdcheck, any::desc, any::httr
           needs: check
+          bootstrap-namespace: 'false'
           cache-stan: 'false'
+          generate-data: 'false'
+          generate-docs: 'false'
+          generate-diagrams: 'false'
 
-      - name: Build package source tarball
-        id: build-tarball
-        shell: bash
-        run: |
-          VERSION=$(grep -E '^Version:' DESCRIPTION | sed -E 's/Version:[[:space:]]*//')
-          echo "Building source tarball for imuGAP v${VERSION}..."
-          R CMD build --resave-data=best --compact-vignettes=both .
-          TARBALL="imuGAP_${VERSION}.tar.gz"
-          if [ ! -f "$TARBALL" ]; then
-            TARBALL=$(ls -1 imuGAP_*.tar.gz 2>/dev/null | head -n 1)
-          fi
-          echo "Built tarball: $TARBALL"
-          echo "tarball=$TARBALL" >> "$GITHUB_OUTPUT"
-          echo "version=$VERSION" >> "$GITHUB_OUTPUT"
+      # provides checkbashisms; without it the check warns about configure scripts
+      - name: Install check tools
+        run: sudo apt-get update && sudo apt-get install -y devscripts
+
+      - name: Download the release tarball
+        run: gh release download "${{ needs.release.outputs.tag }}" --pattern '*.tar.gz'
+
+      - name: Check the tarball as CRAN will
+        run: just check-release
 
       - name: Submit to CRAN
-        uses: coatless-actions/cran-submission@v1
-        with:
-          pkg-directory: '.'
-          check-directory: 'check'
-          error-on: 'warning'
-          confirmation: ${{ github.event.inputs.confirmation }}
+        run: just submit-cran
 
-      - name: Create or overwrite candidate release tag
-        if: success()
-        env:
-          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-        shell: bash
-        run: |
-          VERSION="${{ steps.build-tarball.outputs.version }}"
-          TARBALL="${{ steps.build-tarball.outputs.tarball }}"
-          TAG_NAME="v${VERSION}-candidate"
-          RELEASE_TITLE="imuGAP v${VERSION} (CRAN Submission Candidate)"
-          
-          echo "Creating / updating candidate release tag: $TAG_NAME"
-          
-          # If the release tag already exists (e.g. resubmission), force update the git tag and overwrite asset
-          if gh release view "$TAG_NAME" >/dev/null 2>&1; then
-            echo "Candidate release $TAG_NAME exists. Force-updating git tag to commit ${{ github.sha }} and replacing tarball..."
-            git tag -f "$TAG_NAME" "${{ github.sha }}"
-            git push --force origin "$TAG_NAME"
-            
-            gh release edit "$TAG_NAME"               --title "$RELEASE_TITLE"               --notes "CRAN submission candidate built and submitted on $(date -u +'%Y-%m-%d %H:%M:%S UTC') from commit ${{ github.sha }} (Workflow run #${{ github.run_number }})."               --prerelease
-            gh release upload "$TAG_NAME" "$TARBALL" --clobber
-          else
-            echo "Creating new candidate pre-release $TAG_NAME with built source tarball..."
-            gh release create "$TAG_NAME" "$TARBALL"               --title "$RELEASE_TITLE"               --notes "CRAN submission candidate built and submitted on $(date -u +'%Y-%m-%d %H:%M:%S UTC') from commit ${{ github.sha }} (Workflow run #${{ github.run_number }})."               --prerelease               --target "${{ github.sha }}"
-          fi
+      - name: Record the submission
+        run: just release-record-submission

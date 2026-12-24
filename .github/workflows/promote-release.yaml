@@ -8,7 +8,7 @@ on:
         required: false
         default: ''
       cleanup_candidate:
-        description: 'Delete candidate pre-release after promotion?'
+        description: 'Delete candidate and submitted pre-releases after promotion?'
         type: boolean
         default: true
 
@@ -34,30 +34,36 @@ jobs:
           fi
           
           CANDIDATE_TAG="v${VERSION}-candidate"
+          SUBMITTED_TAG="v${VERSION}-submitted"
           FINAL_TAG="v${VERSION}"
-          
-          echo "Promoting $CANDIDATE_TAG to $FINAL_TAG..."
-          
-          # Check if candidate release exists
-          if ! gh release view "$CANDIDATE_TAG" >/dev/null 2>&1; then
-            echo "Error: Candidate release $CANDIDATE_TAG not found on GitHub." >&2
+
+          # promote what CRAN received; the candidate may have been rebuilt since
+          if gh release view "$SUBMITTED_TAG" >/dev/null 2>&1; then
+            SOURCE_TAG="$SUBMITTED_TAG"
+          elif gh release view "$CANDIDATE_TAG" >/dev/null 2>&1; then
+            SOURCE_TAG="$CANDIDATE_TAG"
+            echo "::warning::No $SUBMITTED_TAG release; promoting $CANDIDATE_TAG."
+          else
+            echo "Error: neither $SUBMITTED_TAG nor $CANDIDATE_TAG found on GitHub." >&2
             exit 1
           fi
-          
+
+          echo "Promoting $SOURCE_TAG to $FINAL_TAG..."
+
           # Download the source tarball from the candidate release
           mkdir -p /tmp/release-asset/
-          gh release download "$CANDIDATE_TAG" --pattern "*.tar.gz" --dir /tmp/release-asset/
+          gh release download "$SOURCE_TAG" --pattern "*.tar.gz" --dir /tmp/release-asset/
           TARBALL=$(ls -1 /tmp/release-asset/*.tar.gz 2>/dev/null | head -n 1)
           
           if [ ! -f "$TARBALL" ]; then
-            echo "Error: No .tar.gz source artifact found in candidate release $CANDIDATE_TAG." >&2
+            echo "Error: No .tar.gz source artifact found in release $SOURCE_TAG." >&2
             exit 1
           fi
           
-          echo "Found candidate source tarball: $TARBALL"
+          echo "Found source tarball: $TARBALL"
           
-          # Get target commit from candidate tag
-          TARGET_COMMIT=$(git rev-list -n 1 "$CANDIDATE_TAG")
+          # Get target commit from the source tag
+          TARGET_COMMIT=$(git rev-list -n 1 "$SOURCE_TAG")
           echo "Target commit for official release: $TARGET_COMMIT"
           
           # Create permanent production git tag
@@ -74,10 +80,12 @@ jobs:
             gh release create "$FINAL_TAG" "$TARBALL"               --title "imuGAP v${VERSION}"               --notes "Official CRAN release for imuGAP v${VERSION} accepted on $(date -u +'%Y-%m-%d'). Built from commit ${TARGET_COMMIT}."               --target "$TARGET_COMMIT"               --latest
           fi
           
-          # Clean up candidate release if requested
+          # Clean up the pre-releases if requested
           if [ "${{ github.event.inputs.cleanup_candidate }}" = "true" ]; then
-            echo "Deleting temporary candidate release and tag: $CANDIDATE_TAG..."
-            gh release delete "$CANDIDATE_TAG" --yes --cleanup-tag || true
+            for TAG in "$CANDIDATE_TAG" "$SUBMITTED_TAG"; do
+              echo "Deleting temporary release and tag: $TAG..."
+              gh release delete "$TAG" --yes --cleanup-tag || true
+            done
           fi
-          
+
           echo "Successfully promoted imuGAP v${VERSION} to official release!"

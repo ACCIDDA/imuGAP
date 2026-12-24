@@ -33,6 +33,10 @@ inputs:
     description: 'Regenerate the gitignored fitted-data artifacts via data-raw/fit_data.R.'
     required: false
     default: 'true'
+  cache-data:
+    description: 'Reuse cached fitted data (false: always regenerate it).'
+    required: false
+    default: 'true'
   generate-docs:
     description: 'Regenerate man/*.Rd via roxygen2::roxygenise().'
     required: false
@@ -161,7 +165,7 @@ runs:
     # cap the standalone workflows placed on this step now falls back to the job
     # default. Add a job-level `timeout-minutes` in the caller to re-bound it.
     - name: Cache fitted data artifacts
-      if: inputs.generate-data == 'true'
+      if: inputs.generate-data == 'true' && inputs.cache-data == 'true'
       id: cache-fit-data
       uses: actions/cache@v5
       with:
