@@ -127,6 +127,10 @@ This document provides concise instructions and rules for AI coding assistants w
   * Write vignettes directly to the user using active voice for actions (e.g. "You can fit the model to your data by calling `sampling()`...", "Specify your model options using `imugap_options()`...").
   * Avoid passive or impersonal constructions (e.g. avoid "Model fitting is executed via...", "Calculations are performed by...").
   * For visual presentations, diagrams, or rendered plots (where text describes something to see rather than an action the reader takes), introduce the visual directly (e.g. "The following diagram shows...", "The following plot compares...").
+* **Vignette Code Block Width**:
+  * Keep every line in rendered code blocks (code and output) to 80 characters or fewer, so that
+    blocks neither wrap nor scroll. Each vignette setup chunk sources
+    `inst/helpers/wrap_conditions.R` to break long messages, warnings, and errors.
 * **Vignette Plots & Dark Mode**:
   * Vignette plots must enforce a solid white background and black text (`dev.args = list(bg = "white")`, `thematic::thematic_off()`, and `ggplot2::theme_set(...)`).
 * **Vignette Mermaid Diagrams & PDF Support**:

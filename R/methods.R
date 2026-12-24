@@ -469,7 +469,7 @@ as.data.frame.imugap_predict <- function(
 # plain-language descriptions of the model name elements, used by `print.imugap_fit()`
 time_desc_map <- c(bspline = "B-spline over birth cohorts")
 offsets_desc_map <- c(
-  static = "static (one offset per location, constant dose uptake rates)"
+  static = "static (one per location, constant uptake)"
 )
 guesser_desc_map <- c(
   zero = "zero shift",
@@ -622,7 +622,7 @@ print.imugap_fit <- function(x, pars = NULL, ...) {
   if (!is.null(x$data)) {
     cat(sprintf(
       paste0(
-        "  Observations: %d total (%d uncensored, %d left-censored, ",
+        "  Observations: %d total (%d uncensored, %d left-, ",
         "%d right-censored)\n"
       ),
       n_obs_total,
@@ -698,7 +698,7 @@ print.imugap_fit <- function(x, pars = NULL, ...) {
     }
     if (length(omitted) > 0L) {
       cat(sprintf(
-        "\nOmitting %s; pass `pars = \"all\"` or `pars = c(...)` to display.\n",
+        "\nOmitting %s;\npass `pars = \"all\"` or `pars = c(...)` to display.\n",
         paste(omitted, collapse = ", ")
       ))
     }
@@ -793,7 +793,7 @@ print.imugap_predict <- function(x, ...) {
     ))
   }
   cat(
-    "\nUse summary() to compute quantiles or as.data.frame() to convert to a long table.\n"
+    "\nUse summary() to compute quantiles,\nor as.data.frame() to convert to a long table.\n"
   )
 
   invisible(x)

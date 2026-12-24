@@ -269,7 +269,10 @@ site-preview item="" port="8000": bootstrap-namespace docs
 	    url_path <- "index.html"
 	  } else {
 	    message(sprintf("Targeted build for article '%s'...", clean_item))
-	    pkgdown::build_article(clean_item)
+	    # render against the source tree, so edits to R code, helpers, and data show
+	    # without reinstalling the package
+	    pkgload::load_all(quiet = TRUE)
+	    pkgdown::build_article(clean_item, new_process = FALSE)
 	    url_path <- sprintf("articles/%s.html", clean_item)
 	  }
 	} else {
