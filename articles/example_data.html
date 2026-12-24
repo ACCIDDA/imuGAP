@@ -163,20 +163,24 @@ children).</p>
 <code><a href="../reference/canonicalize.html">canonicalize_locations()</a></code>:</p>
 <div class="sourceCode" id="cb2"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">canonical_locations</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/canonicalize.html">canonicalize_locations</a></span><span class="op">(</span><span class="va">locations_sim</span><span class="op">)</span></span>
-<span><span class="fu"><a href="https://rdrr.io/r/base/eval.html" class="external-link">local</a></span><span class="op">(</span><span class="op">{</span></span>
-<span>  <span class="va">op</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/options.html" class="external-link">options</a></span><span class="op">(</span>width <span class="op">=</span> <span class="fl">100</span><span class="op">)</span></span>
-<span>  <span class="fu"><a href="https://rdrr.io/r/base/on.exit.html" class="external-link">on.exit</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/options.html" class="external-link">options</a></span><span class="op">(</span><span class="va">op</span><span class="op">)</span><span class="op">)</span></span>
-<span>  <span class="fu"><a href="https://rdrr.io/r/base/print.html" class="external-link">print</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/utils/head.html" class="external-link">head</a></span><span class="op">(</span><span class="va">canonical_locations</span><span class="op">)</span><span class="op">)</span></span>
-<span><span class="op">}</span><span class="op">)</span></span>
+<span><span class="fu"><a href="https://rdrr.io/r/utils/head.html" class="external-link">head</a></span><span class="op">(</span><span class="va">canonical_locations</span><span class="op">)</span></span>
 <span><span class="co">#&gt; Key: &lt;layer, parent_id, loc_id&gt;</span></span>
-<span><span class="co">#&gt;                      loc_id population parent_id layer loc_c_id loc_cp_id layer_bound</span></span>
-<span><span class="co">#&gt;                      &lt;char&gt;      &lt;num&gt;    &lt;char&gt; &lt;int&gt;    &lt;int&gt;     &lt;int&gt;       &lt;int&gt;</span></span>
-<span><span class="co">#&gt; 1:                    State 2895.13333      &lt;NA&gt;     1        1        NA           1</span></span>
-<span><span class="co">#&gt; 2:                  Scruggs 1527.70000     State     2        2         1           1</span></span>
-<span><span class="co">#&gt; 3:                   Simone  746.63333     State     2        3         1           1</span></span>
-<span><span class="co">#&gt; 4:                   Watson  620.80000     State     2        4         1           1</span></span>
-<span><span class="co">#&gt; 5:        Blue Heron School  115.43333   Scruggs     3        5         2           1</span></span>
-<span><span class="co">#&gt; 6: Bluebird Learning Center   49.63333   Scruggs     3        6         2           1</span></span></code></pre></div>
+<span><span class="co">#&gt;                      loc_id population parent_id layer loc_c_id loc_cp_id</span></span>
+<span><span class="co">#&gt;                      &lt;char&gt;      &lt;num&gt;    &lt;char&gt; &lt;int&gt;    &lt;int&gt;     &lt;int&gt;</span></span>
+<span><span class="co">#&gt; 1:                    State 2895.13333      &lt;NA&gt;     1        1        NA</span></span>
+<span><span class="co">#&gt; 2:                  Scruggs 1527.70000     State     2        2         1</span></span>
+<span><span class="co">#&gt; 3:                   Simone  746.63333     State     2        3         1</span></span>
+<span><span class="co">#&gt; 4:                   Watson  620.80000     State     2        4         1</span></span>
+<span><span class="co">#&gt; 5:        Blue Heron School  115.43333   Scruggs     3        5         2</span></span>
+<span><span class="co">#&gt; 6: Bluebird Learning Center   49.63333   Scruggs     3        6         2</span></span>
+<span><span class="co">#&gt;    layer_bound</span></span>
+<span><span class="co">#&gt;          &lt;int&gt;</span></span>
+<span><span class="co">#&gt; 1:           1</span></span>
+<span><span class="co">#&gt; 2:           1</span></span>
+<span><span class="co">#&gt; 3:           1</span></span>
+<span><span class="co">#&gt; 4:           1</span></span>
+<span><span class="co">#&gt; 5:           1</span></span>
+<span><span class="co">#&gt; 6:           1</span></span></code></pre></div>
 <p><code><a href="../reference/canonicalize.html">canonicalize_locations()</a></code> introduces:</p>
 <ul>
 <li>
@@ -218,7 +222,14 @@ observation comes from (labeled in the scenario list above).
 </ul>
 <div class="sourceCode" id="cb3"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="fu"><a href="https://rdrr.io/r/utils/data.html" class="external-link">data</a></span><span class="op">(</span><span class="st">"observations_sim"</span>, package <span class="op">=</span> <span class="st">"imuGAP"</span><span class="op">)</span></span>
-<span><span class="fu"><a href="https://rdrr.io/r/utils/head.html" class="external-link">head</a></span><span class="op">(</span><span class="va">observations_sim</span><span class="op">[</span>, <span class="fu">.</span><span class="op">(</span><span class="va">obs_id</span>, <span class="va">loc_id</span>, <span class="va">positive</span>, <span class="va">sample_n</span>, <span class="va">censored</span>, <span class="va">source</span><span class="op">)</span><span class="op">]</span><span class="op">)</span></span>
+<span><span class="fu"><a href="https://rdrr.io/r/utils/head.html" class="external-link">head</a></span><span class="op">(</span><span class="va">observations_sim</span><span class="op">[</span>, <span class="fu">.</span><span class="op">(</span></span>
+<span>  <span class="va">obs_id</span>,</span>
+<span>  <span class="va">loc_id</span>,</span>
+<span>  <span class="va">positive</span>,</span>
+<span>  <span class="va">sample_n</span>,</span>
+<span>  <span class="va">censored</span>,</span>
+<span>  <span class="va">source</span></span>
+<span><span class="op">)</span><span class="op">]</span><span class="op">)</span></span>
 <span><span class="co">#&gt;    obs_id               loc_id positive sample_n censored        source</span></span>
 <span><span class="co">#&gt;     &lt;int&gt;               &lt;char&gt;    &lt;num&gt;    &lt;int&gt;    &lt;num&gt;        &lt;fctr&gt;</span></span>
 <span><span class="co">#&gt; 1:      1 Chickadee Elementary      142      155        0 school_kentry</span></span>
@@ -256,7 +267,10 @@ censored records for efficient block execution in Stan:</p>
 use. To keep identifiers such as <code>source</code> alongside each
 observation, set <code>drop_extra = FALSE</code>:</p>
 <div class="sourceCode" id="cb5"><pre class="downlit sourceCode r">
-<code class="sourceCode R"><span><span class="fu"><a href="../reference/canonicalize.html">canonicalize_observations</a></span><span class="op">(</span><span class="va">observations_sim</span>, drop_extra <span class="op">=</span> <span class="cn">FALSE</span><span class="op">)</span><span class="op">[</span>, <span class="va">.N</span>, by <span class="op">=</span> <span class="va">source</span><span class="op">]</span></span>
+<code class="sourceCode R"><span><span class="fu"><a href="../reference/canonicalize.html">canonicalize_observations</a></span><span class="op">(</span><span class="va">observations_sim</span>, drop_extra <span class="op">=</span> <span class="cn">FALSE</span><span class="op">)</span><span class="op">[</span>,</span>
+<span>  <span class="va">.N</span>,</span>
+<span>  by <span class="op">=</span> <span class="va">source</span></span>
+<span><span class="op">]</span></span>
 <span><span class="co">#&gt;             source     N</span></span>
 <span><span class="co">#&gt;             &lt;fctr&gt; &lt;int&gt;</span></span>
 <span><span class="co">#&gt; 1:   school_kentry   672</span></span>
@@ -330,20 +344,24 @@ mixture across ages:</p>
 <code class="sourceCode R"><span><span class="va">canonical_populations</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/canonicalize.html">canonicalize_populations</a></span><span class="op">(</span></span>
 <span>  <span class="va">populations_sim</span>, <span class="va">observations_sim</span>, <span class="va">locations_sim</span></span>
 <span><span class="op">)</span></span>
-<span><span class="fu"><a href="https://rdrr.io/r/base/eval.html" class="external-link">local</a></span><span class="op">(</span><span class="op">{</span></span>
-<span>  <span class="va">op</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/options.html" class="external-link">options</a></span><span class="op">(</span>width <span class="op">=</span> <span class="fl">100</span><span class="op">)</span></span>
-<span>  <span class="fu"><a href="https://rdrr.io/r/base/on.exit.html" class="external-link">on.exit</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/options.html" class="external-link">options</a></span><span class="op">(</span><span class="va">op</span><span class="op">)</span><span class="op">)</span></span>
-<span>  <span class="fu"><a href="https://rdrr.io/r/base/print.html" class="external-link">print</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/utils/head.html" class="external-link">head</a></span><span class="op">(</span><span class="va">canonical_populations</span><span class="op">)</span><span class="op">)</span></span>
-<span><span class="op">}</span><span class="op">)</span></span>
+<span><span class="fu"><a href="https://rdrr.io/r/utils/head.html" class="external-link">head</a></span><span class="op">(</span><span class="va">canonical_populations</span><span class="op">)</span></span>
 <span><span class="co">#&gt; Key: &lt;obs_c_id, loc_c_id, cohort, age, dose&gt;</span></span>
-<span><span class="co">#&gt;    obs_id               loc_id cohort   age  dose weight obs_c_id loc_c_id range_start</span></span>
-<span><span class="co">#&gt;     &lt;int&gt;               &lt;char&gt;  &lt;int&gt; &lt;int&gt; &lt;int&gt;  &lt;num&gt;    &lt;int&gt;    &lt;int&gt;       &lt;int&gt;</span></span>
-<span><span class="co">#&gt; 1:     15 Chickadee Elementary     15     5     2      1        1        8           1</span></span>
-<span><span class="co">#&gt; 2:     16 Chickadee Elementary     16     5     2      1        2        8           2</span></span>
-<span><span class="co">#&gt; 3:     17 Chickadee Elementary     17     5     2      1        3        8           3</span></span>
-<span><span class="co">#&gt; 4:     18 Chickadee Elementary     18     5     2      1        4        8           4</span></span>
-<span><span class="co">#&gt; 5:     19 Chickadee Elementary     19     5     2      1        5        8           5</span></span>
-<span><span class="co">#&gt; 6:     20 Chickadee Elementary     20     5     2      1        6        8           6</span></span></code></pre></div>
+<span><span class="co">#&gt;    obs_id               loc_id cohort   age  dose weight obs_c_id loc_c_id</span></span>
+<span><span class="co">#&gt;     &lt;int&gt;               &lt;char&gt;  &lt;int&gt; &lt;int&gt; &lt;int&gt;  &lt;num&gt;    &lt;int&gt;    &lt;int&gt;</span></span>
+<span><span class="co">#&gt; 1:     15 Chickadee Elementary     15     5     2      1        1        8</span></span>
+<span><span class="co">#&gt; 2:     16 Chickadee Elementary     16     5     2      1        2        8</span></span>
+<span><span class="co">#&gt; 3:     17 Chickadee Elementary     17     5     2      1        3        8</span></span>
+<span><span class="co">#&gt; 4:     18 Chickadee Elementary     18     5     2      1        4        8</span></span>
+<span><span class="co">#&gt; 5:     19 Chickadee Elementary     19     5     2      1        5        8</span></span>
+<span><span class="co">#&gt; 6:     20 Chickadee Elementary     20     5     2      1        6        8</span></span>
+<span><span class="co">#&gt;    range_start</span></span>
+<span><span class="co">#&gt;          &lt;int&gt;</span></span>
+<span><span class="co">#&gt; 1:           1</span></span>
+<span><span class="co">#&gt; 2:           2</span></span>
+<span><span class="co">#&gt; 3:           3</span></span>
+<span><span class="co">#&gt; 4:           4</span></span>
+<span><span class="co">#&gt; 5:           5</span></span>
+<span><span class="co">#&gt; 6:           6</span></span></code></pre></div>
 <hr>
 </div>
 </div>
@@ -359,14 +377,23 @@ safeguard model fitting against corrupted or incompatible inputs:</p>
 <code><a href="../reference/canonicalize.html">canonicalize_observations()</a></code> raises an informative
 error:</p>
 <div class="sourceCode" id="cb9"><pre class="downlit sourceCode r">
-<code class="sourceCode R"><span><span class="va">invalid_obs</span> <span class="op">&lt;-</span> <span class="fu">copy</span><span class="op">(</span><span class="va">observations_sim</span><span class="op">[</span>, <span class="fu">.</span><span class="op">(</span><span class="va">obs_id</span>, <span class="va">loc_id</span>, <span class="va">positive</span>, <span class="va">sample_n</span>, <span class="va">censored</span><span class="op">)</span><span class="op">]</span><span class="op">)</span></span>
+<code class="sourceCode R"><span><span class="va">invalid_obs</span> <span class="op">&lt;-</span> <span class="fu">copy</span><span class="op">(</span><span class="va">observations_sim</span><span class="op">[</span>, <span class="fu">.</span><span class="op">(</span></span>
+<span>  <span class="va">obs_id</span>,</span>
+<span>  <span class="va">loc_id</span>,</span>
+<span>  <span class="va">positive</span>,</span>
+<span>  <span class="va">sample_n</span>,</span>
+<span>  <span class="va">censored</span></span>
+<span><span class="op">)</span><span class="op">]</span><span class="op">)</span></span>
 <span><span class="va">invalid_obs</span><span class="op">[</span><span class="fl">1</span>, <span class="va">positive</span> <span class="op">:=</span> <span class="va">sample_n</span> <span class="op">+</span> <span class="fl">10</span><span class="op">]</span></span>
 <span></span>
 <span><span class="kw"><a href="https://rdrr.io/r/base/conditions.html" class="external-link">tryCatch</a></span><span class="op">(</span></span>
 <span>  <span class="fu"><a href="../reference/canonicalize.html">canonicalize_observations</a></span><span class="op">(</span><span class="va">invalid_obs</span><span class="op">)</span>,</span>
-<span>  error <span class="op">=</span> <span class="kw">function</span><span class="op">(</span><span class="va">e</span><span class="op">)</span> <span class="fu"><a href="https://rdrr.io/r/base/message.html" class="external-link">message</a></span><span class="op">(</span><span class="st">"Caught expected error: "</span>, <span class="va">e</span><span class="op">$</span><span class="va">message</span><span class="op">)</span></span>
+<span>  error <span class="op">=</span> <span class="kw">function</span><span class="op">(</span><span class="va">e</span><span class="op">)</span> <span class="fu"><a href="https://rdrr.io/r/base/message.html" class="external-link">message</a></span><span class="op">(</span><span class="st">"Caught expected error:\n"</span>, <span class="va">e</span><span class="op">$</span><span class="va">message</span><span class="op">)</span></span>
 <span><span class="op">)</span></span>
-<span><span class="co">#&gt; Caught expected error: `observations` column 'positive' must be &lt;= 'sample_n'; found 1 invalid row(s) with obs_id: 1; use `subset(observations, positive &gt; sample_n)` to resolve invalid entries</span></span></code></pre></div>
+<span><span class="co">#&gt; Caught expected error:</span></span>
+<span><span class="co">#&gt; `observations` column 'positive' must be &lt;= 'sample_n';</span></span>
+<span><span class="co">#&gt; found 1 invalid row(s) with obs_id: 1;</span></span>
+<span><span class="co">#&gt; use `subset(observations, positive &gt; sample_n)` to resolve invalid entries</span></span></code></pre></div>
 </div>
 <div class="section level4">
 <h4 id="hierarchy-invariant-enforcement">Hierarchy Invariant Enforcement<a class="anchor" aria-label="anchor" href="#hierarchy-invariant-enforcement"></a>
@@ -382,9 +409,13 @@ introduced, <code><a href="../reference/canonicalize.html">canonicalize_location
 <span></span>
 <span><span class="kw"><a href="https://rdrr.io/r/base/conditions.html" class="external-link">tryCatch</a></span><span class="op">(</span></span>
 <span>  <span class="fu"><a href="../reference/canonicalize.html">canonicalize_locations</a></span><span class="op">(</span><span class="va">invalid_locs</span><span class="op">)</span>,</span>
-<span>  error <span class="op">=</span> <span class="kw">function</span><span class="op">(</span><span class="va">e</span><span class="op">)</span> <span class="fu"><a href="https://rdrr.io/r/base/message.html" class="external-link">message</a></span><span class="op">(</span><span class="st">"Caught expected error: "</span>, <span class="va">e</span><span class="op">$</span><span class="va">message</span><span class="op">)</span></span>
+<span>  error <span class="op">=</span> <span class="kw">function</span><span class="op">(</span><span class="va">e</span><span class="op">)</span> <span class="fu"><a href="https://rdrr.io/r/base/message.html" class="external-link">message</a></span><span class="op">(</span><span class="st">"Caught expected error:\n"</span>, <span class="va">e</span><span class="op">$</span><span class="va">message</span><span class="op">)</span></span>
 <span><span class="op">)</span></span>
-<span><span class="co">#&gt; Caught expected error: `locations` column 'loc_id' must contain unique values; found 1 duplicate(s): Scruggs; use `subset(locations, duplicated(loc_id) | duplicated(loc_id, fromLast = TRUE))` to resolve invalid entries</span></span></code></pre></div>
+<span><span class="co">#&gt; Caught expected error:</span></span>
+<span><span class="co">#&gt; `locations` column 'loc_id' must contain unique values;</span></span>
+<span><span class="co">#&gt; found 1 duplicate(s): Scruggs;</span></span>
+<span><span class="co">#&gt; use `subset(locations, duplicated(loc_id) | duplicated(loc_id, fromLast =</span></span>
+<span><span class="co">#&gt;   TRUE))` to resolve invalid entries</span></span></code></pre></div>
 <hr>
 </div>
 </div>
@@ -406,7 +437,11 @@ parameters (<code>latent_params_sim</code>).</p>
 <span><span class="fu"><a href="https://rdrr.io/r/utils/data.html" class="external-link">data</a></span><span class="op">(</span><span class="st">"latent_params_sim"</span>, package <span class="op">=</span> <span class="st">"imuGAP"</span><span class="op">)</span></span>
 <span></span>
 <span><span class="va">obs</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/canonicalize.html">canonicalize_observations</a></span><span class="op">(</span><span class="va">observations_sim</span><span class="op">)</span></span>
-<span><span class="va">pops</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/canonicalize.html">canonicalize_populations</a></span><span class="op">(</span><span class="va">populations_sim</span>, <span class="va">observations_sim</span>, <span class="va">locations_sim</span><span class="op">)</span></span>
+<span><span class="va">pops</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/canonicalize.html">canonicalize_populations</a></span><span class="op">(</span></span>
+<span>  <span class="va">populations_sim</span>,</span>
+<span>  <span class="va">observations_sim</span>,</span>
+<span>  <span class="va">locations_sim</span></span>
+<span><span class="op">)</span></span>
 <span></span>
 <span><span class="co"># expected value of each observation series under the true coverage table</span></span>
 <span><span class="va">series_target</span> <span class="op">&lt;-</span> <span class="fu">create_series_target</span><span class="op">(</span><span class="va">pops</span><span class="op">)</span></span>
@@ -419,12 +454,23 @@ parameters (<code>latent_params_sim</code>).</p>
 <span><span class="va">n_cohort</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/length.html" class="external-link">length</a></span><span class="op">(</span><span class="va">latent_params_sim</span><span class="op">$</span><span class="va">phi_state</span><span class="op">)</span></span>
 <span><span class="fu">plot_series_comparison</span><span class="op">(</span><span class="va">truth_cmp</span><span class="op">[</span><span class="va">loc_id</span> <span class="op">==</span> <span class="st">"State"</span><span class="op">]</span><span class="op">)</span> <span class="op">+</span></span>
 <span>  <span class="fu">geom_line</span><span class="op">(</span></span>
-<span>    data <span class="op">=</span> <span class="fu">data.table</span><span class="op">(</span>cohort <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/seq.html" class="external-link">seq_len</a></span><span class="op">(</span><span class="va">n_cohort</span><span class="op">)</span>, value <span class="op">=</span> <span class="fl">1</span> <span class="op">-</span> <span class="va">latent_params_sim</span><span class="op">$</span><span class="va">phi_state</span><span class="op">)</span>,</span>
+<span>    data <span class="op">=</span> <span class="fu">data.table</span><span class="op">(</span></span>
+<span>      cohort <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/seq.html" class="external-link">seq_len</a></span><span class="op">(</span><span class="va">n_cohort</span><span class="op">)</span>,</span>
+<span>      value <span class="op">=</span> <span class="fl">1</span> <span class="op">-</span> <span class="va">latent_params_sim</span><span class="op">$</span><span class="va">phi_state</span></span>
+<span>    <span class="op">)</span>,</span>
 <span>    <span class="fu">aes</span><span class="op">(</span>x <span class="op">=</span> <span class="va">cohort</span>, y <span class="op">=</span> <span class="va">value</span><span class="op">)</span>,</span>
 <span>    inherit.aes <span class="op">=</span> <span class="cn">FALSE</span>,</span>
-<span>    color <span class="op">=</span> <span class="st">"gray40"</span>, linetype <span class="op">=</span> <span class="st">"dashed"</span>, linewidth <span class="op">=</span> <span class="fl">0.8</span>, alpha <span class="op">=</span> <span class="fl">0.5</span></span>
+<span>    color <span class="op">=</span> <span class="st">"gray40"</span>,</span>
+<span>    linetype <span class="op">=</span> <span class="st">"dashed"</span>,</span>
+<span>    linewidth <span class="op">=</span> <span class="fl">0.8</span>,</span>
+<span>    alpha <span class="op">=</span> <span class="fl">0.5</span></span>
 <span>  <span class="op">)</span> <span class="op">+</span></span>
-<span>  <span class="fu">coord_cartesian</span><span class="op">(</span>xlim <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="fl">0</span>, <span class="fl">30</span><span class="op">)</span>, ylim <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="fl">0.75</span>, <span class="fl">1.0</span><span class="op">)</span><span class="op">)</span></span></code></pre></div>
+<span>  <span class="fu">coord_cartesian</span><span class="op">(</span>xlim <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="fl">0</span>, <span class="fl">30</span><span class="op">)</span>, ylim <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="fl">0.75</span>, <span class="fl">1.0</span><span class="op">)</span><span class="op">)</span> <span class="op">+</span></span>
+<span>  <span class="fu">theme</span><span class="op">(</span></span>
+<span>    legend.position <span class="op">=</span> <span class="st">"inside"</span>,</span>
+<span>    legend.position.inside <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="fl">1</span>, <span class="fl">0</span><span class="op">)</span>,</span>
+<span>    legend.justification <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="fl">1</span>, <span class="fl">0</span><span class="op">)</span></span>
+<span>  <span class="op">)</span></span></code></pre></div>
 </details><p><img src="example_data_files/figure-html/synthetic-state-viz-1.png" class="r-plt" alt="" width="100%"></p>
 </div>
 <p>Points (single cohorts) and segments (several cohorts) show each
@@ -470,40 +516,38 @@ right-censored surveillance streams:</p>
 <code class="sourceCode R"><span><span class="va">county_names</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/names.html" class="external-link">names</a></span><span class="op">(</span><span class="va">latent_params_sim</span><span class="op">$</span><span class="va">off_cnty</span><span class="op">)</span></span>
 <span><span class="va">county_obs</span> <span class="op">&lt;-</span> <span class="fu">copy</span><span class="op">(</span><span class="va">observations_sim</span><span class="op">[</span><span class="va">loc_id</span> <span class="op"><a href="https://rdrr.io/r/base/match.html" class="external-link">%in%</a></span> <span class="va">county_names</span><span class="op">]</span><span class="op">)</span></span>
 <span><span class="va">county_obs</span><span class="op">[</span>, <span class="va">obs_prop</span> <span class="op">:=</span> <span class="va">positive</span> <span class="op">/</span> <span class="va">sample_n</span><span class="op">]</span></span>
-<span><span class="va">county_obs_nl</span> <span class="op">&lt;-</span> <span class="fu">copy</span><span class="op">(</span><span class="va">observations_sim_noiseless</span><span class="op">[</span><span class="va">loc_id</span> <span class="op"><a href="https://rdrr.io/r/base/match.html" class="external-link">%in%</a></span> <span class="va">county_names</span><span class="op">]</span><span class="op">)</span></span>
-<span><span class="va">county_obs_nl</span><span class="op">[</span>, <span class="va">obs_prop</span> <span class="op">:=</span> <span class="va">positive</span> <span class="op">/</span> <span class="va">sample_n</span><span class="op">]</span></span>
 <span></span>
 <span><span class="va">max_obs_cohort</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/Extremes.html" class="external-link">max</a></span><span class="op">(</span><span class="va">county_obs</span><span class="op">$</span><span class="va">cohort_min</span><span class="op">)</span></span>
 <span><span class="va">n_cohorts</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/length.html" class="external-link">length</a></span><span class="op">(</span><span class="va">latent_params_sim</span><span class="op">$</span><span class="va">phi_state</span><span class="op">)</span></span>
 <span></span>
-<span><span class="va">county_latent</span> <span class="op">&lt;-</span> <span class="fu">rbindlist</span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/lapply.html" class="external-link">lapply</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/names.html" class="external-link">names</a></span><span class="op">(</span><span class="va">latent_params_sim</span><span class="op">$</span><span class="va">off_cnty</span><span class="op">)</span>, <span class="kw">function</span><span class="op">(</span><span class="va">cnty</span><span class="op">)</span> <span class="op">{</span></span>
-<span>  <span class="va">cohorts</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/seq.html" class="external-link">seq_len</a></span><span class="op">(</span><span class="va">n_cohorts</span><span class="op">)</span></span>
-<span>  <span class="va">c_idx</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/match.html" class="external-link">match</a></span><span class="op">(</span><span class="va">cnty</span>, <span class="fu"><a href="https://rdrr.io/r/base/names.html" class="external-link">names</a></span><span class="op">(</span><span class="va">latent_params_sim</span><span class="op">$</span><span class="va">off_cnty</span><span class="op">)</span><span class="op">)</span></span>
-<span>  <span class="va">offset</span> <span class="op">&lt;-</span> <span class="va">latent_params_sim</span><span class="op">$</span><span class="va">off_cnty</span><span class="op">[</span><span class="va">c_idx</span><span class="op">]</span></span>
-<span>  <span class="va">phi_shifted</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/stats/Logistic.html" class="external-link">plogis</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/stats/Logistic.html" class="external-link">qlogis</a></span><span class="op">(</span><span class="va">latent_params_sim</span><span class="op">$</span><span class="va">phi_state</span><span class="op">[</span><span class="va">cohorts</span><span class="op">]</span><span class="op">)</span> <span class="op">+</span> <span class="va">offset</span><span class="op">)</span></span>
-<span>  <span class="va">cov_true</span> <span class="op">&lt;-</span> <span class="op">(</span><span class="fl">1</span> <span class="op">-</span> <span class="va">phi_shifted</span><span class="op">)</span> <span class="op">*</span> <span class="va">latent_params_sim</span><span class="op">$</span><span class="va">uptake</span><span class="op">[</span><span class="fl">11</span>, <span class="fl">2</span><span class="op">]</span></span>
-<span>  <span class="va">cov_censored</span> <span class="op">&lt;-</span> <span class="va">cov_true</span> <span class="op">*</span> <span class="va">latent_params_sim</span><span class="op">$</span><span class="va">censor_reduction</span></span>
-<span>  <span class="fu">data.table</span><span class="op">(</span></span>
-<span>    loc_id <span class="op">=</span> <span class="va">cnty</span>,</span>
-<span>    cohort_min <span class="op">=</span> <span class="va">cohorts</span>,</span>
-<span>    latent_cov <span class="op">=</span> <span class="va">cov_true</span>,</span>
-<span>    latent_cov_censored <span class="op">=</span> <span class="va">cov_censored</span></span>
-<span>  <span class="op">)</span></span>
-<span><span class="op">}</span><span class="op">)</span><span class="op">)</span></span>
+<span><span class="va">county_latent</span> <span class="op">&lt;-</span> <span class="fu">rbindlist</span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/lapply.html" class="external-link">lapply</a></span><span class="op">(</span></span>
+<span>  <span class="fu"><a href="https://rdrr.io/r/base/names.html" class="external-link">names</a></span><span class="op">(</span><span class="va">latent_params_sim</span><span class="op">$</span><span class="va">off_cnty</span><span class="op">)</span>,</span>
+<span>  <span class="kw">function</span><span class="op">(</span><span class="va">cnty</span><span class="op">)</span> <span class="op">{</span></span>
+<span>    <span class="va">cohorts</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/seq.html" class="external-link">seq_len</a></span><span class="op">(</span><span class="va">n_cohorts</span><span class="op">)</span></span>
+<span>    <span class="va">c_idx</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/match.html" class="external-link">match</a></span><span class="op">(</span><span class="va">cnty</span>, <span class="fu"><a href="https://rdrr.io/r/base/names.html" class="external-link">names</a></span><span class="op">(</span><span class="va">latent_params_sim</span><span class="op">$</span><span class="va">off_cnty</span><span class="op">)</span><span class="op">)</span></span>
+<span>    <span class="va">offset</span> <span class="op">&lt;-</span> <span class="va">latent_params_sim</span><span class="op">$</span><span class="va">off_cnty</span><span class="op">[</span><span class="va">c_idx</span><span class="op">]</span></span>
+<span>    <span class="va">phi_shifted</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/stats/Logistic.html" class="external-link">plogis</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/stats/Logistic.html" class="external-link">qlogis</a></span><span class="op">(</span><span class="va">latent_params_sim</span><span class="op">$</span><span class="va">phi_state</span><span class="op">[</span><span class="va">cohorts</span><span class="op">]</span><span class="op">)</span> <span class="op">+</span> <span class="va">offset</span><span class="op">)</span></span>
+<span>    <span class="va">cov_true</span> <span class="op">&lt;-</span> <span class="op">(</span><span class="fl">1</span> <span class="op">-</span> <span class="va">phi_shifted</span><span class="op">)</span> <span class="op">*</span> <span class="va">latent_params_sim</span><span class="op">$</span><span class="va">uptake</span><span class="op">[</span><span class="fl">11</span>, <span class="fl">2</span><span class="op">]</span></span>
+<span>    <span class="va">cov_censored</span> <span class="op">&lt;-</span> <span class="va">cov_true</span> <span class="op">*</span> <span class="va">latent_params_sim</span><span class="op">$</span><span class="va">censor_reduction</span></span>
+<span>    <span class="fu">data.table</span><span class="op">(</span></span>
+<span>      loc_id <span class="op">=</span> <span class="va">cnty</span>,</span>
+<span>      cohort_min <span class="op">=</span> <span class="va">cohorts</span>,</span>
+<span>      latent_cov <span class="op">=</span> <span class="va">cov_true</span>,</span>
+<span>      latent_cov_censored <span class="op">=</span> <span class="va">cov_censored</span></span>
+<span>    <span class="op">)</span></span>
+<span>  <span class="op">}</span></span>
+<span><span class="op">)</span><span class="op">)</span></span>
 <span></span>
 <span><span class="va">county_latent_obs</span> <span class="op">&lt;-</span> <span class="va">county_latent</span><span class="op">[</span><span class="va">cohort_min</span> <span class="op">&lt;=</span> <span class="va">max_obs_cohort</span><span class="op">]</span></span>
 <span><span class="va">county_latent_unobs</span> <span class="op">&lt;-</span> <span class="va">county_latent</span><span class="op">[</span><span class="va">cohort_min</span> <span class="op">&gt;=</span> <span class="va">max_obs_cohort</span><span class="op">]</span></span>
 <span></span>
 <span><span class="fu">ggplot</span><span class="op">(</span><span class="op">)</span> <span class="op">+</span></span>
 <span>  <span class="fu">geom_point</span><span class="op">(</span></span>
-<span>    data <span class="op">=</span> <span class="va">county_obs_nl</span>,</span>
-<span>    <span class="fu">aes</span><span class="op">(</span>x <span class="op">=</span> <span class="va">cohort_min</span>, y <span class="op">=</span> <span class="va">obs_prop</span><span class="op">)</span>,</span>
-<span>    color <span class="op">=</span> <span class="st">"steelblue"</span>, size <span class="op">=</span> <span class="fl">2</span>, alpha <span class="op">=</span> <span class="fl">0.35</span></span>
-<span>  <span class="op">)</span> <span class="op">+</span></span>
-<span>  <span class="fu">geom_point</span><span class="op">(</span></span>
 <span>    data <span class="op">=</span> <span class="va">county_obs</span>,</span>
 <span>    <span class="fu">aes</span><span class="op">(</span>x <span class="op">=</span> <span class="va">cohort_min</span>, y <span class="op">=</span> <span class="va">obs_prop</span><span class="op">)</span>,</span>
-<span>    color <span class="op">=</span> <span class="st">"steelblue"</span>, size <span class="op">=</span> <span class="fl">2</span>, alpha <span class="op">=</span> <span class="fl">0.9</span></span>
+<span>    color <span class="op">=</span> <span class="st">"steelblue"</span>,</span>
+<span>    size <span class="op">=</span> <span class="fl">2</span>,</span>
+<span>    alpha <span class="op">=</span> <span class="fl">0.9</span></span>
 <span>  <span class="op">)</span> <span class="op">+</span></span>
 <span>  <span class="fu">geom_line</span><span class="op">(</span></span>
 <span>    data <span class="op">=</span> <span class="va">county_latent_obs</span>,</span>
@@ -546,27 +590,42 @@ right-censored surveillance streams:</p>
 <span>    linewidth <span class="op">=</span> <span class="fl">0.9</span></span>
 <span>  <span class="op">)</span> <span class="op">+</span></span>
 <span>  <span class="fu">facet_wrap</span><span class="op">(</span><span class="op">~</span><span class="va">loc_id</span><span class="op">)</span> <span class="op">+</span></span>
-<span>  <span class="fu">scale_x_continuous</span><span class="op">(</span>breaks <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/seq.html" class="external-link">seq</a></span><span class="op">(</span><span class="fl">0</span>, <span class="fl">30</span>, by <span class="op">=</span> <span class="fl">5</span><span class="op">)</span>, minor_breaks <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/seq.html" class="external-link">seq</a></span><span class="op">(</span><span class="fl">1</span>, <span class="fl">30</span>, by <span class="op">=</span> <span class="fl">1</span><span class="op">)</span><span class="op">)</span> <span class="op">+</span></span>
+<span>  <span class="fu">scale_x_continuous</span><span class="op">(</span></span>
+<span>    breaks <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/seq.html" class="external-link">seq</a></span><span class="op">(</span><span class="fl">0</span>, <span class="fl">30</span>, by <span class="op">=</span> <span class="fl">5</span><span class="op">)</span>,</span>
+<span>    minor_breaks <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/seq.html" class="external-link">seq</a></span><span class="op">(</span><span class="fl">1</span>, <span class="fl">30</span>, by <span class="op">=</span> <span class="fl">1</span><span class="op">)</span></span>
+<span>  <span class="op">)</span> <span class="op">+</span></span>
 <span>  <span class="fu">scale_y_continuous</span><span class="op">(</span>expand <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="fl">0</span>, <span class="fl">0</span><span class="op">)</span><span class="op">)</span> <span class="op">+</span></span>
 <span>  <span class="fu">coord_cartesian</span><span class="op">(</span>xlim <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="fl">0</span>, <span class="fl">30</span><span class="op">)</span>, ylim <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="fl">0.6</span>, <span class="fl">1.0</span><span class="op">)</span><span class="op">)</span> <span class="op">+</span></span>
 <span>  <span class="fu">scale_color_manual</span><span class="op">(</span></span>
 <span>    name <span class="op">=</span> <span class="cn">NULL</span>,</span>
-<span>    values <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"True Latent Coverage"</span> <span class="op">=</span> <span class="st">"firebrick"</span>, <span class="st">"Censored Latent (0.95x)"</span> <span class="op">=</span> <span class="st">"darkorange"</span><span class="op">)</span></span>
+<span>    values <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span></span>
+<span>      <span class="st">"True Latent Coverage"</span> <span class="op">=</span> <span class="st">"firebrick"</span>,</span>
+<span>      <span class="st">"Censored Latent (0.95x)"</span> <span class="op">=</span> <span class="st">"darkorange"</span></span>
+<span>    <span class="op">)</span></span>
 <span>  <span class="op">)</span> <span class="op">+</span></span>
 <span>  <span class="fu">scale_linetype_manual</span><span class="op">(</span></span>
 <span>    name <span class="op">=</span> <span class="cn">NULL</span>,</span>
 <span>    values <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"Observed Cohorts"</span> <span class="op">=</span> <span class="st">"dashed"</span>, <span class="st">"Unobserved Cohorts"</span> <span class="op">=</span> <span class="st">"dotted"</span><span class="op">)</span></span>
 <span>  <span class="op">)</span> <span class="op">+</span></span>
 <span>  <span class="fu">guides</span><span class="op">(</span></span>
-<span>    color <span class="op">=</span> <span class="fu">guide_legend</span><span class="op">(</span>order <span class="op">=</span> <span class="fl">1</span>, override.aes <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/list.html" class="external-link">list</a></span><span class="op">(</span>linewidth <span class="op">=</span> <span class="fl">0.9</span>, linetype <span class="op">=</span> <span class="st">"solid"</span><span class="op">)</span><span class="op">)</span>,</span>
-<span>    linetype <span class="op">=</span> <span class="fu">guide_legend</span><span class="op">(</span>order <span class="op">=</span> <span class="fl">2</span>, override.aes <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/list.html" class="external-link">list</a></span><span class="op">(</span>linewidth <span class="op">=</span> <span class="fl">0.9</span>, color <span class="op">=</span> <span class="st">"black"</span><span class="op">)</span><span class="op">)</span></span>
+<span>    color <span class="op">=</span> <span class="fu">guide_legend</span><span class="op">(</span></span>
+<span>      order <span class="op">=</span> <span class="fl">1</span>,</span>
+<span>      override.aes <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/list.html" class="external-link">list</a></span><span class="op">(</span>linewidth <span class="op">=</span> <span class="fl">0.9</span>, linetype <span class="op">=</span> <span class="st">"solid"</span><span class="op">)</span></span>
+<span>    <span class="op">)</span>,</span>
+<span>    linetype <span class="op">=</span> <span class="fu">guide_legend</span><span class="op">(</span></span>
+<span>      order <span class="op">=</span> <span class="fl">2</span>,</span>
+<span>      override.aes <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/list.html" class="external-link">list</a></span><span class="op">(</span>linewidth <span class="op">=</span> <span class="fl">0.9</span>, color <span class="op">=</span> <span class="st">"black"</span><span class="op">)</span></span>
+<span>    <span class="op">)</span></span>
 <span>  <span class="op">)</span> <span class="op">+</span></span>
 <span>  <span class="fu">theme</span><span class="op">(</span></span>
 <span>    legend.position <span class="op">=</span> <span class="st">"inside"</span>,</span>
 <span>    legend.position.inside <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="fl">0.85</span>, <span class="fl">0.12</span><span class="op">)</span>,</span>
 <span>    legend.justification.inside <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="fl">1</span>, <span class="fl">0</span><span class="op">)</span></span>
 <span>  <span class="op">)</span> <span class="op">+</span></span>
-<span>  <span class="fu">labs</span><span class="op">(</span>x <span class="op">=</span> <span class="st">"Birth Cohort Index"</span>, y <span class="op">=</span> <span class="st">"6th Grade Survey Coverage (Dose 2, Age 11)"</span><span class="op">)</span></span></code></pre></div>
+<span>  <span class="fu">labs</span><span class="op">(</span></span>
+<span>    x <span class="op">=</span> <span class="st">"Birth Cohort Index"</span>,</span>
+<span>    y <span class="op">=</span> <span class="st">"6th Grade Survey Coverage (Dose 2, Age 11)"</span></span>
+<span>  <span class="op">)</span></span></code></pre></div>
 </details><p><img src="example_data_files/figure-html/synthetic-county-viz-1.png" class="r-plt" alt="" width="100%"></p>
 </div>
 <hr>
@@ -599,12 +658,21 @@ underlying school-specific latent coverage curves:</p>
 <span>  <span class="va">cohorts</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/seq.html" class="external-link">seq_len</a></span><span class="op">(</span><span class="va">n_cohorts</span><span class="op">)</span></span>
 <span>  <span class="va">phi_shifted</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/stats/Logistic.html" class="external-link">plogis</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/stats/Logistic.html" class="external-link">qlogis</a></span><span class="op">(</span><span class="va">latent_params_sim</span><span class="op">$</span><span class="va">phi_state</span><span class="op">[</span><span class="va">cohorts</span><span class="op">]</span><span class="op">)</span> <span class="op">+</span> <span class="va">tot_off</span><span class="op">)</span></span>
 <span>  <span class="va">cov_true</span> <span class="op">&lt;-</span> <span class="op">(</span><span class="fl">1</span> <span class="op">-</span> <span class="va">phi_shifted</span><span class="op">)</span> <span class="op">*</span> <span class="va">uptake_val</span></span>
-<span>  <span class="fu">data.table</span><span class="op">(</span>loc_id <span class="op">=</span> <span class="va">sch</span>, county_id <span class="op">=</span> <span class="va">cnty</span>, cohort_min <span class="op">=</span> <span class="va">cohorts</span>, latent_cov <span class="op">=</span> <span class="va">cov_true</span><span class="op">)</span></span>
+<span>  <span class="fu">data.table</span><span class="op">(</span></span>
+<span>    loc_id <span class="op">=</span> <span class="va">sch</span>,</span>
+<span>    county_id <span class="op">=</span> <span class="va">cnty</span>,</span>
+<span>    cohort_min <span class="op">=</span> <span class="va">cohorts</span>,</span>
+<span>    latent_cov <span class="op">=</span> <span class="va">cov_true</span></span>
+<span>  <span class="op">)</span></span>
 <span><span class="op">}</span><span class="op">)</span><span class="op">)</span></span>
 <span></span>
 <span><span class="va">sch_obs</span> <span class="op">&lt;-</span> <span class="fu">copy</span><span class="op">(</span><span class="va">observations_sim</span><span class="op">[</span><span class="va">loc_id</span> <span class="op"><a href="https://rdrr.io/r/base/match.html" class="external-link">%in%</a></span> <span class="va">uncens_sch_locs</span><span class="op">$</span><span class="va">loc_id</span><span class="op">]</span><span class="op">)</span></span>
 <span><span class="va">sch_obs</span><span class="op">[</span>, <span class="va">obs_prop</span> <span class="op">:=</span> <span class="va">positive</span> <span class="op">/</span> <span class="va">sample_n</span><span class="op">]</span></span>
-<span><span class="va">sch_obs</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/merge.html" class="external-link">merge</a></span><span class="op">(</span><span class="va">sch_obs</span>, <span class="va">uncens_sch_locs</span><span class="op">[</span>, <span class="fu">.</span><span class="op">(</span><span class="va">loc_id</span>, county_id <span class="op">=</span> <span class="va">parent_id</span><span class="op">)</span><span class="op">]</span>, by <span class="op">=</span> <span class="st">"loc_id"</span><span class="op">)</span></span>
+<span><span class="va">sch_obs</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/merge.html" class="external-link">merge</a></span><span class="op">(</span></span>
+<span>  <span class="va">sch_obs</span>,</span>
+<span>  <span class="va">uncens_sch_locs</span><span class="op">[</span>, <span class="fu">.</span><span class="op">(</span><span class="va">loc_id</span>, county_id <span class="op">=</span> <span class="va">parent_id</span><span class="op">)</span><span class="op">]</span>,</span>
+<span>  by <span class="op">=</span> <span class="st">"loc_id"</span></span>
+<span><span class="op">)</span></span>
 <span></span>
 <span><span class="va">max_obs_cohort</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/Extremes.html" class="external-link">max</a></span><span class="op">(</span><span class="va">sch_obs</span><span class="op">$</span><span class="va">cohort_min</span><span class="op">)</span></span>
 <span><span class="va">school_latent_obs</span> <span class="op">&lt;-</span> <span class="va">school_latent</span><span class="op">[</span></span>
@@ -618,7 +686,8 @@ underlying school-specific latent coverage curves:</p>
 <span>  <span class="fu">geom_point</span><span class="op">(</span></span>
 <span>    data <span class="op">=</span> <span class="va">sch_obs</span>,</span>
 <span>    <span class="fu">aes</span><span class="op">(</span>x <span class="op">=</span> <span class="va">cohort_min</span>, y <span class="op">=</span> <span class="va">obs_prop</span>, color <span class="op">=</span> <span class="va">loc_id</span><span class="op">)</span>,</span>
-<span>    size <span class="op">=</span> <span class="fl">1.3</span>, alpha <span class="op">=</span> <span class="fl">0.65</span></span>
+<span>    size <span class="op">=</span> <span class="fl">1.3</span>,</span>
+<span>    alpha <span class="op">=</span> <span class="fl">0.65</span></span>
 <span>  <span class="op">)</span> <span class="op">+</span></span>
 <span>  <span class="fu">geom_line</span><span class="op">(</span></span>
 <span>    data <span class="op">=</span> <span class="va">school_latent_obs</span>,</span>
@@ -629,7 +698,8 @@ underlying school-specific latent coverage curves:</p>
 <span>      color <span class="op">=</span> <span class="va">loc_id</span>,</span>
 <span>      linetype <span class="op">=</span> <span class="st">"Observed Cohorts"</span></span>
 <span>    <span class="op">)</span>,</span>
-<span>    linewidth <span class="op">=</span> <span class="fl">0.75</span>, alpha <span class="op">=</span> <span class="fl">0.85</span></span>
+<span>    linewidth <span class="op">=</span> <span class="fl">0.75</span>,</span>
+<span>    alpha <span class="op">=</span> <span class="fl">0.85</span></span>
 <span>  <span class="op">)</span> <span class="op">+</span></span>
 <span>  <span class="fu">geom_line</span><span class="op">(</span></span>
 <span>    data <span class="op">=</span> <span class="va">school_latent_unobs</span>,</span>
@@ -640,10 +710,14 @@ underlying school-specific latent coverage curves:</p>
 <span>      color <span class="op">=</span> <span class="va">loc_id</span>,</span>
 <span>      linetype <span class="op">=</span> <span class="st">"Unobserved Cohorts"</span></span>
 <span>    <span class="op">)</span>,</span>
-<span>    linewidth <span class="op">=</span> <span class="fl">0.75</span>, alpha <span class="op">=</span> <span class="fl">0.85</span></span>
+<span>    linewidth <span class="op">=</span> <span class="fl">0.75</span>,</span>
+<span>    alpha <span class="op">=</span> <span class="fl">0.85</span></span>
 <span>  <span class="op">)</span> <span class="op">+</span></span>
 <span>  <span class="fu">facet_wrap</span><span class="op">(</span><span class="op">~</span><span class="va">county_id</span><span class="op">)</span> <span class="op">+</span></span>
-<span>  <span class="fu">scale_x_continuous</span><span class="op">(</span>breaks <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/seq.html" class="external-link">seq</a></span><span class="op">(</span><span class="fl">0</span>, <span class="fl">30</span>, by <span class="op">=</span> <span class="fl">5</span><span class="op">)</span>, minor_breaks <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/seq.html" class="external-link">seq</a></span><span class="op">(</span><span class="fl">1</span>, <span class="fl">30</span>, by <span class="op">=</span> <span class="fl">1</span><span class="op">)</span><span class="op">)</span> <span class="op">+</span></span>
+<span>  <span class="fu">scale_x_continuous</span><span class="op">(</span></span>
+<span>    breaks <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/seq.html" class="external-link">seq</a></span><span class="op">(</span><span class="fl">0</span>, <span class="fl">30</span>, by <span class="op">=</span> <span class="fl">5</span><span class="op">)</span>,</span>
+<span>    minor_breaks <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/seq.html" class="external-link">seq</a></span><span class="op">(</span><span class="fl">1</span>, <span class="fl">30</span>, by <span class="op">=</span> <span class="fl">1</span><span class="op">)</span></span>
+<span>  <span class="op">)</span> <span class="op">+</span></span>
 <span>  <span class="fu">coord_cartesian</span><span class="op">(</span>xlim <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="fl">0</span>, <span class="fl">30</span><span class="op">)</span>, ylim <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="fl">0.6</span>, <span class="fl">1.0</span><span class="op">)</span><span class="op">)</span> <span class="op">+</span></span>
 <span>  <span class="fu">scale_linetype_manual</span><span class="op">(</span></span>
 <span>    name <span class="op">=</span> <span class="cn">NULL</span>,</span>
@@ -695,10 +769,14 @@ those four schools:</p>
 <code class="sourceCode R"><span><span class="va">left_sch_names</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/unique.html" class="external-link">unique</a></span><span class="op">(</span><span class="va">observations_sim</span><span class="op">[</span><span class="va">censored</span> <span class="op">==</span> <span class="fl">0</span>, <span class="va">loc_id</span><span class="op">]</span><span class="op">)</span></span>
 <span><span class="va">left_obs</span> <span class="op">&lt;-</span> <span class="fu">copy</span><span class="op">(</span><span class="va">observations_sim</span><span class="op">[</span><span class="va">loc_id</span> <span class="op"><a href="https://rdrr.io/r/base/match.html" class="external-link">%in%</a></span> <span class="va">left_sch_names</span><span class="op">]</span><span class="op">)</span></span>
 <span><span class="va">left_obs</span><span class="op">[</span>, <span class="va">obs_prop</span> <span class="op">:=</span> <span class="va">positive</span> <span class="op">/</span> <span class="va">sample_n</span><span class="op">]</span></span>
-<span><span class="va">left_obs</span><span class="op">[</span>, <span class="va">status</span> <span class="op">:=</span> <span class="fu">fifelse</span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/NA.html" class="external-link">is.na</a></span><span class="op">(</span><span class="va">censored</span><span class="op">)</span>, <span class="st">"Uncensored (NA)"</span>, <span class="st">"Left-censored (0)"</span><span class="op">)</span><span class="op">]</span></span>
+<span><span class="va">left_obs</span><span class="op">[</span>,</span>
+<span>  <span class="va">status</span> <span class="op">:=</span> <span class="fu">fifelse</span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/NA.html" class="external-link">is.na</a></span><span class="op">(</span><span class="va">censored</span><span class="op">)</span>, <span class="st">"Uncensored (NA)"</span>, <span class="st">"Left-censored (0)"</span><span class="op">)</span></span>
+<span><span class="op">]</span></span>
 <span></span>
 <span><span class="va">over_rep</span> <span class="op">&lt;-</span> <span class="va">latent_params_sim</span><span class="op">$</span><span class="va">over_report</span></span>
-<span><span class="va">left_latent</span> <span class="op">&lt;-</span> <span class="va">school_latent</span><span class="op">[</span><span class="va">loc_id</span> <span class="op"><a href="https://rdrr.io/r/base/match.html" class="external-link">%in%</a></span> <span class="va">left_sch_names</span> <span class="op">&amp;</span> <span class="va">cohort_min</span> <span class="op">&lt;=</span> <span class="va">max_obs_cohort</span><span class="op">]</span></span>
+<span><span class="va">left_latent</span> <span class="op">&lt;-</span> <span class="va">school_latent</span><span class="op">[</span></span>
+<span>  <span class="va">loc_id</span> <span class="op"><a href="https://rdrr.io/r/base/match.html" class="external-link">%in%</a></span> <span class="va">left_sch_names</span> <span class="op">&amp;</span> <span class="va">cohort_min</span> <span class="op">&lt;=</span> <span class="va">max_obs_cohort</span></span>
+<span><span class="op">]</span></span>
 <span><span class="va">left_latent</span><span class="op">[</span>, <span class="va">over_cov</span> <span class="op">:=</span> <span class="va">latent_cov</span> <span class="op">+</span> <span class="va">over_rep</span> <span class="op">*</span> <span class="op">(</span><span class="fl">1</span> <span class="op">-</span> <span class="va">latent_cov</span><span class="op">)</span><span class="op">]</span></span>
 <span></span>
 <span><span class="fu">ggplot</span><span class="op">(</span><span class="op">)</span> <span class="op">+</span></span>
@@ -710,16 +788,23 @@ those four schools:</p>
 <span>  <span class="fu">geom_line</span><span class="op">(</span></span>
 <span>    data <span class="op">=</span> <span class="va">left_latent</span>,</span>
 <span>    <span class="fu">aes</span><span class="op">(</span>x <span class="op">=</span> <span class="va">cohort_min</span>, y <span class="op">=</span> <span class="va">over_cov</span>, color <span class="op">=</span> <span class="st">"Over-reported Expectation"</span><span class="op">)</span>,</span>
-<span>    linetype <span class="op">=</span> <span class="st">"dashed"</span>, linewidth <span class="op">=</span> <span class="fl">0.85</span></span>
+<span>    linetype <span class="op">=</span> <span class="st">"dashed"</span>,</span>
+<span>    linewidth <span class="op">=</span> <span class="fl">0.85</span></span>
 <span>  <span class="op">)</span> <span class="op">+</span></span>
 <span>  <span class="fu">geom_point</span><span class="op">(</span></span>
 <span>    data <span class="op">=</span> <span class="va">left_obs</span>,</span>
 <span>    <span class="fu">aes</span><span class="op">(</span>x <span class="op">=</span> <span class="va">cohort_min</span>, y <span class="op">=</span> <span class="va">obs_prop</span>, shape <span class="op">=</span> <span class="va">status</span><span class="op">)</span>,</span>
-<span>    color <span class="op">=</span> <span class="st">"steelblue"</span>, size <span class="op">=</span> <span class="fl">2</span>, alpha <span class="op">=</span> <span class="fl">0.9</span></span>
+<span>    color <span class="op">=</span> <span class="st">"steelblue"</span>,</span>
+<span>    size <span class="op">=</span> <span class="fl">2</span>,</span>
+<span>    alpha <span class="op">=</span> <span class="fl">0.9</span></span>
 <span>  <span class="op">)</span> <span class="op">+</span></span>
 <span>  <span class="fu">facet_wrap</span><span class="op">(</span><span class="op">~</span><span class="va">loc_id</span><span class="op">)</span> <span class="op">+</span></span>
 <span>  <span class="fu">scale_x_continuous</span><span class="op">(</span>breaks <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/seq.html" class="external-link">seq</a></span><span class="op">(</span><span class="fl">0</span>, <span class="fl">30</span>, by <span class="op">=</span> <span class="fl">5</span><span class="op">)</span><span class="op">)</span> <span class="op">+</span></span>
-<span>  <span class="fu">coord_cartesian</span><span class="op">(</span>xlim <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="fl">0</span>, <span class="fl">30</span><span class="op">)</span>, ylim <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="fl">0.6</span>, <span class="fl">1.0</span><span class="op">)</span><span class="op">)</span> <span class="op">+</span></span>
+<span>  <span class="fu">scale_y_continuous</span><span class="op">(</span></span>
+<span>    transform <span class="op">=</span> <span class="st">"logit"</span>,</span>
+<span>    breaks <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="fl">0.3</span>, <span class="fl">0.5</span>, <span class="fl">0.7</span>, <span class="fl">0.8</span>, <span class="fl">0.85</span>, <span class="fl">0.9</span>, <span class="fl">0.95</span>, <span class="fl">0.98</span><span class="op">)</span></span>
+<span>  <span class="op">)</span> <span class="op">+</span></span>
+<span>  <span class="fu">coord_cartesian</span><span class="op">(</span>xlim <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="fl">0</span>, <span class="fl">30</span><span class="op">)</span>, ylim <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="fl">0.3</span>, <span class="fl">0.99</span><span class="op">)</span><span class="op">)</span> <span class="op">+</span></span>
 <span>  <span class="fu">scale_color_manual</span><span class="op">(</span></span>
 <span>    name <span class="op">=</span> <span class="cn">NULL</span>,</span>
 <span>    values <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span></span>
@@ -731,10 +816,14 @@ those four schools:</p>
 <span>    name <span class="op">=</span> <span class="cn">NULL</span>,</span>
 <span>    values <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"Uncensored (NA)"</span> <span class="op">=</span> <span class="fl">16</span>, <span class="st">"Left-censored (0)"</span> <span class="op">=</span> <span class="fl">1</span><span class="op">)</span></span>
 <span>  <span class="op">)</span> <span class="op">+</span></span>
+<span>  <span class="fu">guides</span><span class="op">(</span></span>
+<span>    color <span class="op">=</span> <span class="fu">guide_legend</span><span class="op">(</span>order <span class="op">=</span> <span class="fl">1</span><span class="op">)</span>,</span>
+<span>    shape <span class="op">=</span> <span class="fu">guide_legend</span><span class="op">(</span>order <span class="op">=</span> <span class="fl">2</span><span class="op">)</span></span>
+<span>  <span class="op">)</span> <span class="op">+</span></span>
 <span>  <span class="fu">theme</span><span class="op">(</span>legend.position <span class="op">=</span> <span class="st">"bottom"</span><span class="op">)</span> <span class="op">+</span></span>
 <span>  <span class="fu">labs</span><span class="op">(</span></span>
 <span>    x <span class="op">=</span> <span class="st">"Birth Cohort Index"</span>,</span>
-<span>    y <span class="op">=</span> <span class="st">"Kindergarten Entry Coverage (Dose 2, Age 5)"</span></span>
+<span>    y <span class="op">=</span> <span class="st">"Kindergarten Entry Coverage (Dose 2, Age 5; logit scale)"</span></span>
 <span>  <span class="op">)</span></span></code></pre></div>
 </details><p><img src="example_data_files/figure-html/synthetic-left-censored-viz-1.png" class="r-plt" alt="" width="100%"></p>
 </div>
@@ -756,7 +845,13 @@ binomial sampling noise), <code>imuGAP</code> also bundles
 reference or testing:</p>
 <div class="sourceCode" id="cb15"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="fu"><a href="https://rdrr.io/r/utils/data.html" class="external-link">data</a></span><span class="op">(</span><span class="st">"observations_sim_noiseless"</span>, package <span class="op">=</span> <span class="st">"imuGAP"</span><span class="op">)</span></span>
-<span><span class="fu"><a href="https://rdrr.io/r/utils/head.html" class="external-link">head</a></span><span class="op">(</span><span class="va">observations_sim_noiseless</span><span class="op">[</span>, <span class="fu">.</span><span class="op">(</span><span class="va">obs_id</span>, <span class="va">loc_id</span>, <span class="va">positive</span>, <span class="va">sample_n</span>, <span class="va">censored</span><span class="op">)</span><span class="op">]</span><span class="op">)</span></span>
+<span><span class="fu"><a href="https://rdrr.io/r/utils/head.html" class="external-link">head</a></span><span class="op">(</span><span class="va">observations_sim_noiseless</span><span class="op">[</span>, <span class="fu">.</span><span class="op">(</span></span>
+<span>  <span class="va">obs_id</span>,</span>
+<span>  <span class="va">loc_id</span>,</span>
+<span>  <span class="va">positive</span>,</span>
+<span>  <span class="va">sample_n</span>,</span>
+<span>  <span class="va">censored</span></span>
+<span><span class="op">)</span><span class="op">]</span><span class="op">)</span></span>
 <span><span class="co">#&gt;    obs_id               loc_id positive sample_n censored</span></span>
 <span><span class="co">#&gt;     &lt;int&gt;               &lt;char&gt;    &lt;num&gt;    &lt;int&gt;    &lt;num&gt;</span></span>
 <span><span class="co">#&gt; 1:      1 Chickadee Elementary      141      155        0</span></span>
@@ -765,6 +860,40 @@ reference or testing:</p>
 <span><span class="co">#&gt; 4:      4 Chickadee Elementary      142      155        0</span></span>
 <span><span class="co">#&gt; 5:      5 Chickadee Elementary      142      155        0</span></span>
 <span><span class="co">#&gt; 6:      6 Chickadee Elementary      145      158        0</span></span></code></pre></div>
+<p>The following plot shows the noiseless state-level observation
+series. Compare it with the <a href="#state-level-observation-streams">state-level plot</a> above:
+without binomial noise, the observations follow their expected values,
+apart from the rounding of each count.</p>
+<div class="chunk-plot-first">
+<details><summary><b>Show plot code</b>
+</summary><div class="sourceCode" id="cb16"><pre class="downlit sourceCode r">
+<code class="sourceCode R"><span><span class="va">noiseless_cmp</span> <span class="op">&lt;-</span> <span class="fu">compare_series</span><span class="op">(</span></span>
+<span>  <span class="fu"><a href="../reference/canonicalize.html">canonicalize_observations</a></span><span class="op">(</span><span class="va">observations_sim_noiseless</span><span class="op">)</span>,</span>
+<span>  <span class="va">pops</span>,</span>
+<span>  <span class="fu">summarise_series</span><span class="op">(</span><span class="va">latent_params_sim</span><span class="op">$</span><span class="va">coverage</span>, <span class="va">series_target</span><span class="op">)</span></span>
+<span><span class="op">)</span></span>
+<span></span>
+<span><span class="fu">plot_series_comparison</span><span class="op">(</span><span class="va">noiseless_cmp</span><span class="op">[</span><span class="va">loc_id</span> <span class="op">==</span> <span class="st">"State"</span><span class="op">]</span><span class="op">)</span> <span class="op">+</span></span>
+<span>  <span class="fu">geom_line</span><span class="op">(</span></span>
+<span>    data <span class="op">=</span> <span class="fu">data.table</span><span class="op">(</span></span>
+<span>      cohort <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/seq.html" class="external-link">seq_len</a></span><span class="op">(</span><span class="va">n_cohort</span><span class="op">)</span>,</span>
+<span>      value <span class="op">=</span> <span class="fl">1</span> <span class="op">-</span> <span class="va">latent_params_sim</span><span class="op">$</span><span class="va">phi_state</span></span>
+<span>    <span class="op">)</span>,</span>
+<span>    <span class="fu">aes</span><span class="op">(</span>x <span class="op">=</span> <span class="va">cohort</span>, y <span class="op">=</span> <span class="va">value</span><span class="op">)</span>,</span>
+<span>    inherit.aes <span class="op">=</span> <span class="cn">FALSE</span>,</span>
+<span>    color <span class="op">=</span> <span class="st">"gray40"</span>,</span>
+<span>    linetype <span class="op">=</span> <span class="st">"dashed"</span>,</span>
+<span>    linewidth <span class="op">=</span> <span class="fl">0.8</span>,</span>
+<span>    alpha <span class="op">=</span> <span class="fl">0.5</span></span>
+<span>  <span class="op">)</span> <span class="op">+</span></span>
+<span>  <span class="fu">coord_cartesian</span><span class="op">(</span>xlim <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="fl">0</span>, <span class="fl">30</span><span class="op">)</span>, ylim <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="fl">0.75</span>, <span class="fl">1.0</span><span class="op">)</span><span class="op">)</span> <span class="op">+</span></span>
+<span>  <span class="fu">theme</span><span class="op">(</span></span>
+<span>    legend.position <span class="op">=</span> <span class="st">"inside"</span>,</span>
+<span>    legend.position.inside <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="fl">1</span>, <span class="fl">0</span><span class="op">)</span>,</span>
+<span>    legend.justification <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="fl">1</span>, <span class="fl">0</span><span class="op">)</span></span>
+<span>  <span class="op">)</span></span></code></pre></div>
+</details><p><img src="example_data_files/figure-html/noiseless-state-viz-1.png" class="r-plt" alt="" width="100%"></p>
+</div>
 <hr>
 </div>
 </div>

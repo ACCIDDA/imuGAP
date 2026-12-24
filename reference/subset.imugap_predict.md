@@ -53,7 +53,7 @@ target <- create_target(
 predict_sim <- predict(fit_sim, target = target, posterior_size = 20)
 #> Warning: predict() is using a sub-sample of 20 posterior draws and does not check whether it is adequate (chain mixing, effective sample size); verify sufficiency statistics yourself
 #> 
-#>  Elapsed Time: 0.002 seconds (Generated Quantities)
+#>  Elapsed Time: 0.003 seconds (Generated Quantities)
 #> 
 
 # Subset predictions by target metadata
@@ -62,7 +62,8 @@ subset(predict_sim, dose == 2)
 #>   Targets:   17 target observations across 1 location
 #>   Posterior: 20 draws (4 chains x 5 iterations)
 #> 
-#> Use summary() to compute quantiles or as.data.frame() to convert to a long table.
+#> Use summary() to compute quantiles,
+#> or as.data.frame() to convert to a long table.
 
 # Subset predictions by iteration and chain
 subset(predict_sim, iteration = 1:5, chain = 1)
@@ -70,5 +71,6 @@ subset(predict_sim, iteration = 1:5, chain = 1)
 #>   Targets:   34 target observations across 1 location
 #>   Posterior: 5 draws (1 chain x 5 iterations)
 #> 
-#> Use summary() to compute quantiles or as.data.frame() to convert to a long table.
+#> Use summary() to compute quantiles,
+#> or as.data.frame() to convert to a long table.
 ```

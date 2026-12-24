@@ -63,20 +63,24 @@ You can validate and canonicalize the location tree using
 ``` r
 
 canonical_locations <- canonicalize_locations(locations_sim)
-local({
-  op <- options(width = 100)
-  on.exit(options(op))
-  print(head(canonical_locations))
-})
+head(canonical_locations)
 #> Key: <layer, parent_id, loc_id>
-#>                      loc_id population parent_id layer loc_c_id loc_cp_id layer_bound
-#>                      <char>      <num>    <char> <int>    <int>     <int>       <int>
-#> 1:                    State 2895.13333      <NA>     1        1        NA           1
-#> 2:                  Scruggs 1527.70000     State     2        2         1           1
-#> 3:                   Simone  746.63333     State     2        3         1           1
-#> 4:                   Watson  620.80000     State     2        4         1           1
-#> 5:        Blue Heron School  115.43333   Scruggs     3        5         2           1
-#> 6: Bluebird Learning Center   49.63333   Scruggs     3        6         2           1
+#>                      loc_id population parent_id layer loc_c_id loc_cp_id
+#>                      <char>      <num>    <char> <int>    <int>     <int>
+#> 1:                    State 2895.13333      <NA>     1        1        NA
+#> 2:                  Scruggs 1527.70000     State     2        2         1
+#> 3:                   Simone  746.63333     State     2        3         1
+#> 4:                   Watson  620.80000     State     2        4         1
+#> 5:        Blue Heron School  115.43333   Scruggs     3        5         2
+#> 6: Bluebird Learning Center   49.63333   Scruggs     3        6         2
+#>    layer_bound
+#>          <int>
+#> 1:           1
+#> 2:           1
+#> 3:           1
+#> 4:           1
+#> 5:           1
+#> 6:           1
 ```
 
 [`canonicalize_locations()`](https://accidda.github.io/imuGAP/reference/canonicalize.md)
@@ -109,7 +113,14 @@ The `observations_sim` dataset contains the binomial survey outcomes:
 ``` r
 
 data("observations_sim", package = "imuGAP")
-head(observations_sim[, .(obs_id, loc_id, positive, sample_n, censored, source)])
+head(observations_sim[, .(
+  obs_id,
+  loc_id,
+  positive,
+  sample_n,
+  censored,
+  source
+)])
 #>    obs_id               loc_id positive sample_n censored        source
 #>     <int>               <char>    <num>    <int>    <num>        <fctr>
 #> 1:      1 Chickadee Elementary      142      155        0 school_kentry
@@ -155,7 +166,10 @@ To keep identifiers such as `source` alongside each observation, set
 
 ``` r
 
-canonicalize_observations(observations_sim, drop_extra = FALSE)[, .N, by = source]
+canonicalize_observations(observations_sim, drop_extra = FALSE)[,
+  .N,
+  by = source
+]
 #>             source     N
 #>             <fctr> <int>
 #> 1:   school_kentry   672
@@ -232,20 +246,24 @@ You can validate and canonicalize populations using
 canonical_populations <- canonicalize_populations(
   populations_sim, observations_sim, locations_sim
 )
-local({
-  op <- options(width = 100)
-  on.exit(options(op))
-  print(head(canonical_populations))
-})
+head(canonical_populations)
 #> Key: <obs_c_id, loc_c_id, cohort, age, dose>
-#>    obs_id               loc_id cohort   age  dose weight obs_c_id loc_c_id range_start
-#>     <int>               <char>  <int> <int> <int>  <num>    <int>    <int>       <int>
-#> 1:     15 Chickadee Elementary     15     5     2      1        1        8           1
-#> 2:     16 Chickadee Elementary     16     5     2      1        2        8           2
-#> 3:     17 Chickadee Elementary     17     5     2      1        3        8           3
-#> 4:     18 Chickadee Elementary     18     5     2      1        4        8           4
-#> 5:     19 Chickadee Elementary     19     5     2      1        5        8           5
-#> 6:     20 Chickadee Elementary     20     5     2      1        6        8           6
+#>    obs_id               loc_id cohort   age  dose weight obs_c_id loc_c_id
+#>     <int>               <char>  <int> <int> <int>  <num>    <int>    <int>
+#> 1:     15 Chickadee Elementary     15     5     2      1        1        8
+#> 2:     16 Chickadee Elementary     16     5     2      1        2        8
+#> 3:     17 Chickadee Elementary     17     5     2      1        3        8
+#> 4:     18 Chickadee Elementary     18     5     2      1        4        8
+#> 5:     19 Chickadee Elementary     19     5     2      1        5        8
+#> 6:     20 Chickadee Elementary     20     5     2      1        6        8
+#>    range_start
+#>          <int>
+#> 1:           1
+#> 2:           2
+#> 3:           3
+#> 4:           4
+#> 5:           5
+#> 6:           6
 ```
 
 ------------------------------------------------------------------------
@@ -263,14 +281,23 @@ raises an informative error:
 
 ``` r
 
-invalid_obs <- copy(observations_sim[, .(obs_id, loc_id, positive, sample_n, censored)])
+invalid_obs <- copy(observations_sim[, .(
+  obs_id,
+  loc_id,
+  positive,
+  sample_n,
+  censored
+)])
 invalid_obs[1, positive := sample_n + 10]
 
 tryCatch(
   canonicalize_observations(invalid_obs),
-  error = function(e) message("Caught expected error: ", e$message)
+  error = function(e) message("Caught expected error:\n", e$message)
 )
-#> Caught expected error: `observations` column 'positive' must be <= 'sample_n'; found 1 invalid row(s) with obs_id: 1; use `subset(observations, positive > sample_n)` to resolve invalid entries
+#> Caught expected error:
+#> `observations` column 'positive' must be <= 'sample_n';
+#> found 1 invalid row(s) with obs_id: 1;
+#> use `subset(observations, positive > sample_n)` to resolve invalid entries
 ```
 
 #### Hierarchy Invariant Enforcement
@@ -289,9 +316,13 @@ invalid_locs <- rbind(
 
 tryCatch(
   canonicalize_locations(invalid_locs),
-  error = function(e) message("Caught expected error: ", e$message)
+  error = function(e) message("Caught expected error:\n", e$message)
 )
-#> Caught expected error: `locations` column 'loc_id' must contain unique values; found 1 duplicate(s): Scruggs; use `subset(locations, duplicated(loc_id) | duplicated(loc_id, fromLast = TRUE))` to resolve invalid entries
+#> Caught expected error:
+#> `locations` column 'loc_id' must contain unique values;
+#> found 1 duplicate(s): Scruggs;
+#> use `subset(locations, duplicated(loc_id) | duplicated(loc_id, fromLast =
+#>   TRUE))` to resolve invalid entries
 ```
 
 ------------------------------------------------------------------------
@@ -314,7 +345,11 @@ for (helper in c("observation_series.R", "plots.R")) {
 data("latent_params_sim", package = "imuGAP")
 
 obs <- canonicalize_observations(observations_sim)
-pops <- canonicalize_populations(populations_sim, observations_sim, locations_sim)
+pops <- canonicalize_populations(
+  populations_sim,
+  observations_sim,
+  locations_sim
+)
 
 # expected value of each observation series under the true coverage table
 series_target <- create_series_target(pops)
@@ -327,12 +362,23 @@ truth_cmp <- compare_series(
 n_cohort <- length(latent_params_sim$phi_state)
 plot_series_comparison(truth_cmp[loc_id == "State"]) +
   geom_line(
-    data = data.table(cohort = seq_len(n_cohort), value = 1 - latent_params_sim$phi_state),
+    data = data.table(
+      cohort = seq_len(n_cohort),
+      value = 1 - latent_params_sim$phi_state
+    ),
     aes(x = cohort, y = value),
     inherit.aes = FALSE,
-    color = "gray40", linetype = "dashed", linewidth = 0.8, alpha = 0.5
+    color = "gray40",
+    linetype = "dashed",
+    linewidth = 0.8,
+    alpha = 0.5
   ) +
-  coord_cartesian(xlim = c(0, 30), ylim = c(0.75, 1.0))
+  coord_cartesian(xlim = c(0, 30), ylim = c(0.75, 1.0)) +
+  theme(
+    legend.position = "inside",
+    legend.position.inside = c(1, 0),
+    legend.justification = c(1, 0)
+  )
 ```
 
 ![](example_data_files/figure-html/synthetic-state-viz-1.png)
@@ -382,40 +428,38 @@ right-censored surveillance streams:
 county_names <- names(latent_params_sim$off_cnty)
 county_obs <- copy(observations_sim[loc_id %in% county_names])
 county_obs[, obs_prop := positive / sample_n]
-county_obs_nl <- copy(observations_sim_noiseless[loc_id %in% county_names])
-county_obs_nl[, obs_prop := positive / sample_n]
 
 max_obs_cohort <- max(county_obs$cohort_min)
 n_cohorts <- length(latent_params_sim$phi_state)
 
-county_latent <- rbindlist(lapply(names(latent_params_sim$off_cnty), function(cnty) {
-  cohorts <- seq_len(n_cohorts)
-  c_idx <- match(cnty, names(latent_params_sim$off_cnty))
-  offset <- latent_params_sim$off_cnty[c_idx]
-  phi_shifted <- plogis(qlogis(latent_params_sim$phi_state[cohorts]) + offset)
-  cov_true <- (1 - phi_shifted) * latent_params_sim$uptake[11, 2]
-  cov_censored <- cov_true * latent_params_sim$censor_reduction
-  data.table(
-    loc_id = cnty,
-    cohort_min = cohorts,
-    latent_cov = cov_true,
-    latent_cov_censored = cov_censored
-  )
-}))
+county_latent <- rbindlist(lapply(
+  names(latent_params_sim$off_cnty),
+  function(cnty) {
+    cohorts <- seq_len(n_cohorts)
+    c_idx <- match(cnty, names(latent_params_sim$off_cnty))
+    offset <- latent_params_sim$off_cnty[c_idx]
+    phi_shifted <- plogis(qlogis(latent_params_sim$phi_state[cohorts]) + offset)
+    cov_true <- (1 - phi_shifted) * latent_params_sim$uptake[11, 2]
+    cov_censored <- cov_true * latent_params_sim$censor_reduction
+    data.table(
+      loc_id = cnty,
+      cohort_min = cohorts,
+      latent_cov = cov_true,
+      latent_cov_censored = cov_censored
+    )
+  }
+))
 
 county_latent_obs <- county_latent[cohort_min <= max_obs_cohort]
 county_latent_unobs <- county_latent[cohort_min >= max_obs_cohort]
 
 ggplot() +
   geom_point(
-    data = county_obs_nl,
-    aes(x = cohort_min, y = obs_prop),
-    color = "steelblue", size = 2, alpha = 0.35
-  ) +
-  geom_point(
     data = county_obs,
     aes(x = cohort_min, y = obs_prop),
-    color = "steelblue", size = 2, alpha = 0.9
+    color = "steelblue",
+    size = 2,
+    alpha = 0.9
   ) +
   geom_line(
     data = county_latent_obs,
@@ -458,27 +502,42 @@ ggplot() +
     linewidth = 0.9
   ) +
   facet_wrap(~loc_id) +
-  scale_x_continuous(breaks = seq(0, 30, by = 5), minor_breaks = seq(1, 30, by = 1)) +
+  scale_x_continuous(
+    breaks = seq(0, 30, by = 5),
+    minor_breaks = seq(1, 30, by = 1)
+  ) +
   scale_y_continuous(expand = c(0, 0)) +
   coord_cartesian(xlim = c(0, 30), ylim = c(0.6, 1.0)) +
   scale_color_manual(
     name = NULL,
-    values = c("True Latent Coverage" = "firebrick", "Censored Latent (0.95x)" = "darkorange")
+    values = c(
+      "True Latent Coverage" = "firebrick",
+      "Censored Latent (0.95x)" = "darkorange"
+    )
   ) +
   scale_linetype_manual(
     name = NULL,
     values = c("Observed Cohorts" = "dashed", "Unobserved Cohorts" = "dotted")
   ) +
   guides(
-    color = guide_legend(order = 1, override.aes = list(linewidth = 0.9, linetype = "solid")),
-    linetype = guide_legend(order = 2, override.aes = list(linewidth = 0.9, color = "black"))
+    color = guide_legend(
+      order = 1,
+      override.aes = list(linewidth = 0.9, linetype = "solid")
+    ),
+    linetype = guide_legend(
+      order = 2,
+      override.aes = list(linewidth = 0.9, color = "black")
+    )
   ) +
   theme(
     legend.position = "inside",
     legend.position.inside = c(0.85, 0.12),
     legend.justification.inside = c(1, 0)
   ) +
-  labs(x = "Birth Cohort Index", y = "6th Grade Survey Coverage (Dose 2, Age 11)")
+  labs(
+    x = "Birth Cohort Index",
+    y = "6th Grade Survey Coverage (Dose 2, Age 11)"
+  )
 ```
 
 ![](example_data_files/figure-html/synthetic-county-viz-1.png)
@@ -514,12 +573,21 @@ school_latent <- rbindlist(lapply(seq_len(nrow(sch_locs)), function(i) {
   cohorts <- seq_len(n_cohorts)
   phi_shifted <- plogis(qlogis(latent_params_sim$phi_state[cohorts]) + tot_off)
   cov_true <- (1 - phi_shifted) * uptake_val
-  data.table(loc_id = sch, county_id = cnty, cohort_min = cohorts, latent_cov = cov_true)
+  data.table(
+    loc_id = sch,
+    county_id = cnty,
+    cohort_min = cohorts,
+    latent_cov = cov_true
+  )
 }))
 
 sch_obs <- copy(observations_sim[loc_id %in% uncens_sch_locs$loc_id])
 sch_obs[, obs_prop := positive / sample_n]
-sch_obs <- merge(sch_obs, uncens_sch_locs[, .(loc_id, county_id = parent_id)], by = "loc_id")
+sch_obs <- merge(
+  sch_obs,
+  uncens_sch_locs[, .(loc_id, county_id = parent_id)],
+  by = "loc_id"
+)
 
 max_obs_cohort <- max(sch_obs$cohort_min)
 school_latent_obs <- school_latent[
@@ -533,7 +601,8 @@ ggplot() +
   geom_point(
     data = sch_obs,
     aes(x = cohort_min, y = obs_prop, color = loc_id),
-    size = 1.3, alpha = 0.65
+    size = 1.3,
+    alpha = 0.65
   ) +
   geom_line(
     data = school_latent_obs,
@@ -544,7 +613,8 @@ ggplot() +
       color = loc_id,
       linetype = "Observed Cohorts"
     ),
-    linewidth = 0.75, alpha = 0.85
+    linewidth = 0.75,
+    alpha = 0.85
   ) +
   geom_line(
     data = school_latent_unobs,
@@ -555,10 +625,14 @@ ggplot() +
       color = loc_id,
       linetype = "Unobserved Cohorts"
     ),
-    linewidth = 0.75, alpha = 0.85
+    linewidth = 0.75,
+    alpha = 0.85
   ) +
   facet_wrap(~county_id) +
-  scale_x_continuous(breaks = seq(0, 30, by = 5), minor_breaks = seq(1, 30, by = 1)) +
+  scale_x_continuous(
+    breaks = seq(0, 30, by = 5),
+    minor_breaks = seq(1, 30, by = 1)
+  ) +
   coord_cartesian(xlim = c(0, 30), ylim = c(0.6, 1.0)) +
   scale_linetype_manual(
     name = NULL,
@@ -607,10 +681,14 @@ four schools:
 left_sch_names <- unique(observations_sim[censored == 0, loc_id])
 left_obs <- copy(observations_sim[loc_id %in% left_sch_names])
 left_obs[, obs_prop := positive / sample_n]
-left_obs[, status := fifelse(is.na(censored), "Uncensored (NA)", "Left-censored (0)")]
+left_obs[,
+  status := fifelse(is.na(censored), "Uncensored (NA)", "Left-censored (0)")
+]
 
 over_rep <- latent_params_sim$over_report
-left_latent <- school_latent[loc_id %in% left_sch_names & cohort_min <= max_obs_cohort]
+left_latent <- school_latent[
+  loc_id %in% left_sch_names & cohort_min <= max_obs_cohort
+]
 left_latent[, over_cov := latent_cov + over_rep * (1 - latent_cov)]
 
 ggplot() +
@@ -622,16 +700,23 @@ ggplot() +
   geom_line(
     data = left_latent,
     aes(x = cohort_min, y = over_cov, color = "Over-reported Expectation"),
-    linetype = "dashed", linewidth = 0.85
+    linetype = "dashed",
+    linewidth = 0.85
   ) +
   geom_point(
     data = left_obs,
     aes(x = cohort_min, y = obs_prop, shape = status),
-    color = "steelblue", size = 2, alpha = 0.9
+    color = "steelblue",
+    size = 2,
+    alpha = 0.9
   ) +
   facet_wrap(~loc_id) +
   scale_x_continuous(breaks = seq(0, 30, by = 5)) +
-  coord_cartesian(xlim = c(0, 30), ylim = c(0.6, 1.0)) +
+  scale_y_continuous(
+    transform = "logit",
+    breaks = c(0.3, 0.5, 0.7, 0.8, 0.85, 0.9, 0.95, 0.98)
+  ) +
+  coord_cartesian(xlim = c(0, 30), ylim = c(0.3, 0.99)) +
   scale_color_manual(
     name = NULL,
     values = c(
@@ -643,10 +728,14 @@ ggplot() +
     name = NULL,
     values = c("Uncensored (NA)" = 16, "Left-censored (0)" = 1)
   ) +
+  guides(
+    color = guide_legend(order = 1),
+    shape = guide_legend(order = 2)
+  ) +
   theme(legend.position = "bottom") +
   labs(
     x = "Birth Cohort Index",
-    y = "Kindergarten Entry Coverage (Dose 2, Age 5)"
+    y = "Kindergarten Entry Coverage (Dose 2, Age 5; logit scale)"
   )
 ```
 
@@ -668,7 +757,13 @@ your own reference or testing:
 ``` r
 
 data("observations_sim_noiseless", package = "imuGAP")
-head(observations_sim_noiseless[, .(obs_id, loc_id, positive, sample_n, censored)])
+head(observations_sim_noiseless[, .(
+  obs_id,
+  loc_id,
+  positive,
+  sample_n,
+  censored
+)])
 #>    obs_id               loc_id positive sample_n censored
 #>     <int>               <char>    <num>    <int>    <num>
 #> 1:      1 Chickadee Elementary      141      155        0
@@ -678,6 +773,44 @@ head(observations_sim_noiseless[, .(obs_id, loc_id, positive, sample_n, censored
 #> 5:      5 Chickadee Elementary      142      155        0
 #> 6:      6 Chickadee Elementary      145      158        0
 ```
+
+The following plot shows the noiseless state-level observation series.
+Compare it with the [state-level plot](#state-level-observation-streams)
+above: without binomial noise, the observations follow their expected
+values, apart from the rounding of each count.
+
+**Show plot code**
+
+``` r
+
+noiseless_cmp <- compare_series(
+  canonicalize_observations(observations_sim_noiseless),
+  pops,
+  summarise_series(latent_params_sim$coverage, series_target)
+)
+
+plot_series_comparison(noiseless_cmp[loc_id == "State"]) +
+  geom_line(
+    data = data.table(
+      cohort = seq_len(n_cohort),
+      value = 1 - latent_params_sim$phi_state
+    ),
+    aes(x = cohort, y = value),
+    inherit.aes = FALSE,
+    color = "gray40",
+    linetype = "dashed",
+    linewidth = 0.8,
+    alpha = 0.5
+  ) +
+  coord_cartesian(xlim = c(0, 30), ylim = c(0.75, 1.0)) +
+  theme(
+    legend.position = "inside",
+    legend.position.inside = c(1, 0),
+    legend.justification = c(1, 0)
+  )
+```
+
+![](example_data_files/figure-html/noiseless-state-viz-1.png)
 
 ------------------------------------------------------------------------
 

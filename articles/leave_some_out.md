@@ -39,7 +39,7 @@ data("locations_sim", package = "imuGAP")
 # Compute log-likelihood matrix (Draws x Observations)
 ll_mat <- rstantools::log_lik(fit_sim)
 #> 
-#>  Elapsed Time: 0.094 seconds (Generated Quantities)
+#>  Elapsed Time: 0.093 seconds (Generated Quantities)
 dim(ll_mat)
 #> [1] 500 841
 ```
@@ -56,18 +56,18 @@ diagnostics by calling `loo()` directly on an `imugap_fit` object:
 
 loo_res <- loo(fit_sim)
 #> 
-#>  Elapsed Time: 0.094 seconds (Generated Quantities)
+#>  Elapsed Time: 0.095 seconds (Generated Quantities)
 print(loo_res)
 #> 
 #> Computed from 500 by 841 log-likelihood matrix.
 #> 
 #>          Estimate   SE
-#> elpd_loo  -1947.2 35.7
-#> p_loo        27.8  1.6
-#> looic      3894.3 71.4
+#> elpd_loo  -1946.9 35.7
+#> p_loo        27.6  1.6
+#> looic      3893.8 71.4
 #> ------
 #> MCSE of elpd_loo is 0.3.
-#> MCSE and ESS estimates assume MCMC draws (r_eff in [0.4, 2.0]).
+#> MCSE and ESS estimates assume MCMC draws (r_eff in [0.3, 2.5]).
 #> 
 #> All Pareto k estimates are good (k < 0.63).
 #> See help('pareto-k-diagnostic') for details.
@@ -108,20 +108,25 @@ obs_meta <- canonicalize_observations(observations_sim, drop_extra = FALSE)
 obs_meta <- merge(obs_meta, loc_map, by = "loc_id")
 data.table::setorder(obs_meta, obs_c_id)
 
-obs_meta[, stream := data.table::fcase(
-  layer == 1L, "State Surveys",
-  layer == 2L, "County Surveys (Censored)",
-  layer == 3L, "School Entry"
-)]
+obs_meta[,
+  stream := data.table::fcase(
+    layer == 1L, "State Surveys",
+    layer == 2L, "County Surveys (Censored)",
+    layer == 3L, "School Entry"
+  )
+]
 
 k_df <- data.frame(
   obs_idx = seq_along(loo_res$diagnostics$pareto_k),
   pareto_k = loo_res$diagnostics$pareto_k,
-  stream = factor(obs_meta$stream, levels = c(
-    "School Entry",
-    "State Surveys",
-    "County Surveys (Censored)"
-  ))
+  stream = factor(
+    obs_meta$stream,
+    levels = c(
+      "School Entry",
+      "State Surveys",
+      "County Surveys (Censored)"
+    )
+  )
 )
 
 ggplot(k_df, aes(x = obs_idx, y = pareto_k, color = stream)) +
@@ -189,7 +194,9 @@ ggplot(k_df, aes(x = obs_idx, y = pareto_k, color = stream)) +
   ) +
   geom_hline(yintercept = c(0.5, 0.7), linetype = "dashed", color = "grey40") +
   geom_point(alpha = 0.8, size = 2) +
-  coord_cartesian(ylim = c(min(k_df$pareto_k, 0) - 0.05, max(k_df$pareto_k, 0.8) + 0.05)) +
+  coord_cartesian(
+    ylim = c(min(k_df$pareto_k, 0) - 0.05, max(k_df$pareto_k, 0.8) + 0.05)
+  ) +
   scale_color_brewer(palette = "Set2") +
   labs(
     title = "PSIS-LOO Pareto k Diagnostics",

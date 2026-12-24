@@ -109,7 +109,9 @@ by_range <- create_target(
   dose = 2,
   mode = "snapshot"
 )
-#> weighting the ages within 4 target observation(s) uniformly, as population sizes by age are assumed equal; to weight them differently, supply `weight`
+#> weighting the ages within 4 target observation(s) uniformly, as population
+#>   sizes by age are assumed equal;
+#> to weight them differently, supply `weight`
 by_range
 #>     obs_c_id               loc_id   age cohort  dose    weight
 #>        <int>               <char> <int>  <num> <num>     <num>
@@ -247,7 +249,8 @@ by_location <- create_target(
   weight = list(c(50, 30, 20), c(20, 30, 50))
 )
 #> normalizing `weight` to sum to 1 within 2 target observation(s)
-#> using the single value of age_min, age_max, cohort, dose for all 2 target observations
+#> using the single value of age_min, age_max, cohort, dose for all 2 target
+#>   observations
 by_location
 #>    obs_c_id               loc_id   age cohort  dose weight
 #>       <int>               <char> <int>  <num> <num>  <num>
@@ -319,24 +322,26 @@ combined draw by draw:
 ``` r
 
 preds <- predict(fit_sim, adjusted, posterior_size = 100)
-#> Warning in subset_draws_tail(draws_array, posterior_size): predict() is using a
+#> Warning in subset_draws_tail(draws_array, posterior_size): predict() is
+#>   using a
 #> sub-sample of 100 posterior draws and does not check whether it is adequate
-#> (chain mixing, effective sample size); verify sufficiency statistics yourself
+#> (chain mixing, effective sample size); verify sufficiency statistics
+#>   yourself
 #> 
 #>  Elapsed Time: 0.01 seconds (Generated Quantities)
 summary(preds)
 #>    obs_c_id               loc_id age_min age_max cohort  dose      mean
 #>       <int>               <char>   <int>   <int>  <int> <int>     <num>
-#> 1:        1 Chickadee Elementary       5      11     22     2 0.9502683
-#> 2:        2     Nuthatch Academy       5      11     22     2 0.9514744
-#> 3:        3 Chickadee Elementary      11      19     14     2 0.9507682
-#> 4:        4     Nuthatch Academy      11      19     14     2 0.9464179
+#> 1:        1 Chickadee Elementary       5      11     22     2 0.9512127
+#> 2:        2     Nuthatch Academy       5      11     22     2 0.9517096
+#> 3:        3 Chickadee Elementary      11      19     14     2 0.9520175
+#> 4:        4     Nuthatch Academy      11      19     14     2 0.9468016
 #>         q2_5       q50     q97_5
 #>        <num>     <num>     <num>
-#> 1: 0.9389729 0.9509148 0.9598365
-#> 2: 0.9466723 0.9516322 0.9562916
-#> 3: 0.9375711 0.9516135 0.9623674
-#> 4: 0.9394727 0.9464781 0.9523490
+#> 1: 0.9381686 0.9517313 0.9600278
+#> 2: 0.9453763 0.9516247 0.9559209
+#> 3: 0.9361582 0.9527996 0.9643420
+#> 4: 0.9418973 0.9463343 0.9523240
 ```
 
 The `age_min` and `age_max` columns of the summary give the range each

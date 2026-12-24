@@ -235,6 +235,11 @@ documentation and CI architecture, see
     describes something to see rather than an action the reader takes),
     introduce the visual directly (e.g. “The following diagram shows…”,
     “The following plot compares…”).
+- **Vignette Code Block Width**:
+  - Keep every line in rendered code blocks (code and output) to 80
+    characters or fewer, so that blocks neither wrap nor scroll. Each
+    vignette setup chunk sources `inst/helpers/wrap_conditions.R` to
+    break long messages, warnings, and errors.
 - **Vignette Plots & Dark Mode**:
   - Vignette plots must enforce a solid white background and black text
     (`dev.args = list(bg = "white")`,

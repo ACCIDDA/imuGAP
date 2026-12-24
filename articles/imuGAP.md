@@ -180,11 +180,11 @@ data("fit_sim", package = "imuGAP")
 fit_sim
 #> An imuGAP model fit (`imugap_fit`):
 #>   Hierarchy:    28 locations across 3 layers (root: 'State')
-#>   Observations: 841 total (719 uncensored, 56 left-censored, 66 right-censored)
+#>   Observations: 841 total (719 uncensored, 56 left-, 66 right-censored)
 #> 
 #> Inference for Stan model: bspline_static_taylor2_halley2_logit.
 #>   Time structure:       B-spline over birth cohorts ['bspline']
-#>   Offsets and uptake:   static (one offset per location, constant dose uptake rates) ['static']
+#>   Offsets and uptake:   static (one per location, constant uptake) ['static']
 #>   Aggregation proposal: second-order Taylor expansion ['taylor2']
 #>   Aggregation solver:   two Halley iterations ['halley2']
 #>   Link:                 logit
@@ -193,22 +193,23 @@ fit_sim
 #> post-warmup draws per chain=125, total post-warmup draws=500.
 #> 
 #>                 mean se_mean   sd  2.5%   50% 97.5% n_eff Rhat
-#> beta_bs[1]     -1.67    0.00 0.03 -1.73 -1.67 -1.60  1133 1.00
-#> beta_bs[2]     -1.87    0.00 0.05 -1.97 -1.87 -1.76   663 1.01
-#> beta_bs[3]     -2.47    0.00 0.09 -2.64 -2.46 -2.30   770 1.01
-#> beta_bs[4]     -3.12    0.00 0.10 -3.32 -3.11 -2.92   956 1.00
-#> beta_bs[5]     -2.56    0.00 0.09 -2.74 -2.56 -2.39  1420 1.00
-#> sigma_layer[1]  0.59    0.02 0.33  0.20  0.50  1.45   393 1.01
-#> sigma_layer[2]  0.72    0.01 0.13  0.51  0.70  1.00   233 1.00
-#> lambda_raw[1]   1.03    0.00 0.03  0.98  1.03  1.08  1179 1.00
-#> lambda_raw[2]   1.07    0.00 0.02  1.04  1.07  1.10   986 1.00
+#> beta_bs[1]     -1.67    0.00 0.03 -1.73 -1.67 -1.60  1332 1.00
+#> beta_bs[2]     -1.87    0.00 0.05 -1.97 -1.87 -1.77   979 1.00
+#> beta_bs[3]     -2.46    0.00 0.09 -2.64 -2.46 -2.29   877 1.00
+#> beta_bs[4]     -3.12    0.00 0.10 -3.32 -3.12 -2.92   928 1.00
+#> beta_bs[5]     -2.55    0.00 0.09 -2.73 -2.55 -2.39  1204 1.00
+#> sigma_layer[1]  0.59    0.02 0.34  0.20  0.49  1.53   413 1.01
+#> sigma_layer[2]  0.71    0.01 0.12  0.52  0.69  0.98   331 1.02
+#> lambda_raw[1]   1.03    0.00 0.03  0.97  1.03  1.08  1363 1.00
+#> lambda_raw[2]   1.07    0.00 0.02  1.04  1.07  1.10   956 1.00
 #> 
-#> Samples were drawn using NUTS(diag_e) at Wed Dec 23 17:07:22 2026.
+#> Samples were drawn using NUTS(diag_e) at Thu Dec 24 18:54:52 2026.
 #> For each parameter, n_eff is a crude measure of effective sample size,
 #> and Rhat is the potential scale reduction factor on split chains (at 
 #> convergence, Rhat=1).
 #> 
-#> Omitting raw_phi_root, off_layer, mu_offset, p_obs, log_lik, lp__; pass `pars = "all"` or `pars = c(...)` to display.
+#> Omitting raw_phi_root, off_layer, mu_offset, p_obs, log_lik, lp__;
+#> pass `pars = "all"` or `pars = c(...)` to display.
 ```
 
 ------------------------------------------------------------------------
@@ -239,7 +240,11 @@ for (helper in c("observation_series.R", "plots.R")) {
 
 locs <- canonicalize_locations(locations_sim)
 obs <- canonicalize_observations(observations_sim)
-pops <- canonicalize_populations(populations_sim, observations_sim, locations_sim)
+pops <- canonicalize_populations(
+  populations_sim,
+  observations_sim,
+  locations_sim
+)
 
 # replicate each observation series over the cohorts where it is observed
 series_target <- create_series_target(pops)
@@ -266,8 +271,10 @@ locations for ages 2 through 18 and doses 1 and 2:
 ages <- 2:18
 
 # A snapshot shows every age at a single point in time (birth cohort + age). In
-# snapshot mode, `cohort` is the reference cohort: the birth cohort of the oldest
-# age at that time. Target "now" as the latest time the fit covers every age: the
+# snapshot mode, `cohort` is the reference cohort: the birth cohort of the
+# oldest
+# age at that time. Target "now" as the latest time the fit covers every age:
+# the
 # last modeled birth cohort at the youngest age, which places the oldest
 # age `diff(range(ages))` cohorts earlier.
 reference_cohort <- max(populations_sim$cohort) - diff(range(ages))
@@ -312,7 +319,9 @@ target_groups <- create_target(
   dose = 2,
   mode = "snapshot"
 )
-#> weighting the ages within 2 target observation(s) uniformly, as population sizes by age are assumed equal; to weight them differently, supply `weight`
+#> weighting the ages within 2 target observation(s) uniformly, as population
+#>   sizes by age are assumed equal;
+#> to weight them differently, supply `weight`
 target_groups
 #>     obs_c_id loc_id   age cohort  dose    weight
 #>        <int> <char> <int>  <num> <num>     <num>
@@ -351,30 +360,49 @@ posterior draws of coverage on the natural (probability) scale:
 ``` r
 
 # Generate posterior draws for each target slice
-series_preds <- predict(object = fit_sim, target = series_target, posterior_size = 100)
-#> Warning in subset_draws_tail(draws_array, posterior_size): predict() is using a
+series_preds <- predict(
+  object = fit_sim,
+  target = series_target,
+  posterior_size = 100
+)
+#> Warning in subset_draws_tail(draws_array, posterior_size): predict() is
+#>   using a
 #> sub-sample of 100 posterior draws and does not check whether it is adequate
-#> (chain mixing, effective sample size); verify sufficiency statistics yourself
+#> (chain mixing, effective sample size); verify sufficiency statistics
+#>   yourself
 #> 
 #>  Elapsed Time: 0.011 seconds (Generated Quantities)
-predict_sim <- predict(object = fit_sim, target = target_sim, posterior_size = 100)
-#> Warning in subset_draws_tail(draws_array, posterior_size): predict() is using a
+predict_sim <- predict(
+  object = fit_sim,
+  target = target_sim,
+  posterior_size = 100
+)
+#> Warning in subset_draws_tail(draws_array, posterior_size): predict() is
+#>   using a
 #> sub-sample of 100 posterior draws and does not check whether it is adequate
-#> (chain mixing, effective sample size); verify sufficiency statistics yourself
+#> (chain mixing, effective sample size); verify sufficiency statistics
+#>   yourself
 #> 
-#>  Elapsed Time: 0.016 seconds (Generated Quantities)
-predict_groups <- predict(object = fit_sim, target = target_groups, posterior_size = 100)
-#> Warning in subset_draws_tail(draws_array, posterior_size): predict() is using a
+#>  Elapsed Time: 0.011 seconds (Generated Quantities)
+predict_groups <- predict(
+  object = fit_sim,
+  target = target_groups,
+  posterior_size = 100
+)
+#> Warning in subset_draws_tail(draws_array, posterior_size): predict() is
+#>   using a
 #> sub-sample of 100 posterior draws and does not check whether it is adequate
-#> (chain mixing, effective sample size); verify sufficiency statistics yourself
+#> (chain mixing, effective sample size); verify sufficiency statistics
+#>   yourself
 #> 
-#>  Elapsed Time: 0.01 seconds (Generated Quantities)
+#>  Elapsed Time: 0.009 seconds (Generated Quantities)
 predict_sim
 #> An imuGAP predictions object (`imugap_predict`):
 #>   Targets:   952 target observations across 28 locations
 #>   Posterior: 100 draws (4 chains x 25 iterations)
 #> 
-#> Use summary() to compute quantiles or as.data.frame() to convert to a long table.
+#> Use summary() to compute quantiles,
+#> or as.data.frame() to convert to a long table.
 ```
 
 ------------------------------------------------------------------------
@@ -461,7 +489,8 @@ You can compute vaccination coverage estimate summary statistics
 
 summary_predict <- summary(predict_sim)
 
-# Filter coverage estimate statistics to a specific target slice (e.g. age 5, dose 2)
+# Filter coverage estimate statistics to a specific target slice (e.g. age 5,
+# dose 2)
 subset(
   summary_predict,
   age_min == 5 & dose == 2,
@@ -470,34 +499,34 @@ subset(
   print(row.names = FALSE)
 #>                     loc_id      mean      q2_5       q50     q97_5
 #>                     <char>     <num>     <num>     <num>     <num>
-#>                      State 0.8910264 0.8883688 0.8910356 0.8937032
-#>                    Scruggs 0.8942330 0.8909492 0.8941123 0.8973004
-#>                     Simone 0.8685160 0.8641710 0.8687309 0.8735330
-#>                     Watson 0.9102087 0.9059092 0.9103513 0.9140856
-#>          Blue Heron School 0.9128233 0.9075719 0.9126320 0.9188744
-#>   Bluebird Learning Center 0.9251410 0.9170677 0.9252981 0.9315624
-#>            Catbird Academy 0.8920467 0.8876660 0.8918579 0.8961787
-#>       Chickadee Elementary 0.9071732 0.8955872 0.9084115 0.9167408
-#>           Finch Elementary 0.8961747 0.8816458 0.8972767 0.9109981
-#>      Flycatcher Elementary 0.9297700 0.9214846 0.9309337 0.9360804
-#>           Nuthatch Academy 0.9038168 0.8997394 0.9034144 0.9079546
-#>             Sparrow School 0.9203464 0.9140783 0.9203111 0.9261262
-#>  Towhee Children's Academy 0.8399893 0.8323089 0.8403970 0.8494532
-#>         Warbler Elementary 0.8569482 0.8422058 0.8569691 0.8723111
-#>             Bunting School 0.7979398 0.7844420 0.7983559 0.8092666
-#>           Cardinal Academy 0.6817456 0.6436405 0.6825584 0.7200247
-#>           Egret Elementary 0.9199568 0.9116301 0.9199914 0.9281671
-#>   Grosbeak Learning Center 0.6894331 0.6590603 0.6891729 0.7226871
-#>           Junco Elementary 0.8915754 0.8865723 0.8913987 0.8982263
-#>       Oriole Youth Academy 0.8725197 0.8652414 0.8721632 0.8802525
-#>            Tanager Academy 0.9354953 0.9275335 0.9357290 0.9430233
-#>       Cormorant Elementary 0.9098041 0.9036505 0.9099487 0.9153006
-#>       Goldfinch Elementary 0.9079724 0.9003273 0.9081401 0.9153939
-#>         Kingfisher Academy 0.8892917 0.8791322 0.8893396 0.8978084
-#>    Kinglet Learning Center 0.9342352 0.9276519 0.9342222 0.9402037
-#>          Meadowlark School 0.8942245 0.8837002 0.8939918 0.9041427
-#>        Mockingbird Academy 0.8960496 0.8840256 0.8966624 0.9049629
-#>               Vireo School 0.9345770 0.9240918 0.9347284 0.9415771
+#>                      State 0.8911087 0.8874746 0.8912290 0.8942919
+#>                    Scruggs 0.8943849 0.8903618 0.8944785 0.8974050
+#>                     Simone 0.8688100 0.8627410 0.8689606 0.8752287
+#>                     Watson 0.9098649 0.9059483 0.9100799 0.9129678
+#>          Blue Heron School 0.9136817 0.9080901 0.9136228 0.9183771
+#>   Bluebird Learning Center 0.9244430 0.9148057 0.9244337 0.9335145
+#>            Catbird Academy 0.8917256 0.8869346 0.8921673 0.8964834
+#>       Chickadee Elementary 0.9082014 0.8964616 0.9089113 0.9169679
+#>           Finch Elementary 0.8969123 0.8852248 0.8965383 0.9072790
+#>      Flycatcher Elementary 0.9290121 0.9227920 0.9295045 0.9348447
+#>           Nuthatch Academy 0.9041456 0.8989030 0.9041698 0.9087555
+#>             Sparrow School 0.9213541 0.9150719 0.9209924 0.9278466
+#>  Towhee Children's Academy 0.8396964 0.8306696 0.8394085 0.8499077
+#>         Warbler Elementary 0.8576001 0.8401423 0.8581300 0.8716801
+#>             Bunting School 0.7976839 0.7830481 0.7991275 0.8121083
+#>           Cardinal Academy 0.6842736 0.6500707 0.6849677 0.7171934
+#>           Egret Elementary 0.9195539 0.9129374 0.9194124 0.9265354
+#>   Grosbeak Learning Center 0.6904190 0.6660762 0.6905798 0.7118195
+#>           Junco Elementary 0.8920356 0.8827259 0.8925682 0.8995718
+#>       Oriole Youth Academy 0.8732809 0.8633828 0.8728019 0.8823449
+#>            Tanager Academy 0.9348852 0.9271666 0.9351613 0.9426545
+#>       Cormorant Elementary 0.9095041 0.9031574 0.9098184 0.9143619
+#>       Goldfinch Elementary 0.9077567 0.8990183 0.9076405 0.9184910
+#>         Kingfisher Academy 0.8878645 0.8792122 0.8885858 0.8961423
+#>    Kinglet Learning Center 0.9340830 0.9277386 0.9345226 0.9397445
+#>          Meadowlark School 0.8932867 0.8797490 0.8926765 0.9055354
+#>        Mockingbird Academy 0.8968347 0.8860847 0.8965192 0.9081298
+#>               Vireo School 0.9336259 0.9253229 0.9335784 0.9400840
 #>                     loc_id      mean      q2_5       q50     q97_5
 #>                     <char>     <num>     <num>     <num>     <num>
 ```
@@ -511,12 +540,12 @@ for each group:
 summary(predict_groups)
 #>    obs_c_id loc_id age_min age_max cohort  dose      mean      q2_5       q50
 #>       <int> <char>   <int>   <int>  <int> <int>     <num>     <num>     <num>
-#> 1:        1  State       5      11     22     2 0.9357963 0.9322924 0.9357099
-#> 2:        2  State      11      19     14     2 0.9303604 0.9253921 0.9302718
+#> 1:        1  State       5      11     22     2 0.9357534 0.9306414 0.9358964
+#> 2:        2  State      11      19     14     2 0.9303748 0.9259537 0.9307764
 #>        q97_5
 #>        <num>
-#> 1: 0.9396159
-#> 2: 0.9343720
+#> 1: 0.9389159
+#> 2: 0.9344293
 ```
 
 ------------------------------------------------------------------------

@@ -40,11 +40,11 @@ data("observations_sim", package = "imuGAP")
 fit_sim
 #> An imuGAP model fit (`imugap_fit`):
 #>   Hierarchy:    28 locations across 3 layers (root: 'State')
-#>   Observations: 841 total (719 uncensored, 56 left-censored, 66 right-censored)
+#>   Observations: 841 total (719 uncensored, 56 left-, 66 right-censored)
 #> 
 #> Inference for Stan model: bspline_static_taylor2_halley2_logit.
 #>   Time structure:       B-spline over birth cohorts ['bspline']
-#>   Offsets and uptake:   static (one offset per location, constant dose uptake rates) ['static']
+#>   Offsets and uptake:   static (one per location, constant uptake) ['static']
 #>   Aggregation proposal: second-order Taylor expansion ['taylor2']
 #>   Aggregation solver:   two Halley iterations ['halley2']
 #>   Link:                 logit
@@ -53,22 +53,23 @@ fit_sim
 #> post-warmup draws per chain=125, total post-warmup draws=500.
 #> 
 #>                 mean se_mean   sd  2.5%   50% 97.5% n_eff Rhat
-#> beta_bs[1]     -1.67    0.00 0.03 -1.73 -1.67 -1.60  1133 1.00
-#> beta_bs[2]     -1.87    0.00 0.05 -1.97 -1.87 -1.76   663 1.01
-#> beta_bs[3]     -2.47    0.00 0.09 -2.64 -2.46 -2.30   770 1.01
-#> beta_bs[4]     -3.12    0.00 0.10 -3.32 -3.11 -2.92   956 1.00
-#> beta_bs[5]     -2.56    0.00 0.09 -2.74 -2.56 -2.39  1420 1.00
-#> sigma_layer[1]  0.59    0.02 0.33  0.20  0.50  1.45   393 1.01
-#> sigma_layer[2]  0.72    0.01 0.13  0.51  0.70  1.00   233 1.00
-#> lambda_raw[1]   1.03    0.00 0.03  0.98  1.03  1.08  1179 1.00
-#> lambda_raw[2]   1.07    0.00 0.02  1.04  1.07  1.10   986 1.00
+#> beta_bs[1]     -1.67    0.00 0.03 -1.73 -1.67 -1.60  1332 1.00
+#> beta_bs[2]     -1.87    0.00 0.05 -1.97 -1.87 -1.77   979 1.00
+#> beta_bs[3]     -2.46    0.00 0.09 -2.64 -2.46 -2.29   877 1.00
+#> beta_bs[4]     -3.12    0.00 0.10 -3.32 -3.12 -2.92   928 1.00
+#> beta_bs[5]     -2.55    0.00 0.09 -2.73 -2.55 -2.39  1204 1.00
+#> sigma_layer[1]  0.59    0.02 0.34  0.20  0.49  1.53   413 1.01
+#> sigma_layer[2]  0.71    0.01 0.12  0.52  0.69  0.98   331 1.02
+#> lambda_raw[1]   1.03    0.00 0.03  0.97  1.03  1.08  1363 1.00
+#> lambda_raw[2]   1.07    0.00 0.02  1.04  1.07  1.10   956 1.00
 #> 
-#> Samples were drawn using NUTS(diag_e) at Wed Dec 23 17:07:22 2026.
+#> Samples were drawn using NUTS(diag_e) at Thu Dec 24 18:54:52 2026.
 #> For each parameter, n_eff is a crude measure of effective sample size,
 #> and Rhat is the potential scale reduction factor on split chains (at 
 #> convergence, Rhat=1).
 #> 
-#> Omitting raw_phi_root, off_layer, mu_offset, p_obs, log_lik, lp__; pass `pars = "all"` or `pars = c(...)` to display.
+#> Omitting raw_phi_root, off_layer, mu_offset, p_obs, log_lik, lp__;
+#> pass `pars = "all"` or `pars = c(...)` to display.
 ```
 
 To extract posterior draws for specific model parameters, use
@@ -80,7 +81,7 @@ To extract posterior draws for specific model parameters, use
 beta_draws <- extract_imugap(fit_sim, pars = "beta_bs")
 str(beta_draws)
 #> List of 1
-#>  $ beta_bs: num [1:500, 1:5] -1.7 -1.69 -1.7 -1.66 -1.67 ...
+#>  $ beta_bs: num [1:500, 1:5] -1.72 -1.63 -1.65 -1.69 -1.68 ...
 #>   ..- attr(*, "dimnames")=List of 2
 #>   .. ..$ iterations: NULL
 #>   .. ..$           : NULL
@@ -89,7 +90,7 @@ str(beta_draws)
 lambda_draws <- extract_imugap(fit_sim, pars = "lambda_raw")
 str(lambda_draws)
 #> List of 1
-#>  $ lambda_raw: num [1:500, 1:2] 1.02 1.01 1.01 1.05 1.03 ...
+#>  $ lambda_raw: num [1:500, 1:2] 1.03 1.03 1.01 1.03 1.01 ...
 #>   ..- attr(*, "dimnames")=List of 2
 #>   .. ..$ iterations: NULL
 #>   .. ..$           : NULL
@@ -141,7 +142,10 @@ extract_trace_dt <- function(pars, par_labels) {
 beta_pars <- paste0("beta_bs[", seq_along(latent_params_sim$beta_bs), "]")
 beta_labs <- paste0("beta[", seq_along(latent_params_sim$beta_bs), "]")
 beta_dt <- extract_trace_dt(beta_pars, beta_labs)
-beta_meds <- beta_dt[, .(med_val = median(value)), by = .(dataset, parameter, Chain)]
+beta_meds <- beta_dt[,
+  .(med_val = median(value)),
+  by = .(dataset, parameter, Chain)
+]
 beta_ref <- data.table(
   parameter = factor(beta_labs, levels = beta_labs),
   true_val = latent_params_sim$beta_bs,
@@ -153,12 +157,15 @@ ggplot(beta_dt, aes(x = Iteration, y = value, color = Chain)) +
   geom_hline(
     data = beta_meds,
     aes(yintercept = med_val, color = Chain),
-    linetype = "solid", linewidth = 0.5, alpha = 0.85
+    linetype = "solid",
+    linewidth = 0.5,
+    alpha = 0.85
   ) +
   geom_hline(
     data = beta_ref,
     aes(yintercept = true_val, linetype = ref_label),
-    color = "firebrick", linewidth = 0.8
+    color = "firebrick",
+    linewidth = 0.8
   ) +
   facet_grid(
     dataset ~ parameter,
@@ -188,7 +195,10 @@ $`\sigma_{\text{school}}`$ at layer 2):
 sigma_pars <- c("sigma_layer[1]", "sigma_layer[2]")
 sigma_labs <- c("sigma[County]", "sigma[School]")
 sigma_dt <- extract_trace_dt(sigma_pars, sigma_labs)
-sigma_meds <- sigma_dt[, .(med_val = median(value)), by = .(dataset, parameter, Chain)]
+sigma_meds <- sigma_dt[,
+  .(med_val = median(value)),
+  by = .(dataset, parameter, Chain)
+]
 sigma_ref <- data.table(
   parameter = factor(sigma_labs, levels = sigma_labs),
   true_val = c(latent_params_sim$sigma_cnty, latent_params_sim$sigma_sch),
@@ -200,12 +210,15 @@ ggplot(sigma_dt, aes(x = Iteration, y = value, color = Chain)) +
   geom_hline(
     data = sigma_meds,
     aes(yintercept = med_val, color = Chain),
-    linetype = "solid", linewidth = 0.5, alpha = 0.85
+    linetype = "solid",
+    linewidth = 0.5,
+    alpha = 0.85
   ) +
   geom_hline(
     data = sigma_ref,
     aes(yintercept = true_val, linetype = ref_label),
-    color = "firebrick", linewidth = 0.8
+    color = "firebrick",
+    linewidth = 0.8
   ) +
   facet_grid(
     dataset ~ parameter,
@@ -257,7 +270,10 @@ non_root_locs <- loc_info$loc_id[-1]
 county_pars <- paste0("off_layer[", match(county_names, non_root_locs), "]")
 
 cnty_dt <- extract_trace_dt(county_pars, county_names)
-cnty_meds <- cnty_dt[, .(med_val = median(value)), by = .(dataset, parameter, Chain)]
+cnty_meds <- cnty_dt[,
+  .(med_val = median(value)),
+  by = .(dataset, parameter, Chain)
+]
 n_cnty_iter <- max(cnty_dt$Iteration)
 
 data("observations_sim_noiseless", package = "imuGAP")
@@ -278,10 +294,16 @@ sch_noise <- merge(
   ],
   by = "obs_id"
 )
-sch_noise <- merge(sch_noise, sch_locs[, .(loc_id, county = parent_id)], by = "loc_id")
-sch_noise[, phi_i := plogis(
-  qlogis(phi_st[cohort]) + unname(off_cnty[county]) + unname(off_sch[loc_id])
-)]
+sch_noise <- merge(
+  sch_noise,
+  sch_locs[, .(loc_id, county = parent_id)],
+  by = "loc_id"
+)
+sch_noise[,
+  phi_i := plogis(
+    qlogis(phi_st[cohort]) + unname(off_cnty[county]) + unname(off_sch[loc_id])
+  )
+]
 sch_noise[, `:=`(
   p_i = (1 - phi_i) * u52,
   dp_deta = -u52 * phi_i * (1 - phi_i)
@@ -296,7 +318,10 @@ cnty_errs <- sch_noise[,
   by = .(loc_id = county)
 ]
 cnty_errs[, expected_delta_err := raw_err - weighted.mean(raw_err, tot_info)]
-cnty_post_meds <- cnty_dt[, .(post_med = median(value)), by = .(dataset, parameter)]
+cnty_post_meds <- cnty_dt[,
+  .(post_med = median(value)),
+  by = .(dataset, parameter)
+]
 
 county_ref <- data.table(
   parameter = factor(county_names, levels = county_names),
@@ -323,24 +348,41 @@ ggplot(cnty_dt, aes(x = Iteration, y = value, color = Chain)) +
   geom_hline(
     data = cnty_meds,
     aes(yintercept = med_val, color = Chain),
-    linetype = "solid", linewidth = 0.5, alpha = 0.85
+    linetype = "solid",
+    linewidth = 0.5,
+    alpha = 0.85
   ) +
   geom_hline(
     data = county_ref,
     aes(yintercept = true_val, linetype = ref_label),
-    color = "firebrick", linewidth = 0.8
+    color = "firebrick",
+    linewidth = 0.8
   ) +
   geom_segment(
     data = county_red,
-    aes(x = red_arrow_x, xend = red_arrow_x, y = true_val, yend = red_arrow_yend),
+    aes(
+      x = red_arrow_x,
+      xend = red_arrow_x,
+      y = true_val,
+      yend = red_arrow_yend
+    ),
     arrow = arrow(length = unit(0.04, "inches"), type = "closed"),
-    color = "firebrick", linewidth = 0.8, inherit.aes = FALSE
+    color = "firebrick",
+    linewidth = 0.8,
+    inherit.aes = FALSE
   ) +
   geom_segment(
     data = county_arrows,
-    aes(x = blue_arrow_x, xend = blue_arrow_x, y = true_val, yend = blue_arrow_yend),
+    aes(
+      x = blue_arrow_x,
+      xend = blue_arrow_x,
+      y = true_val,
+      yend = blue_arrow_yend
+    ),
     arrow = arrow(length = unit(0.04, "inches"), type = "closed"),
-    color = "royalblue", linewidth = 0.8, inherit.aes = FALSE
+    color = "royalblue",
+    linewidth = 0.8,
+    inherit.aes = FALSE
   ) +
   facet_grid(parameter ~ dataset, scales = "free_y") +
   scale_linetype_manual(name = NULL, values = c("True Parameter" = "dashed")) +
@@ -367,7 +409,10 @@ exponentiated rate scale:
 lambda_pars <- c("lambda_raw[1]", "lambda_raw[2]")
 lambda_labs <- c("lambda[1]", "lambda[2]")
 lambda_dt <- extract_trace_dt(lambda_pars, lambda_labs)
-lambda_meds <- lambda_dt[, .(med_val = median(value)), by = .(dataset, parameter, Chain)]
+lambda_meds <- lambda_dt[,
+  .(med_val = median(value)),
+  by = .(dataset, parameter, Chain)
+]
 lambda_ref <- data.table(
   parameter = factor(lambda_labs, levels = lambda_labs),
   true_val = log(latent_params_sim$lambda),
@@ -380,12 +425,15 @@ ggplot(lambda_dt, aes(x = Iteration, y = value, color = Chain)) +
   geom_hline(
     data = lambda_meds,
     aes(yintercept = med_val, color = Chain),
-    linetype = "solid", linewidth = 0.5, alpha = 0.85
+    linetype = "solid",
+    linewidth = 0.5,
+    alpha = 0.85
   ) +
   geom_hline(
     data = lambda_ref,
     aes(yintercept = true_val, linetype = ref_label),
-    color = "firebrick", linewidth = 0.8
+    color = "firebrick",
+    linewidth = 0.8
   ) +
   facet_grid(
     dataset ~ parameter,
@@ -425,7 +473,11 @@ sel_pars <- paste0("off_layer[", match(sel_sch, non_root_locs), "]")
 sch_draws <- as.matrix(fit_sim$raw_fit, pars = sel_pars)
 sch_rec_dt <- data.table(
   loc_id = sel_sch,
-  group = ifelse(sel_sch %in% left_sch, "Has left-censored cohorts", "Uncensored only"),
+  group = ifelse(
+    sel_sch %in% left_sch,
+    "Has left-censored cohorts",
+    "Uncensored only"
+  ),
   true_val = unname(latent_params_sim$off_sch[sel_sch]),
   q025 = apply(sch_draws, 2, quantile, probs = 0.025),
   q50 = apply(sch_draws, 2, median),
@@ -435,7 +487,13 @@ sch_rec_dt <- data.table(
 ggplot(sch_rec_dt, aes(x = reorder(loc_id, true_val), color = group)) +
   geom_linerange(aes(ymin = q025, ymax = q975), linewidth = 0.9) +
   geom_point(aes(y = q50), size = 2.4) +
-  geom_point(aes(y = true_val), shape = 4, size = 3, stroke = 1.1, color = "firebrick") +
+  geom_point(
+    aes(y = true_val),
+    shape = 4,
+    size = 3,
+    stroke = 1.1,
+    color = "firebrick"
+  ) +
   coord_flip() +
   theme(legend.position = "bottom") +
   labs(
@@ -483,7 +541,11 @@ pred_noisy <- predict(fit_sim, target = target_state, posterior_size = 100)
 
 ``` r
 
-pred_noiseless <- predict(fit_sim_noiseless, target = target_state, posterior_size = 100)
+pred_noiseless <- predict(
+  fit_sim_noiseless,
+  target = target_state,
+  posterior_size = 100
+)
 ```
 
     #> 
@@ -502,10 +564,16 @@ truth_state <- latent_params_sim$coverage[
   .(loc_id, age, dose, truth = coverage)
 ]
 
-# the summaries give each observation's age range; for single time steps, `age_min` is the age
-by_age <- list(by.x = c("loc_id", "age_min", "dose"), by.y = c("loc_id", "age", "dose"))
+# the summaries give each observation's age range; for single time steps,
+# `age_min` is the age
+by_age <- list(
+  by.x = c("loc_id", "age_min", "dose"),
+  by.y = c("loc_id", "age", "dose")
+)
 cmp_state <- rbind(
-  do.call(merge, c(list(sum_noisy, truth_state), by_age))[, source := "Noisy (fit_sim)"],
+  do.call(merge, c(list(sum_noisy, truth_state), by_age))[,
+    source := "Noisy (fit_sim)"
+  ],
   do.call(merge, c(list(sum_noiseless, truth_state), by_age))[,
     source := "Noiseless (fit_sim_noiseless)"
   ]
@@ -514,7 +582,11 @@ cmp_state <- rbind(
 ggplot(cmp_state, aes(x = age_min)) +
   geom_ribbon(aes(ymin = q2_5, ymax = q97_5, fill = source), alpha = 0.18) +
   geom_line(aes(y = q50, color = source), linewidth = 0.85) +
-  geom_line(aes(y = truth, linetype = "True Coverage"), color = "firebrick", linewidth = 0.85) +
+  geom_line(
+    aes(y = truth, linetype = "True Coverage"),
+    color = "firebrick",
+    linewidth = 0.85
+  ) +
   coord_cartesian(ylim = c(0, 1)) +
   theme(legend.position = "bottom") +
   labs(

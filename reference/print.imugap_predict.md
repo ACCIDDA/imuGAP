@@ -45,5 +45,6 @@ print(predict_sim)
 #>   Targets:   34 target observations across 1 location
 #>   Posterior: 20 draws (4 chains x 5 iterations)
 #> 
-#> Use summary() to compute quantiles or as.data.frame() to convert to a long table.
+#> Use summary() to compute quantiles,
+#> or as.data.frame() to convert to a long table.
 ```

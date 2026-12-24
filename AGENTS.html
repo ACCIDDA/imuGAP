@@ -183,6 +183,10 @@
 <li>For visual presentations, diagrams, or rendered plots (where text describes something to see rather than an action the reader takes), introduce the visual directly (e.g. “The following diagram shows…”, “The following plot compares…”).</li>
 </ul></li>
 <li>
+<strong>Vignette Code Block Width</strong>:
+<ul><li>Keep every line in rendered code blocks (code and output) to 80 characters or fewer, so that blocks neither wrap nor scroll. Each vignette setup chunk sources <code>inst/helpers/wrap_conditions.R</code> to break long messages, warnings, and errors.</li>
+</ul></li>
+<li>
 <strong>Vignette Plots &amp; Dark Mode</strong>:
 <ul><li>Vignette plots must enforce a solid white background and black text (<code>dev.args = list(bg = "white")</code>, <code><a href="https://rstudio.github.io/thematic/reference/thematic_on.html" class="external-link">thematic::thematic_off()</a></code>, and <code>ggplot2::theme_set(...)</code>).</li>
 </ul></li>
