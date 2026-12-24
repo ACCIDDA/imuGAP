@@ -1,5 +1,5 @@
 PKG := "imuGAP"
-VERSION := `Rscript -e "cat(read.dcf('DESCRIPTION')[,'Version'])"`
+VERSION := `sed -nE 's/^Version:[[:space:]]*//p' DESCRIPTION`
 TARBALL := PKG + "_" + VERSION + ".tar.gz"
 
 # `load_all()` otherwise appends `-O0` when it compiles the models, and later recipes reuse those
