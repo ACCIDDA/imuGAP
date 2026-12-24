@@ -430,3 +430,28 @@ benchmark-plot config="strenuous":
 	Rscript data-raw/benchmarks/benchmark_visualize.R "{{ config }}"
 
 
+
+[doc('Report whether the release for this version needs to be rebuilt (CI)')]
+release-plan:
+	@.github/scripts/release-plan.sh
+
+[doc('Check a release tarball for generated files, then install it into an empty library')]
+release-verify tarball=TARBALL:
+	.github/scripts/release-verify.sh {{ tarball }}
+
+[doc('Publish the built tarball as the candidate pre-release (CI)')]
+release-publish:
+	.github/scripts/release-publish.sh
+
+[doc('Check a release tarball with CRAN settings, failing on warnings')]
+check-release tarball=TARBALL:
+	#!/usr/bin/env Rscript
+	rcmdcheck::rcmdcheck("{{ tarball }}", args = c("--no-manual", "--as-cran"), error_on = "warning")
+
+[doc('Upload a tarball to CRAN; add --dry-run to stop before uploading')]
+submit-cran tarball=TARBALL *flags:
+	Rscript .github/scripts/submit-to-cran.R {{ tarball }} {{ flags }}
+
+[doc('Keep the submitted tarball and open a tracking issue (CI)')]
+release-record-submission:
+	.github/scripts/release-record-submission.sh

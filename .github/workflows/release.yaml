@@ -1,0 +1,78 @@
+name: Release
+
+# Publishes the source tarball for the current version as a candidate pre-release.
+# Does nothing if that release already matches the current commit of main.
+on:
+  workflow_dispatch:
+  workflow_call:
+    outputs:
+      tag:
+        description: 'Tag of the release that holds the tarball for this commit'
+        value: ${{ jobs.plan.outputs.tag }}
+      released:
+        description: 'Whether that is already the official (accepted) release'
+        value: ${{ jobs.plan.outputs.released }}
+
+permissions:
+  contents: write  # create tags and releases, and upload release assets
+
+concurrency:
+  group: release
+  cancel-in-progress: false
+
+jobs:
+  plan:
+    runs-on: ubuntu-latest
+    outputs:
+      tag: ${{ steps.plan.outputs.tag }}
+      build: ${{ steps.plan.outputs.build }}
+      released: ${{ steps.plan.outputs.released }}
+    steps:
+      - name: Require main
+        if: github.ref != 'refs/heads/main'
+        run: |
+          echo "::error::Releases are only built from main, not ${{ github.ref }}."
+          exit 1
+
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0  # tags
+
+      - uses: extractions/setup-just@v4
+
+      - name: Compare any existing release with this commit
+        id: plan
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          plan=$(just release-plan)
+          echo "$plan" | tee -a "$GITHUB_OUTPUT"
+
+  build:
+    needs: plan
+    if: needs.plan.outputs.build == 'true'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+
+      # no cached objects or fits: the cache keys miss dependency updates
+      - name: Setup imuGAP CI environment
+        uses: ./.github/actions/setup-imugap
+        with:
+          extra-packages: any::rcmdcheck, any::roxygen2, any::roxyglobals, any::pkgload
+          needs: check
+          cache-stan: 'false'
+          cache-data: 'false'
+
+      - name: Build the source tarball
+        run: just build
+
+      - name: Verify the tarball
+        run: just release-verify
+
+      - name: Publish the pre-release
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: just release-publish
