@@ -39,7 +39,7 @@ data("locations_sim", package = "imuGAP")
 # Compute log-likelihood matrix (Draws x Observations)
 ll_mat <- rstantools::log_lik(fit_sim)
 #> 
-#>  Elapsed Time: 0.093 seconds (Generated Quantities)
+#>  Elapsed Time: 0.08 seconds (Generated Quantities)
 dim(ll_mat)
 #> [1] 500 841
 ```
@@ -56,18 +56,18 @@ diagnostics by calling `loo()` directly on an `imugap_fit` object:
 
 loo_res <- loo(fit_sim)
 #> 
-#>  Elapsed Time: 0.095 seconds (Generated Quantities)
+#>  Elapsed Time: 0.081 seconds (Generated Quantities)
 print(loo_res)
 #> 
 #> Computed from 500 by 841 log-likelihood matrix.
 #> 
 #>          Estimate   SE
-#> elpd_loo  -1946.9 35.7
-#> p_loo        27.6  1.6
-#> looic      3893.8 71.4
+#> elpd_loo  -1947.3 35.7
+#> p_loo        27.8  1.6
+#> looic      3894.7 71.5
 #> ------
 #> MCSE of elpd_loo is 0.3.
-#> MCSE and ESS estimates assume MCMC draws (r_eff in [0.3, 2.5]).
+#> MCSE and ESS estimates assume MCMC draws (r_eff in [0.4, 2.0]).
 #> 
 #> All Pareto k estimates are good (k < 0.63).
 #> See help('pareto-k-diagnostic') for details.

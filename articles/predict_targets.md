@@ -328,20 +328,20 @@ preds <- predict(fit_sim, adjusted, posterior_size = 100)
 #> (chain mixing, effective sample size); verify sufficiency statistics
 #>   yourself
 #> 
-#>  Elapsed Time: 0.01 seconds (Generated Quantities)
+#>  Elapsed Time: 0.008 seconds (Generated Quantities)
 summary(preds)
 #>    obs_c_id               loc_id age_min age_max cohort  dose      mean
 #>       <int>               <char>   <int>   <int>  <int> <int>     <num>
-#> 1:        1 Chickadee Elementary       5      11     22     2 0.9512127
-#> 2:        2     Nuthatch Academy       5      11     22     2 0.9517096
-#> 3:        3 Chickadee Elementary      11      19     14     2 0.9520175
-#> 4:        4     Nuthatch Academy      11      19     14     2 0.9468016
+#> 1:        1 Chickadee Elementary       5      11     22     2 0.9512841
+#> 2:        2     Nuthatch Academy       5      11     22     2 0.9513091
+#> 3:        3 Chickadee Elementary      11      19     14     2 0.9522318
+#> 4:        4     Nuthatch Academy      11      19     14     2 0.9464678
 #>         q2_5       q50     q97_5
 #>        <num>     <num>     <num>
-#> 1: 0.9381686 0.9517313 0.9600278
-#> 2: 0.9453763 0.9516247 0.9559209
-#> 3: 0.9361582 0.9527996 0.9643420
-#> 4: 0.9418973 0.9463343 0.9523240
+#> 1: 0.9402981 0.9521748 0.9615879
+#> 2: 0.9452897 0.9515780 0.9568018
+#> 3: 0.9383711 0.9524542 0.9662122
+#> 4: 0.9388792 0.9467111 0.9525724
 ```
 
 The `age_min` and `age_max` columns of the summary give the range each

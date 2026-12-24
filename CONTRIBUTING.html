@@ -628,6 +628,17 @@
 <strong>Stan Stack Pinning</strong>: <strong>Do not</strong> add the <code>stan-dev</code> r-universe as an extra repository in CI workflows: <code>pak</code> would then select dev builds of <code>StanHeaders</code>/<code>rstan</code>, which fail to compile against CRAN’s <code>RcppEigen</code> (#101). <code>Remotes</code> pins <em>only</em> <code>cmdstanr</code> while keeping the remainder of the Stan stack on CRAN.</li>
 </ul><hr></div>
 <div class="section level2">
+<h2 id="releases-and-cran-submission">Releases and CRAN Submission<a class="anchor" aria-label="anchor" href="#releases-and-cran-submission"></a></h2>
+<p>Run these workflows from the Actions tab, on <code>main</code>:</p>
+<ol style="list-style-type: decimal"><li>
+<strong><code>Release</code></strong>: publishes the source tarball for the version in <code>DESCRIPTION</code> as the <code>v&lt;version&gt;-candidate</code> pre-release. It builds the documentation, diagrams, fitted data and vignettes from scratch, and checks that the tarball installs. If the pre-release already matches the latest commit, it does nothing; otherwise it moves the tag and replaces the tarball. It fails if <code>v&lt;version&gt;</code> is already released from another commit.</li>
+<li>
+<strong><code>CRAN submission</code></strong> (type <code>CONFIRM</code>): runs <code>Release</code> as needed, checks that tarball with <code>--as-cran</code>, uploads the same file to CRAN, keeps a copy as the <code>v&lt;version&gt;-submitted</code> pre-release, and opens a tracking issue. The maintainer then confirms by email.</li>
+<li>
+<strong><code>Promote Release Candidate to Official Release</code></strong>: after CRAN accepts the package, turns the submitted tarball into the <code>v&lt;version&gt;</code> release.</li>
+</ol><p>To try the upload step without sending anything, run <code>just submit-cran &lt;tarball&gt; --dry-run</code>.</p>
+<hr></div>
+<div class="section level2">
 <h2 id="pull-request-and-ci-workflows">Pull Request and CI Workflows<a class="anchor" aria-label="anchor" href="#pull-request-and-ci-workflows"></a></h2>
 <p>Every pull request triggers automated GitHub Actions workflows that delegate directly to <code>justfile</code> recipes for build, documentation, and validation:</p>
 <ol style="list-style-type: decimal"><li>

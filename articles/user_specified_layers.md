@@ -177,16 +177,16 @@ fit_sim_2layer
 #> post-warmup draws per chain=125, total post-warmup draws=500.
 #> 
 #>                 mean se_mean   sd  2.5%   50% 97.5% n_eff Rhat
-#> beta_bs[1]     -1.68     0.0 0.03 -1.75 -1.68 -1.61  1007 1.00
-#> beta_bs[2]     -1.88     0.0 0.05 -1.99 -1.88 -1.78   616 1.01
-#> beta_bs[3]     -2.51     0.0 0.09 -2.69 -2.51 -2.32   651 1.01
-#> beta_bs[4]     -3.35     0.0 0.11 -3.58 -3.34 -3.14   611 1.00
-#> beta_bs[5]     -2.63     0.0 0.10 -2.82 -2.62 -2.44   868 1.01
-#> sigma_layer[1]  0.73     0.1 0.46  0.24  0.60  2.12    20 1.17
-#> lambda_raw[1]   0.99     0.0 0.03  0.94  0.99  1.04   667 1.01
-#> lambda_raw[2]   1.03     0.0 0.01  1.00  1.03  1.06   678 1.01
+#> beta_bs[1]     -1.68    0.00 0.03 -1.74 -1.68 -1.62   961 1.01
+#> beta_bs[2]     -1.88    0.01 0.06 -1.99 -1.88 -1.77    66 1.04
+#> beta_bs[3]     -2.50    0.00 0.09 -2.69 -2.51 -2.32   727 1.01
+#> beta_bs[4]     -3.34    0.02 0.14 -3.61 -3.34 -3.08    46 1.06
+#> beta_bs[5]     -2.63    0.00 0.10 -2.82 -2.62 -2.44   398 1.02
+#> sigma_layer[1]  0.74    0.10 0.45  0.24  0.60  1.99    23 1.17
+#> lambda_raw[1]   0.99    0.00 0.03  0.94  0.99  1.04    55 1.06
+#> lambda_raw[2]   1.03    0.00 0.02  1.00  1.03  1.07    29 1.11
 #> 
-#> Samples were drawn using NUTS(diag_e) at Thu Dec 24 18:55:16 2026.
+#> Samples were drawn using NUTS(diag_e) at Thu Dec 24 18:54:56 2026.
 #> For each parameter, n_eff is a crude measure of effective sample size,
 #> and Rhat is the potential scale reduction factor on split chains (at 
 #> convergence, Rhat=1).
@@ -273,7 +273,7 @@ predict_sim <- predict(
 #> (chain mixing, effective sample size); verify sufficiency statistics
 #>   yourself
 #> 
-#>  Elapsed Time: 0.011 seconds (Generated Quantities)
+#>  Elapsed Time: 0.01 seconds (Generated Quantities)
 predict_sim_2layer <- predict(
   object = fit_sim_2layer,
   target = target_sim[
@@ -288,7 +288,7 @@ predict_sim_2layer <- predict(
 #> (chain mixing, effective sample size); verify sufficiency statistics
 #>   yourself
 #> 
-#>  Elapsed Time: 0.003 seconds (Generated Quantities)
+#>  Elapsed Time: 0.002 seconds (Generated Quantities)
 predict_sim_1layer <- predict(
   object = fit_sim_1layer,
   target = target_sim[
